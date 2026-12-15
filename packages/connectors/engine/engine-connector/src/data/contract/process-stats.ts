@@ -28,10 +28,13 @@
  *   the versions its numbers come from show an instance with incident or an open incident, summed,
  *   `failedJobsAtLeast` where the cluster stopped counting; primary, as on Camunda 7.
  * - Its open user tasks (#841 U4): the key's process in each tenant its counted versions span, one
- *   count of the contract's open user tasks a tenant (process-open-tasks.ts), summed, 0 without a
- *   read where no version of a tenant runs something, `openTasksAtLeast` where the cluster stopped
- *   counting, null where a Camunda user task runs a token while the cluster lists none of the
- *   tenant's tasks (decision 13); primary, as on Camunda 7.
+ *   count of the contract's open user tasks a tenant (process-open-tasks.ts), summed,
+ *   `openTasksAtLeast` where the cluster stopped counting, null where a Camunda user task runs a
+ *   token while the cluster lists none of the tenant's tasks (decision 13); a tenant where no
+ *   version runs something is counted as `engine_status` counts a key without a running version
+ *   (#941, 2026-12-15), null where the cluster lists none of its Camunda user tasks while the
+ *   list's row or the versions show an open incident or an instance with incident, or a task
+ *   listed shows its instances run; primary, as on Camunda 7.
  * - `null` for what the contract does not hold, each named in `unread`: the counts and durations
  *   per end event, the median and P90 (8.9's search sorts by no
  *   duration), the history's time to live and where it keeps from (not in `/v2`). Every count of a
@@ -74,7 +77,7 @@ import type { BucketRange, BucketSpan } from "../stats-buckets.js"
 import { countedVersionsOf } from "./counted-versions.js"
 import { enrichment, type Missed } from "./enrichment.js"
 import { failedJobsOfVersions, type StatsRows } from "./job-counts.js"
-import { type ProcessTasks, readProcessOpenTasks } from "./process-open-tasks.js"
+import { type ProcessTasks, readProcessOpenTasks, troubledTenantsOf } from "./process-open-tasks.js"
 
 /** What a cluster's answer leaves null, each by its path. */
 const UNREAD: readonly ProcessStatsUnread[] = [
@@ -277,6 +280,7 @@ async function readCounts(
         key: processDefinitionKey,
         summaries: counted.summaries,
         diagram: { id: counted.diagram.id, xml: read },
+        troubled: troubledTenantsOf(rows.listed),
       }),
     ),
   ])

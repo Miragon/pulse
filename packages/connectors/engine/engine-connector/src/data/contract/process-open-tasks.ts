@@ -10,9 +10,8 @@
  * too); only where the cluster then lists none does it read the running versions' statistics and
  * their diagrams (a cluster's statistics read a version's diagram where an element holds an
  * incident), which the elements would read for each running version whatever is listed, a count at
- * each element besides. It holds what those elements hold, a task waits only where a token runs or
- * an incident holds it, so a tenant whose versions run nothing counts 0 without a read, as does one
- * where the diagram draws no user task and only its version runs.
+ * each element besides. A task waits only where a token runs or an incident holds it, so a tenant
+ * where the diagram draws no user task and only its version runs counts 0 without a read.
  *
  * Decision 13, carried from the elements to the process: where a Camunda user task may run (the
  * diagram draws one there, or cannot tell: unread, or a version runs that it does not draw), the
@@ -24,20 +23,27 @@
  * exporter that lags lists none. A tenant null makes the process null. Every read is primary, as on
  * Camunda 7: a failed one fails the call.
  *
+ * A tenant whose versions run nothing is judged by no running version (#941, owner decision of
+ * 2026-12-15): its statistics may read no instance (a client without the READ_PROCESS_INSTANCE
+ * grant) while the cluster lists its tasks, so it is never 0 without a read. It counts what the
+ * cluster lists of the key in it, and the guard judges it as on a diagram and statistics that
+ * cannot tell: null where the cluster lists none of its Camunda user tasks while its instances
+ * run, by an open incident or an instance with incident its rows or versions show
+ * (`troubled`), or a task listed.
+ *
  * A status of named processes (`engine_status` with keys, #941 call 2) counts each key so
- * (`readKeyOpenTasks`): its versions in the tenants its rows name, the newest one's diagram, read
- * as `engine_process_stats` reads it, an enrichment judged as a diagram that cannot tell where it
- * failed, so the status of a key says what the key's numbers say, null where they do. A key it
- * judges by no running version, as it lists no process of it (a client without the grant to read
- * its definitions, or a key the cluster lacks) or none of its versions there runs, counts what the
- * cluster lists of it in every tenant, never 0 without a read: the guard judges it as on a diagram
- * and statistics that cannot tell, so it is null where the cluster lists none of its Camunda user
- * tasks while its instances run, by an open incident the status scanned of it or a task listed.
+ * (`readKeyOpenTasks`): its versions in the tenants its rows name, the newest one's diagram where
+ * one of them runs, read as `engine_process_stats` reads it, an enrichment judged as a diagram that
+ * cannot tell where it failed, so the status of a key says what the key's numbers say, null where
+ * they do. A key it lists no process of (a client without the grant to read its definitions, or a
+ * key the cluster lacks) counts what the cluster lists of it in every tenant, guarded alike, by an
+ * open incident the status scanned of it or a task listed.
  */
 
 import { mapLimit } from "@miragon/pulse-c7-core"
 import {
   BpmnProcessId,
+  type DefinitionSummary,
   type ProcessRuntime,
   type TaskCount,
   type TaskFilter,
@@ -47,6 +53,7 @@ import {
 import { bpmnCamundaUserTaskIds, bpmnTagsById } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { byTenant } from "../counted-process.js"
 import { countedVersionsIn } from "./counted-versions.js"
 import { readVersionStatistics } from "./element-counts.js"
 import { kindsOf } from "./element-open-tasks.js"
@@ -66,10 +73,14 @@ interface CountedDiagram {
   readonly xml: string | null
 }
 
-/** One tenant's count: the key's process in it, and the ids of its versions that run something. */
+/**
+ * One tenant's count: the key's process in it, the ids of its versions that run something, and
+ * whether an open incident or an instance with incident shows there.
+ */
 interface TenantScope {
   readonly filter: TaskFilter
   readonly held: readonly string[]
+  readonly troubled: boolean
 }
 
 /** What may wait in a tenant's running versions: a user task, and a Camunda user task. */
@@ -77,6 +88,9 @@ interface Drawn {
   readonly task: boolean
   readonly camunda: boolean
 }
+
+/** A tenant of the key, null for the versions of none. */
+type Tenant = TenantId | null
 
 /**
  * What the diagram tells of the versions `held`: where it is read and they are its own version
@@ -124,13 +138,30 @@ async function guarded(
   return (await runs()) ? null : counted
 }
 
-/** One tenant's open user tasks: 0 unread where none can wait, null where none are listed. */
+/**
+ * The open user tasks `filter` names, judged by no running version: what the cluster lists, null
+ * where it lists none of their Camunda user tasks while their instances run, by an open incident
+ * (`troubled`) or a task listed.
+ */
+async function unjudgedTasks(
+  runtime: ProcessRuntime,
+  filter: TaskFilter,
+  troubled: boolean,
+): Promise<ProcessTasks> {
+  const counted = await runtime.countOpenTasks(filter)
+  return guarded(runtime, filter, counted, () => Promise.resolve(troubled || counted.count > 0))
+}
+
+/**
+ * One tenant's open user tasks: where no version of it runs, as judged by none; else 0 unread where
+ * none can wait, null where none are listed while a Camunda user task runs.
+ */
 async function tenantTasks(
   runtime: ProcessRuntime,
-  { filter, held }: TenantScope,
+  { filter, held, troubled }: TenantScope,
   diagram: CountedDiagram,
 ): Promise<ProcessTasks> {
-  if (held.length === 0) return NONE
+  if (held.length === 0) return unjudgedTasks(runtime, filter, troubled)
   const drawn = drawnOf(diagram, held)
   if (!drawn.task) return NONE
   const counted = await runtime.countOpenTasks(filter)
@@ -139,29 +170,29 @@ async function tenantTasks(
 }
 
 /**
- * The open user tasks of a named key judged by no running version: what the cluster lists of it in
- * every tenant, null where it lists none of its Camunda user tasks while its instances run, by an
- * open incident the status scanned of it (`incidents`) or a task listed.
+ * The tenants `summaries` span, each with its versions that run something and whether its versions
+ * or `troubled` show an open incident or an instance with incident there.
  */
-async function unjudgedTasks(
-  runtime: ProcessRuntime,
+function tenantsOf(
   key: string,
-  incidents: boolean,
-): Promise<ProcessTasks> {
-  const filter: TaskFilter = { bpmnProcessId: BpmnProcessId(key) }
-  const counted = await runtime.countOpenTasks(filter)
-  return guarded(runtime, filter, counted, () => Promise.resolve(incidents || counted.count > 0))
-}
-
-/** The tenants `summaries` span, each with its versions that run something. */
-function tenantsOf(key: string, summaries: readonly VersionSummary[]): TenantScope[] {
-  const held = new Map<TenantId | null, string[]>()
-  for (const { definition, running } of summaries) {
-    const known = held.get(definition.tenantId) ?? []
-    held.set(definition.tenantId, running > 0 ? [...known, definition.id] : known)
+  summaries: readonly VersionSummary[],
+  troubled: readonly Tenant[],
+): TenantScope[] {
+  const tenants = new Map<Tenant, { held: string[]; troubled: boolean }>()
+  for (const { definition, running, withIncident, incidents } of summaries) {
+    const known = tenants.get(definition.tenantId) ?? { held: [], troubled: false }
+    tenants.set(definition.tenantId, {
+      held: running > 0 ? [...known.held, definition.id] : known.held,
+      troubled: known.troubled || withIncident > 0 || incidents > 0,
+    })
   }
+  const shown = new Set(troubled)
   const bpmnProcessId = BpmnProcessId(key)
-  return [...held].map(([tenantId, ids]) => ({ filter: { bpmnProcessId, tenantId }, held: ids }))
+  return [...tenants].map(([tenantId, tenant]) => ({
+    filter: { bpmnProcessId, tenantId },
+    held: tenant.held,
+    troubled: tenant.troubled || shown.has(tenantId),
+  }))
 }
 
 /** Counts summed: null where one is, a lower bound where one is. */
@@ -176,12 +207,28 @@ function summed(counts: readonly ProcessTasks[]): ProcessTasks {
   return atLeast ? { count, atLeast: true } : { count }
 }
 
-/** What a process's count reads: the call's runtime, the key, its counted versions, the diagram. */
+/**
+ * The tenants whose `rows` show an open incident or an instance with incident: a surface's rows of
+ * the key beside its versions (the engine screen's list for `engine_process_stats`, the status's
+ * rows raised by its scan for `engine_status`).
+ */
+export function troubledTenantsOf(rows: readonly DefinitionSummary[]): Tenant[] {
+  const tenants = rows.flatMap(({ latest, withIncident, incidents }) =>
+    withIncident > 0 || incidents > 0 ? [latest.tenantId] : [],
+  )
+  return [...new Set(tenants)].sort(byTenant)
+}
+
+/**
+ * What a process's count reads: the call's runtime, the key, its counted versions, the diagram, and
+ * the tenants a surface's rows show an open incident or an instance with incident in.
+ */
 export interface ProcessTasksRead {
   readonly runtime: ProcessRuntime
   readonly key: string
   readonly summaries: readonly VersionSummary[]
   readonly diagram: CountedDiagram
+  readonly troubled: readonly Tenant[]
 }
 
 /** The open user tasks of the key's process in each tenant `summaries` span, summed. */
@@ -190,8 +237,9 @@ export async function readProcessOpenTasks({
   key,
   summaries,
   diagram,
+  troubled,
 }: ProcessTasksRead): Promise<ProcessTasks> {
-  const tenants = tenantsOf(key, summaries)
+  const tenants = tenantsOf(key, summaries, troubled)
   return summed(
     await mapLimit(tenants, COUNTS_AT_ONCE, (tenant) => tenantTasks(runtime, tenant, diagram)),
   )
@@ -204,38 +252,42 @@ export interface KeyTasks {
 }
 
 /**
- * What a status of named processes knows of a key: the tenants its rows name it in, and whether it
- * scanned an open incident of it.
+ * What a status of named processes knows of a key: the tenants its rows name it in, those of them
+ * whose rows show an open incident or an instance with incident, and whether it scanned an open
+ * incident of it.
  */
 export interface KeyScope {
   readonly key: string
-  readonly tenants: readonly (TenantId | null)[]
+  readonly tenants: readonly Tenant[]
+  readonly troubled: readonly Tenant[]
   readonly incidents: boolean
 }
 
 /**
  * The open user tasks of the key's process in each of `tenants`, as `engine_process_stats` counts
- * them without a tenant, read through the call's `runtime`; where it names no tenant or none of
- * the key's versions there runs something, what the cluster lists of the key, guarded, without the
- * diagram's read.
+ * them without a tenant, read through the call's `runtime`, the diagram read where a version runs;
+ * where it names no tenant, what the cluster lists of the key in every tenant, guarded.
  */
 export async function readKeyOpenTasks(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
-  { key, tenants, incidents }: KeyScope,
+  { key, tenants, troubled, incidents }: KeyScope,
 ): Promise<KeyTasks> {
-  const counted = tenants.length === 0 ? null : await countedVersionsIn(runtime, key, tenants)
-  if (counted === null || counted.held.length === 0) {
-    return { tasks: await unjudgedTasks(runtime, key, incidents), complete: true }
+  if (tenants.length === 0) {
+    const everywhere = { bpmnProcessId: BpmnProcessId(key) }
+    return { tasks: await unjudgedTasks(runtime, everywhere, incidents), complete: true }
   }
+  const counted = await countedVersionsIn(runtime, key, tenants)
   const missed: Missed = { part: false }
   const { id } = counted.diagram
-  const xml = await enrichment(diagramXmlOf(engine, id, runtime), missed)
+  const xml =
+    counted.held.length === 0 ? null : await enrichment(diagramXmlOf(engine, id, runtime), missed)
   const tasks = await readProcessOpenTasks({
     runtime,
     key,
     summaries: counted.summaries,
     diagram: { id, xml },
+    troubled,
   })
   return { tasks, complete: !missed.part }
 }

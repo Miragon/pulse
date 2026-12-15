@@ -10,10 +10,11 @@
  *   them (`readKeyOpenTasks`, process-open-tasks.ts, decision 13's guard), in the tenants the
  *   status's rows name it in: null where a Camunda user task runs and the cluster lists none of
  *   the tenant's tasks (a client without the READ_USER_TASK grant, or an exporter that lags), never
- *   a count that leaves them out, which c8-core names in `unread`; a key without a row, or whose
- *   versions run nothing, counts what the cluster lists of it, null where none of its Camunda user
- *   tasks is listed while an open incident the status scanned of it, or a task listed, shows its
- *   instances run.
+ *   a count that leaves them out, which c8-core names in `unread`; a tenant whose versions run
+ *   nothing counts what the cluster lists of the key there, as `engine_process_stats` counts it,
+ *   null where none of its Camunda user tasks is listed while its row shows an open incident or a
+ *   task listed shows its instances run; a key without a row counts so what the cluster lists of
+ *   it in every tenant, by an open incident the status scanned of it.
  *
  * Each stands on a floor of 30 s per engine and filter, or key and tenants, that every caller
  * shares (owner decision Q9 of #767: every caller reads a cluster through the server's one
@@ -35,7 +36,12 @@ import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
 import { byTenant } from "../counted-process.js"
-import { type KeyTasks, type ProcessTasks, readKeyOpenTasks } from "./process-open-tasks.js"
+import {
+  type KeyTasks,
+  type ProcessTasks,
+  readKeyOpenTasks,
+  troubledTenantsOf,
+} from "./process-open-tasks.js"
 
 /**
  * Counts an engine keeps, the whole cluster's and one per key a status named; past it the least
@@ -90,14 +96,15 @@ export function countOpenTasks(
 
 /**
  * The open user tasks of the named key on the call's engine in the tenants of its rows of the
- * status, on their floor, read through a part of the call: null where decision 13 says unknown.
+ * status, judged by those rows' incidents beside its versions', on their floor, read through a part
+ * of the call: null where decision 13 says unknown.
  */
 export async function countKeyOpenTasks(
   { engine, runtime }: TaskCountsCall,
   { key, rows, incidents }: NamedKey,
 ): Promise<ProcessTasks> {
   const tenants = [...new Set(rows.map(({ latest }) => latest.tenantId))].sort(byTenant)
-  const scope = { key, tenants, incidents }
+  const scope = { key, tenants, troubled: troubledTenantsOf(rows), incidents }
   const { tasks } = await keyFloor(runtimeEngineKey(engine), JSON.stringify(scope), () =>
     readKeyOpenTasks(engine, partOf(engine, runtime), scope),
   )
