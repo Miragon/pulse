@@ -170,8 +170,6 @@
     "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/incidents/search [Bearer c8-access-token]",
-    "POST /v2/incidents/search [Bearer c8-access-token]",
-    "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/2251799813689375/statistics/element-instances [Bearer c8-access-token]",

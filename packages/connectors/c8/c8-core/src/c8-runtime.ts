@@ -36,6 +36,7 @@ import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
 import type { ClusterProcesses } from "./model/cluster-processes.js"
 import type { JobFilter } from "./model/jobs.js"
+import type { VersionRuns } from "./model/version-runs.js"
 import type { ScannedPage } from "./model/scanned-incidents.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
 import type { CurrentCall } from "./port/current-call.js"
@@ -147,6 +148,13 @@ export class C8Runtime implements ProcessRuntime {
     tenantId: TenantId | null,
   ): Promise<readonly VersionSummary[]> {
     return this.read(() => this.readers.definitions.versions(bpmnProcessId, tenantId))
+  }
+
+  listVersionRuns(
+    bpmnProcessId: BpmnProcessId,
+    tenantId: TenantId | null,
+  ): Promise<readonly VersionRuns[]> {
+    return this.read(() => this.readers.definitions.versionRuns(bpmnProcessId, tenantId))
   }
 
   getDiagramXml(definitionId: DefinitionId): Promise<string | undefined> {
