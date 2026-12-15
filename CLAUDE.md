@@ -918,7 +918,8 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   Xvfb on `engine:up`'s engine, for a pull request in the vscode-camunda7 scope, forks included);
   the Camunda 8 suites in `Engines (Camunda 8)`
   (`.github/workflows/engines-camunda8.yml`: H2 for a pull request in the camunda8 scope of
-  `scripts/ci-scopes.mjs`, never one from a fork, Elasticsearch and OIDC nightly), with Pulse for
+  `scripts/ci-scopes.mjs`, the CLI's cluster suite in its own job in the cli-camunda8 scope, never
+  one from a fork, Elasticsearch and OIDC nightly), with Pulse for
   VS Code's e2e on a cluster (`test:e2e:c8` under Xvfb: OIDC on 8.10 for a pull request in the
   vscode-camunda8 scope, the other logins nightly). The check `Engines` reads them all and fails
   on a leg that neither passed nor skipped (`scripts/check-github-config-engines.mjs`).

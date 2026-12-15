@@ -45,8 +45,9 @@
  *   only, read only, each job with a timeout and a checkout that keeps no token, and start exactly
  *   the images of the C8 adapter's cluster settings; Pulse for VS Code's e2e among them runs its
  *   pull request leg with OIDC and starts each leg's cluster from it; ci.yml calls them in the
- *   scope of each suite (camunda8, vscode-camunda8) and never for a pull request from a fork, and
- *   its "Engines" check reads them (checkCamunda8Legs);
+ *   scope of each suite (camunda8, cli-camunda8, vscode-camunda8) and never for a pull request
+ *   from a fork, every step that runs an engine suite or an e2e is a suite's, and its "Engines"
+ *   check reads them (checkCamunda8Legs);
  * - every job that runs Pulse for VS Code's e2e lifts AppArmor's user-namespace restriction before
  *   it, keeps VS Code's sandbox on, runs it unmasked and uploads its screenshots, and the one on
  *   Camunda 7 runs in ci.yml in the vscode-camunda7 scope, forks included, on the images of the
@@ -1645,19 +1646,35 @@ export const CAMUNDA8_SETTINGS =
  */
 export const CAMUNDA8_TRIGGERS = ["workflow_call", "schedule", "workflow_dispatch"]
 /**
- * The suites of engines-camunda8.yml, each in the jobs whose steps run `runs`: the conformance legs
- * in the camunda8 scope of scripts/ci-scopes.mjs, Pulse for VS Code's e2e in its vscode-camunda8
- * scope. ci.yml passes each scope as the suite's `input`, and the suite's jobs skip on false only,
- * so the nightly run and a dispatch, which pass none, run both.
+ * The suites of engines-camunda8.yml, each in the jobs whose steps run one of its `runs`: the
+ * conformance legs in the camunda8 scope of scripts/ci-scopes.mjs, the CLI's on a cluster in its
+ * cli-camunda8 scope (#941), Pulse for VS Code's e2e in its vscode-camunda8 scope. ci.yml passes
+ * each scope as the suite's `input`, and the suite's jobs skip on false only, so the nightly run and
+ * a dispatch, which pass none, run them all. A step that runs a package's engine suite or e2e
+ * (SUITE_RUN) runs one of them.
  */
 export const CAMUNDA8_SUITES = [
-  { input: "conformance", scope: "camunda8", runs: "run test:engines" },
+  {
+    input: "conformance",
+    scope: "camunda8",
+    runs: [
+      "pnpm --fail-if-no-match --filter @miragon/pulse-c8-adapter run test:engines",
+      "pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines",
+    ],
+  },
+  {
+    input: "cli",
+    scope: "cli-camunda8",
+    runs: ["pnpm --fail-if-no-match --filter @miragon/pulse-cli run test:engines"],
+  },
   {
     input: "vscode-e2e",
     scope: "vscode-camunda8",
-    runs: "xvfb-run -a pnpm --fail-if-no-match --filter pulse-cockpit run test:e2e:c8",
+    runs: ["xvfb-run -a pnpm --fail-if-no-match --filter pulse-cockpit run test:e2e:c8"],
   },
 ]
+/** What a suite's step runs: a package's engine suite or e2e. */
+const SUITE_RUN = /\brun test:(?:engines|e2e)\b/
 /** The fork guard: never a pull request from a fork (owner decision 2026-11-28). */
 const FORK_GUARD =
   "(github.event_name != 'pull_request' || " +
@@ -1763,46 +1780,70 @@ function checkCamunda8Images(id, job, settings) {
   ]
 }
 
-const runsOf = (job) => stepsOf(job).map(runOf).join("\n")
+/** The commands of `runs` that a step of `job` runs. */
+const suiteCommandsOf = (job, runs) =>
+  runs.filter((command) => stepsOf(job).some((step) => runOf(step).includes(command)))
 
 /** Each suite runs in at least one job, and every job of a suite skips on its input alone. */
 function checkCamunda8Suites(doc) {
   const jobs = jobsOf(doc)
-  return CAMUNDA8_SUITES.flatMap(({ input, scope, runs }) => {
-    const own = jobs.filter(([, job]) => runsOf(job).includes(runs))
-    const skip = `inputs.${input} != 'false'`
-    const missing = own.length > 0 ? [] : [`${CAMUNDA8_WORKFLOW}: no job runs ${runs}`]
-    return [
-      ...missing,
-      ...own
-        .filter(([, job]) => conditionOf(job) !== skip)
-        .map(
-          ([id]) =>
-            `${CAMUNDA8_WORKFLOW}: job ${id} runs ${runs}, so it runs in the ${scope} scope: ` +
-            `if: ${skip}, which ci.yml's caller sets from that scope`,
-        ),
-      ...own.flatMap(([id, job]) =>
-        stepsOf(job)
-          .filter((step) => runOf(step).includes(runs) && !isUnmaskedSuiteStep(step, runs))
+  return [
+    ...CAMUNDA8_SUITES.flatMap(({ input, scope, runs }) => {
+      const own = jobs.filter(([, job]) => suiteCommandsOf(job, runs).length > 0)
+      const skip = `inputs.${input} != 'false'`
+      return [
+        ...runs
+          .filter((command) => !jobs.some(([, job]) => suiteCommandsOf(job, [command]).length > 0))
+          .map((command) => `${CAMUNDA8_WORKFLOW}: no job runs ${command}`),
+        ...own
+          .filter(([, job]) => conditionOf(job) !== skip)
           .map(
-            (step) =>
-              `${CAMUNDA8_WORKFLOW}: job ${id}, step ${JSON.stringify(step.name ?? runOf(step))}: ` +
-              `a suite's step runs one command ending in ${runs}, never continue-on-error, and ` +
-              `only after a build that succeeded (if absent or ${SUITE_STEP_CONDITION}…)`,
+            ([id, job]) =>
+              `${CAMUNDA8_WORKFLOW}: job ${id} runs ${suiteCommandsOf(job, runs)[0]}, so it runs in ` +
+              `the ${scope} scope: if: ${skip}, which ci.yml's caller sets from that scope`,
           ),
+        ...own.flatMap(([id, job]) => checkSuiteSteps(id, job, runs)),
+      ]
+    }),
+    ...checkUnknownSuiteSteps(jobs),
+  ]
+}
+
+/** A suite's steps in `job`: each runs one of `runs` alone, its failure failing the job. */
+function checkSuiteSteps(id, job, runs) {
+  return stepsOf(job)
+    .filter((step) => runs.some((command) => runOf(step).includes(command)))
+    .filter((step) => !isUnmaskedSuiteStep(step, runs))
+    .map(
+      (step) =>
+        `${CAMUNDA8_WORKFLOW}: job ${id}, step ${JSON.stringify(step.name ?? runOf(step))}: ` +
+        `a suite's step runs exactly one of ${runs.join(", ")}, never continue-on-error, and ` +
+        `only after a build that succeeded (if absent or ${SUITE_STEP_CONDITION}…)`,
+    )
+}
+
+/** Every step that runs an engine suite or an e2e runs a suite's command, so no input skips it unread. */
+function checkUnknownSuiteSteps(jobs) {
+  const known = CAMUNDA8_SUITES.flatMap(({ runs }) => runs)
+  return jobs.flatMap(([id, job]) =>
+    stepsOf(job)
+      .filter((step) => SUITE_RUN.test(runOf(step)))
+      .filter((step) => !known.some((command) => runOf(step).includes(command)))
+      .map(
+        (step) =>
+          `${CAMUNDA8_WORKFLOW}: job ${id}, step ${JSON.stringify(step.name ?? runOf(step))} ` +
+          `runs a suite no entry of CAMUNDA8_SUITES names: give it a suite, an input and a scope`,
       ),
-    ]
-  })
+  )
 }
 
 /** What a suite's step may run after: the build, and the run not cancelled. */
 const SUITE_STEP_CONDITION = "${{ !cancelled() && steps.build.outcome == 'success'"
 
-/** A suite's step whose failure fails its job: one command, no continue-on-error, no skip. */
+/** A suite's step whose failure fails its job: one of `runs`, no continue-on-error, no skip. */
 const isUnmaskedSuiteStep = (step, runs) =>
   step["continue-on-error"] === undefined &&
-  lines(runOf(step)).length === 1 &&
-  runOf(step).trim().endsWith(runs) &&
+  runs.includes(runOf(step).trim()) &&
   (step.if === undefined || String(step.if).startsWith(SUITE_STEP_CONDITION))
 
 /** The e2e's pull request leg: one, on the newest image of `settings` (c8:up's default), with OIDC. */
@@ -1837,9 +1878,9 @@ function checkCamunda8E2eLegs(at, legs, settings) {
 
 /** The e2e's job: its legs, and a cluster started from each leg's image and security. */
 function checkCamunda8E2e(doc, settings) {
-  const runs = CAMUNDA8_SUITES.find(({ input }) => input === "vscode-e2e")?.runs ?? ""
+  const runs = CAMUNDA8_SUITES.find(({ input }) => input === "vscode-e2e")?.runs ?? []
   return jobsOf(doc)
-    .filter(([, job]) => runsOf(job).includes(runs))
+    .filter(([, job]) => suiteCommandsOf(job, runs).length > 0)
     .flatMap(([id, job]) => {
       const at = `${CAMUNDA8_WORKFLOW}: job ${id}`
       const cluster = stepsOf(job).filter((step) => runOf(step).includes("run c8:up"))
