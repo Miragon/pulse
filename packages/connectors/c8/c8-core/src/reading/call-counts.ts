@@ -7,4 +7,6 @@ export class CallCounts {
   readonly elements = new SharedReads()
   readonly instances = new SharedReads()
   readonly incidents = new SharedReads()
+  readonly jobs = new SharedReads()
+  readonly tasks = new SharedReads()
 }

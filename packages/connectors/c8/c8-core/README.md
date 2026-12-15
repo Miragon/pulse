@@ -36,8 +36,8 @@ reads and gives one failure the same kind.
   words it, so one failure has one kind on every surface. A runtime given the call under way
   (`currentCall`, the MCP server's tool call) also reads each count once for every read of the
   call it was built in that asks for it (`OneCallClient`: a process's versions search, the process
-  and version statistics, a version's element statistics, a count of instances or incidents by the
-  same filter), the first read's answer while it holds; a read that fails is forgotten, and each
+  and version statistics, a version's element statistics, a count of instances, incidents, jobs or
+  open user tasks by the same filter), the first read's answer while it holds; a read that fails is forgotten, and each
   read that waited on it reads once itself, as it would have without the share (`SharedReads`).
   The versions a page of incidents falls in are named from a versions search of their process that
   a read of the call asked for, answered or still out, never read again by their keys or in a
@@ -77,8 +77,8 @@ reads and gives one failure the same kind.
   is left out and the page filled from the next pages, at most 100 skipped a page, as the incident
   search does (`RefilledPages`). The count is the search's total without a row, a lower bound past
   10,000 (`atLeast`), the rows the search leaves out among it. A version or instance key that cannot
-  exist finds and counts none without a request. Unlike a count of instances or incidents, a count
-  of jobs is not shared within a call.
+  exist finds and counts none without a request. Like a count of instances or incidents, a count
+  of jobs is shared within a call.
 - **A cluster's open user tasks (`searchOpenTasks`, `countOpenTasks`).** The contract's open
   tasks, which engine-core admitted beside Camunda 7's answer by its rule
   ([#841](https://github.com/Miragon/pulse/issues/841), U1), list and count the open Camunda user
@@ -97,7 +97,8 @@ reads and gives one failure the same kind.
   `BPMN_ELEMENT`, which 8.10 still runs. So the count adds to the search's total the open
   job-worker user tasks of the same scope, by the same fields, open as a job is (`JobWorkerTasks`,
   one jobs count without a row), as Camunda 7 counts every user task (decision 10 of #841, U2):
-  a lower bound past 10,000 where either total stops (`atLeast`), never shared within a call. Where
+  a lower bound past 10,000 where either total stops (`atLeast`), each count shared within a call,
+  so a count and a page of the same scope read the job-worker tasks' count once. Where
   the scope holds such a task, every page of the search says it holds a part (`part`): the Camunda
   user tasks, oldest first, the job-worker ones left out. A version or instance key that cannot
   exist finds and counts none without a request. On 8.10 a client without the `READ_USER_TASK`

@@ -128,7 +128,8 @@ export const overviewFeed = routeFeed({
   dialects: EVERY_DIALECT,
   shape: {},
   c7: (_, { client, engineId }) => buildCockpitDashboardData(client, engineId),
-  contract: (_, engine, { healthThresholds }) => buildClusterOverviewData(engine, healthThresholds),
+  contract: (_, engine, { healthThresholds, runtime }) =>
+    buildClusterOverviewData(engine, healthThresholds, { runtime }),
 })
 
 export const healthFeed = routeFeed({
@@ -140,7 +141,8 @@ export const healthFeed = routeFeed({
   shape: {},
   c7: (_, { client, engineId }, { healthThresholds }) =>
     cachedEngineHealthData(client, engineId, healthThresholds),
-  contract: (_, engine, { healthThresholds }) => buildClusterHealthData(engine, healthThresholds),
+  contract: (_, engine, { healthThresholds, runtime }) =>
+    buildClusterHealthData(engine, healthThresholds, { runtime }),
 })
 
 export const clusterDetailFeed = routeFeed({

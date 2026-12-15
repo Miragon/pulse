@@ -40,8 +40,8 @@ import {
   type ScannedIncident,
   scannedIncidents,
 } from "../../lib/engine/cluster-judgement.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { EngineHealthData } from "../../view-models.health.js"
 import { type ClusterIncidentScan, scanClusterIncidents } from "../cluster-incident-scan.js"
 import { HOUR_MS } from "../cluster-scan.js"
@@ -165,12 +165,19 @@ function summaryOf({ judged, scan, incidents, definitions, day }: Judged, nowMs:
   }
 }
 
+/** How the health is read: when it began, and the runtime of the call where it holds one. */
+interface HealthRead {
+  readonly now?: () => Date
+  /** The call's runtime, which its other reads share (the cockpit's start, the overview beside it). */
+  readonly runtime?: ProcessRuntime
+}
+
 async function build(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
-  now: () => Date,
+  { now = () => new Date(), runtime: call }: HealthRead,
 ): Promise<Built> {
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine, call)
   const nowMs = now().getTime()
   const missed: Missed = { part: false }
   // The day's counts, which the health does without, ask first: where the parts share a read that
@@ -202,13 +209,14 @@ async function build(
 
 /**
  * The overview's health of the cluster `engine` by `thresholds`, read at `now`: one build in the
- * floor's 30 s for every caller.
+ * floor's 30 s for every caller, through a part of the call's `runtime` where it names one, else
+ * through one runtime of its own.
  */
 export async function buildClusterHealthData(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
-  now: () => Date = () => new Date(),
+  read: HealthRead = {},
 ): Promise<EngineHealthData> {
-  const built = await healthFloor(engine, { thresholds }, () => build(engine, thresholds, now))
+  const built = await healthFloor(engine, { thresholds }, () => build(engine, thresholds, read))
   return built.health
 }

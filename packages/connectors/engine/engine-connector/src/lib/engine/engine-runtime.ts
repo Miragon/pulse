@@ -73,8 +73,8 @@ export function runtimeOf(
  * connection (built once at boot), each request aborting with the call's signal. It reads for the
  * tool call it was built in (`currentMcpCall`, which the boot opens around each tool call), so the
  * parts of that call that read through it share each count it reads (a statistics, a count of
- * instances or incidents, a version's element statistics, a process's versions): the call reads
- * each once, and the next call reads them anew. A read from outside that call (a runtime kept past
+ * instances, incidents, jobs or open user tasks, a version's element statistics, a process's
+ * versions): the call reads each once, and the next call reads them anew. A read from outside that call (a runtime kept past
  * it, read in a later call or outside any) or through a runtime built outside any call shares no
  * count and reads it anew, so no change (a deployment, an instance that ended) hides behind an
  * earlier call's count. The work a call started that is still out when it answered stays in that
