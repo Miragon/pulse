@@ -9,11 +9,16 @@
  * and the cockpit's process view shows the same per element. Where the cluster stopped counting an
  * element's, both say a lower bound; where it lists no task at a Camunda user task that runs a
  * token (a grant the client lacks, or its exporter lagging: decision 13), both say none is known
- * (null), never 0.
+ * (null), never 0. Where the newest version's diagram, the one the counts are drawn on, draws the
+ * review as a service task (a redeploy that kept its id), ORD-1001's token on order@1 lies where
+ * that diagram cannot tell (#941): the review is read, and its count, never the diagram, says the
+ * tasks that wait there, the instances' waits and the sum `engine_process_stats` counts.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import type { RecordedAnswer } from "@miragon/pulse-http/testing/loopback"
+import type { ProcessStatsData } from "../process-stats-data.js"
+import { ENGINE_PROCESS_STATS } from "../../tool-names.js"
 import {
   type ProcessOpenTasks,
   readOpenTasks,
@@ -81,6 +86,28 @@ const noneListed = (answers: readonly RecordedAnswer[]) =>
     return { ...recorded, answer: { items: [], page: { ...answer.page, totalItems: 0 } } }
   })
 
+/** The marker the seed appends to order@2's diagram, the newest of pulse-order's. */
+const NEWEST_ORDER = "<!-- order@2 -->"
+
+/** The review as a service task: a redeploy that kept its id and gave it a job type. */
+const asServiceTask = (xml: string) =>
+  xml
+    .replace(
+      '<bpmn:userTask id="Activity_ReviewOrder"',
+      '<bpmn:serviceTask id="Activity_ReviewOrder"',
+    )
+    .replace("<zeebe:userTask />", '<zeebe:taskDefinition type="review-order" />')
+    .replace("</bpmn:userTask>", "</bpmn:serviceTask>")
+
+/** The recording's answers, order@2's diagram drawing the review as a service task. */
+const reviewRedrawn = (answers: readonly RecordedAnswer[]) =>
+  answers.map((recorded) => {
+    if (!("text" in recorded) || !recorded.text.includes(NEWEST_ORDER)) return recorded
+    const text = asServiceTask(recorded.text)
+    expect(text).not.toContain("<bpmn:userTask")
+    return { ...recorded, text }
+  })
+
 describe("a cluster's open user tasks per element on the recorded cluster", () => {
   it("are the user task waits of the instances that run there, on the tool and the process view", async () => {
     const { engine, read } = await bootRecordedCluster()
@@ -99,6 +126,22 @@ describe("a cluster's open user tasks per element on the recorded cluster", () =
     expect(Date.parse(review?.oldestOpenTask ?? "")).toBeLessThanOrEqual(
       Date.parse(order?.counts.asOf ?? ""),
     )
+    expect(engine.unanswered).toEqual([])
+  })
+
+  it("read an element an older version holds a token at, whatever the newest diagram draws there", async () => {
+    const { engine, read } = await bootRecordedCluster(reviewRedrawn)
+
+    const processes = await readOpenTasks(read)
+    const stats = await read<ProcessStatsData>(ENGINE_PROCESS_STATS, {
+      processDefinitionKey: "pulse-order",
+      bucket: "day",
+    })
+
+    const elements = elementsOf(processes)
+    expect(elements["pulse-order"]).toEqual({ Activity_ReviewOrder: [2, false] })
+    for (const each of processes) expect(elements[each.key], each.key).toEqual(waitsOf(each))
+    expect(stats.now).toMatchObject({ openTasks: 2 })
     expect(engine.unanswered).toEqual([])
   })
 
