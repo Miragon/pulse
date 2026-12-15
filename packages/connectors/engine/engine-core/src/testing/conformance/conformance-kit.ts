@@ -38,6 +38,7 @@ import { INSTANCE_MIGRATION_LAWS, MIGRATION_STOP_LAWS } from "./laws/migration-l
 import { MIGRATION_PLAN_LAWS } from "./laws/migration-plan-laws.js"
 import { TOKEN_MOVE_LAWS } from "./laws/move-laws.js"
 import { INSTANCE_PAGE_LAWS, PAGE_LAWS } from "./laws/page-laws.js"
+import { TASK_ASSIGNEE_LAWS } from "./laws/task-assignee-laws.js"
 import { TASK_LAWS } from "./laws/task-laws.js"
 import { TENANT_CAUSE_LAWS } from "./laws/tenant-cause-laws.js"
 import { TENANT_FILTER_LAWS } from "./laws/tenant-filter-laws.js"
@@ -72,6 +73,7 @@ export class ConformanceKit {
       ...INCIDENT_WINDOW_LAWS,
       ...JOB_LAWS,
       ...TASK_LAWS,
+      ...TASK_ASSIGNEE_LAWS,
       ...VERDICT_LAWS,
       ...PAGE_LAWS,
       ...MIGRATION_PLAN_LAWS,

@@ -6,6 +6,7 @@ import {
   WORLD_LOCAL_VARIABLE,
   WORLD_PROCESS,
   WORLD_SECOND_TOKEN,
+  WORLD_TASK_ASSIGNEE,
   type BulkInstanceAlias,
   type CommandInstanceAlias,
   type DeploymentAlias,
@@ -216,7 +217,8 @@ export class FakeWorldSimulation {
     const summary = this.summaryOf(world, definition, {})
     const elementId = ElementId(WORLD_ELEMENT.reviewOrder)
     const tokens = world.businessKey === WORLD_SECOND_TOKEN.instance ? 2 : 1
-    const wait = { kind: "userTask", instanceId: summary.id, elementId, assignee: "demo" } as const
+    const assignee = WORLD_TASK_ASSIGNEE
+    const wait = { kind: "userTask", instanceId: summary.id, elementId, assignee } as const
     const path = this.pathOf([WORLD_ELEMENT.orderReceived, WORLD_ELEMENT.route], elementId)
     const local = world.businessKey === WORLD_LOCAL_VARIABLE.instance ? [LOCAL_VARIABLE] : []
     return {
