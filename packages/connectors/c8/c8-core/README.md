@@ -97,11 +97,13 @@ reads and gives one failure the same kind.
   `BPMN_ELEMENT`, which 8.10 still runs. So the count adds to the search's total the open
   job-worker user tasks of the same scope, by the same fields, open as a job is (`JobWorkerTasks`,
   one jobs count without a row), as Camunda 7 counts every user task (decision 10 of #841, U2):
-  a lower bound past 10,000 where either total stops (`atLeast`), never shared within a call. Where
-  the scope holds such a task, every page of the search says it holds a part (`part`): the Camunda
-  user tasks, oldest first, the job-worker ones left out. A version or instance key that cannot
-  exist finds and counts none without a request. On 8.10 a client without the `READ_USER_TASK`
-  grant reads fewer tasks or none, not a refusal. The `UserTaskView` an instance's waits read
+  a lower bound past 10,000 where either total stops (`atLeast`), never shared within a call. One
+  whose job ran out of retries counts here and among its process's jobs without retries alike,
+  since both filters admit it (`test/c8-runtime-tasks.test.ts`). Where the scope holds such a task,
+  every page of the search says it holds a part (`part`): the Camunda user tasks, oldest first, the
+  job-worker ones left out. A version or instance key that cannot exist finds and counts none
+  without a request. On 8.10 a client without the `READ_USER_TASK` grant reads fewer tasks or none,
+  not a refusal. The `UserTaskView` an instance's waits read
   carries the same fields where the cluster answers them, so a user task wait names its task's
   key, creation and priority (`taskId`, `createdAt`, `priority`), and an instance waits at a
   job-worker user task as at a user task (`userTask`), never as at a worker's task: its assignee
