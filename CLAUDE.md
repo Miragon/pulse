@@ -621,7 +621,12 @@ for every workspace package.
      statistics, never a capped page or scan. The named exceptions are c7-core's
      `ElementStatisticsReader`, which reads the incidents at a version's call activities whole to
      tell root incidents from copies
-     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`), and the
+     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`), its
+     `JobSearch` and `TaskReader`, which walk by id, 500 a request, to count a process's or a
+     version's message jobs and an element's tasks in an instance, since the engine's count holds
+     those outside one, each a lower bound (`atLeast`) past 5,000
+     (`packages/connectors/c7/c7-core/src/runtime/job-search.count.test.ts`,
+     `packages/connectors/c7/c7-core/src/runtime/task-reader.outside.test.ts`), and the
      screens' cause list (`CauseList`, D10's point 11 of `apps/vscode/docs/adr/ui-foundation.md`),
      which groups each engine's newest open root incidents by process and cause, a group `≥ n`
      where the read stopped; its process heads are the statistics' counts, raised to the read
