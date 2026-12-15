@@ -10,7 +10,7 @@ import extractDepcruiseOptions from "dependency-cruiser/config-utl/extract-depcr
 import extractTSConfig from "dependency-cruiser/config-utl/extract-ts-config"
 import { CONNECTOR_ROLES } from "./check-package-naming.mjs"
 import { APP_TEST_LEAVES, APP_TEST_SUITES } from "./dependency-cruiser-app-tests.mjs"
-import { CLI_C8_ENTRIES, CLI_C8_LAYERS, CLI_C8_SUITES } from "./dependency-cruiser-cli-c8.mjs"
+import { CLI_C8_LAYERS, CLI_C8_SUITES } from "./dependency-cruiser-cli-c8.mjs"
 
 /**
  * Self-test of the dependency rules in .dependency-cruiser.cjs (a gate that has never been
@@ -173,9 +173,11 @@ const HTTP_LEAF = "http-is-a-leaf"
 const HTTP_USERS = "http-consumers"
 const HTTP_LOOPBACK = "http-loopback-only-its-sockets"
 const SHELL_OAUTH_HTTP = "widget-shell-oauth-by-the-oauth-entry"
+const SHELL_OAUTH_TYPES = "widget-shell-oauth-types-by-the-entries"
 const ENGINE_CORE_USERS = "engine-core-consumers"
 const CONNECTOR_CONTRACT = "engine-connector-contract-by-its-main-entry"
 const C8_LAYER = "engine-connector-c8-core-in-its-engine-layer"
+const C8_ENTRY = "engine-connector-c8-core-by-its-main-entry"
 const CORE_USERS = "family-core-consumers"
 const ADAPTER_FAMILY = "adapters-own-their-family"
 const ADAPTER_TESTS = "adapter-tests-own-their-family"
@@ -1410,40 +1412,24 @@ const SUITES = [
   {
     rule: SHELL_OAUTH_HTTP,
     title:
-      "widget-shell's web sign-in and its provider's discovery reach the transport by ./oauth, " +
-      "and its main entry by type",
+      "widget-shell's web sign-in and its provider's discovery reach the transport by ./oauth " +
+      "alone at runtime",
     cases: [
       // ./oauth bare (shape 3, as the repo's cruise leaves the subpath) and resolved to the build.
       [`${SHELL}/src/web/login.ts`, `${HTTP_NAME}/oauth`, []],
       [`${SHELL}/src/web/built.ts`, `${HTTP_NAME}/dist/oauth/index.js`, []],
-      [`${SHELL}/src/web/oauth-types.ts`, `${HTTP_NAME}/oauth`, [], "type"],
-      // The main entry by type alone: the sign-in sends nothing through the engine transport.
-      [`${SHELL}/src/web/context.ts`, HTTP_NAME, [], "type"],
+      // The main entry at runtime trips: the sign-in sends nothing through the engine transport.
       [`${SHELL}/src/web/send.ts`, HTTP_NAME, [SHELL_OAUTH_HTTP]],
       [`${SHELL}/src/web/send-built.ts`, `${HTTP_NAME}/dist/index.js`, [SHELL_OAUTH_HTTP]],
-      // Never ./testing, never a file of the package, by type neither.
+      // Never ./testing, never a file of the package.
       [`${SHELL}/src/web/testing.ts`, `${HTTP_NAME}/testing`, [SHELL_OAUTH_HTTP, NO_TESTING]],
       [`${SHELL}/src/web/deep.ts`, `${HTTP_NAME}/dist/oauth/token.js`, [SHELL_OAUTH_HTTP]],
-      [
-        `${SHELL}/src/web/deep-type.ts`,
-        `${HTTP_NAME}/dist/oauth/token.js`,
-        [SHELL_OAUTH_HTTP],
-        "type",
-      ],
       [`${SHELL}/src/web/escape.ts`, "../../../http/src/target.ts", [SHELL_OAUTH_HTTP, DEEP]],
-      // The provider's discovery alike: ./oauth (bare and built), the main entry by type alone
-      // (here resolved to the build; one case per specifier and file).
+      // The provider's discovery alike: ./oauth (bare and built); one case per specifier and file.
       [`${SHELL}/src/oauth-discovery.ts`, `${HTTP_NAME}/oauth`, []],
       [`${SHELL}/src/oauth-discovery.ts`, `${HTTP_NAME}/dist/oauth/index.js`, []],
-      [`${SHELL}/src/oauth-discovery.ts`, `${HTTP_NAME}/dist/index.js`, [], "type"],
       [`${SHELL}/src/oauth-discovery.ts`, HTTP_NAME, [SHELL_OAUTH_HTTP]],
       [`${SHELL}/src/oauth-discovery.ts`, `${HTTP_NAME}/testing`, [SHELL_OAUTH_HTTP, NO_TESTING]],
-      [
-        `${SHELL}/src/oauth-discovery.ts`,
-        `${HTTP_NAME}/dist/oauth/token.js`,
-        [SHELL_OAUTH_HTTP],
-        "type",
-      ],
       // Their tests import what they need.
       [`${SHELL}/src/web/login.test.ts`, HTTP_NAME, []],
       [`${SHELL}/src/web/fake.test.ts`, `${HTTP_NAME}/testing`, []],
@@ -1451,6 +1437,31 @@ const SUITES = [
       // The rest of widget-shell imports none of it, its gate included (http-consumers).
       [`${SHELL}/src/oauth-gate.ts`, `${HTTP_NAME}/oauth`, [HTTP_USERS]],
       [`${SHELL}/src/oauth-types.ts`, HTTP_NAME, [HTTP_USERS], "type"],
+    ],
+  },
+  {
+    rule: SHELL_OAUTH_TYPES,
+    title:
+      "widget-shell's web sign-in and its provider's discovery take types from ./oauth and the " +
+      "transport's main entry alone",
+    cases: [
+      // ./oauth and the main entry by type, the discovery's resolved to the build.
+      [`${SHELL}/src/web/oauth-types.ts`, `${HTTP_NAME}/oauth`, [], "type"],
+      [`${SHELL}/src/web/context.ts`, HTTP_NAME, [], "type"],
+      [`${SHELL}/src/oauth-discovery.ts`, `${HTTP_NAME}/dist/index.js`, [], "type"],
+      // Never a type of a file of the package.
+      [
+        `${SHELL}/src/web/deep-type.ts`,
+        `${HTTP_NAME}/dist/oauth/token.js`,
+        [SHELL_OAUTH_TYPES],
+        "type",
+      ],
+      [
+        `${SHELL}/src/oauth-discovery.ts`,
+        `${HTTP_NAME}/dist/oauth/token.js`,
+        [SHELL_OAUTH_TYPES],
+        "type",
+      ],
     ],
   },
   {
@@ -1658,8 +1669,8 @@ const SUITES = [
     ],
   },
   {
-    rule: C8_LAYER,
-    title: "of the engine module's shipped code, only src/lib/engine imports c8-core, by its entry",
+    rule: C8_ENTRY,
+    title: "the engine module's src/lib/engine imports c8-core by its main entry alone",
     cases: [
       // The server's Camunda 8 wire, its words and its runtime: the main entry, resolved to the
       // build (shape 2), at runtime and as a type, in a nested folder too.
@@ -1670,7 +1681,7 @@ const SUITES = [
       [
         `${ENGINE_CONNECTOR}/src/lib/engine/c8-board.ts`,
         `${C8_CORE}/testing`,
-        [C8_LAYER, NO_TESTING],
+        [C8_ENTRY, NO_TESTING],
       ],
       // The entry's own file resolves to the entry (TypeScript refuses the specifier through the
       // exports map); any other file of the build trips.
@@ -1678,13 +1689,19 @@ const SUITES = [
       [
         `${ENGINE_CONNECTOR}/src/lib/engine/c8-deep-kit.ts`,
         `${C8_CORE}/dist/testing/index.js`,
-        [C8_LAYER],
+        [C8_ENTRY],
       ],
       [
         `${ENGINE_CONNECTOR}/src/lib/engine/c8-escape.ts`,
         "../../../../../c8/c8-core/src/target.ts",
-        [C8_LAYER, DEEP],
+        [C8_ENTRY, DEEP],
       ],
+    ],
+  },
+  {
+    rule: C8_LAYER,
+    title: "of the engine module's shipped code, only src/lib/engine imports c8-core",
+    cases: [
       // Any other shipped layer of the module, as a type too: it reads the contract's answers.
       [`${ENGINE_CONNECTOR}/src/data/c8-board.ts`, C8_CORE, [C8_LAYER]],
       [`${ENGINE_CONNECTOR}/src/data/c8-types.ts`, C8_CORE, [C8_LAYER], "type"],
@@ -3840,6 +3857,17 @@ describe("a failing cruise says the fix", () => {
         [],
       )
     })
+
+    // err-long prints the comment of the first rule of a name for every rule of it (#941).
+    it(`every rule of ${path.relative(repoRoot, file)} has a name of its own`, () => {
+      const { forbidden = [], required = [] } = createRequire(import.meta.url)(file)
+      const names = [...forbidden, ...required].map((rule) => rule.name)
+      assert.deepEqual(
+        names.filter((name, at) => names.indexOf(name) !== at),
+        [],
+        "rename the later rule: err-long would print the first one's comment for it",
+      )
+    })
   }
 
   for (const file of Object.values(CLOSED_WORLDS)) {
@@ -3850,15 +3878,14 @@ describe("a failing cruise says the fix", () => {
     })
   }
 
-  // err-long prints the comment of the first rule of a name for every rule of it: a rule of the
-  // CLI's cores with a name of its own says what it allows, never another layer's rule.
-  it("prints each rule of the CLI's cores with its own comment", async () => {
+  // err-long prints the comment of the first rule of a name for every rule of it: each rule
+  // fires on a planted case, and the report says what that rule allows, never another's words.
+  it("prints each rule with its own comment", async () => {
     const report = (await format(output, { outputType: "err-long" })).output.replace(/\s+/g, " ")
-    for (const name of [CLI_CORE_LAYERS, CLI_C8_LAYERS, CLI_C8_ENTRIES]) {
-      const rules = config.forbidden.filter((rule) => rule.name === name)
-      assert.equal(rules.length, 1, `${String(rules.length)} rules share the name ${name}`)
-      assert.ok(report.includes(rules[0].comment.replace(/\s+/g, " ")), `no comment of ${name}`)
-    }
+    const unprinted = config.forbidden
+      .filter((rule) => !report.includes(rule.comment.replace(/\s+/g, " ")))
+      .map((rule) => rule.name)
+    assert.deepEqual(unprinted, [])
   })
 
   it("the err-long reporter prints it under a planted violation, and fails the run", async () => {

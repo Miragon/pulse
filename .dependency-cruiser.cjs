@@ -184,7 +184,8 @@ const ENGINE_MODULE_FAMILIES = ["engine", ...ENGINE_DIALECTS]
  * src/lib/engine imports it, where the server's own Camunda 8 wire and its words live
  * (c8-connection.ts, c8-errors.ts), the runtime of each call is built (engine-runtime.ts) and a
  * cluster's status is judged in the server's words (cluster-judgement.ts), by its main entry alone
- * (engine-connector-c8-core-in-its-engine-layer); its tests import it anywhere.
+ * (engine-connector-c8-core-in-its-engine-layer, engine-connector-c8-core-by-its-main-entry); its
+ * tests import it anywhere.
  */
 const C8_CORE = { name: "@miragon/pulse-c8-core", tree: "packages/connectors/c8/c8-core" }
 const C8_CORE_ANY = [`^${escapeRegExp(C8_CORE.tree)}/`, ...npm(escapeRegExp(C8_CORE.name))]
@@ -501,7 +502,8 @@ const HTTP_LOOPBACK = `^${escapeRegExp(HTTP.tree)}/src/testing/loopback/`
  * inherits it), and in widget-shell the MCP server's web sign-in (src/web) and the one discovery
  * of the server's own identity provider (src/oauth-discovery.ts), which run the OAuth client
  * protocol of ./oauth against that provider (widget-shell-oauth-by-the-oauth-entry narrows both to
- * that entry), and the runtime view's sign-in (src/host-kit/connections/sign-in, #929), where Pulse
+ * that entry, widget-shell-oauth-types-by-the-entries their types to it and the main entry), and
+ * the runtime view's sign-in (src/host-kit/connections/sign-in, #929), where Pulse
  * for VS Code signs a person in to an engine and renews the token (its closed world narrows it to
  * the main entry and ./oauth). Not a connector's tools, data builders or widgets: a transport built there would
  * bypass the routing and the credential of invariant 2. Never the MCP server app's shipped code: it
@@ -1711,7 +1713,7 @@ module.exports = {
       to: { path: HTTP_ANY, pathNot: HTTP_OAUTH_ENTRY, dependencyTypesNot: ["type-only"] },
     },
     {
-      name: "widget-shell-oauth-by-the-oauth-entry",
+      name: "widget-shell-oauth-types-by-the-entries",
       severity: "error",
       comment:
         "widget-shell's web sign-in (src/web) and its provider's discovery " +
@@ -1807,7 +1809,7 @@ module.exports = {
       to: { path: C8_CORE_ANY },
     },
     {
-      name: "engine-connector-c8-core-in-its-engine-layer",
+      name: "engine-connector-c8-core-by-its-main-entry",
       severity: "error",
       comment:
         "The engine module's src/lib/engine imports @miragon/pulse-c8-core by its main entry " +
