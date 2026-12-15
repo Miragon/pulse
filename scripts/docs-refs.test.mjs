@@ -761,8 +761,9 @@ const DOCS_BUDGETS = {
   // Cancel, its grant, its read first and the laws its legs prove; raised for a number past 2^53,
   // #919: the JSON the model's reads give beside its value, written back as it was read; raised
   // for a person's login (oauth) the server refuses by name while the editors and the CLI take it,
-  // owner decisions 2026-12-12, and for the CLI's nightly leg that logs a person in that day).
-  "mcp/camunda8.md": 3920,
+  // owner decisions 2026-12-12, and for the CLI's nightly leg that logs a person in that day;
+  // raised for the ticket draft a cluster's job row hands off, #941).
+  "mcp/camunda8.md": 3930,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
