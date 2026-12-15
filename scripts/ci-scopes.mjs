@@ -240,7 +240,8 @@ export const ALSO_READ_BY = [
   // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7), the
   // jobs' read of a cluster (their mapper in src/data/contract over the screens' job list and the
   // process its key names, #841 J4, its check c8-jobs.test-support.ts, which holds the model's job
-  // list to it, #841 M6, by job-lists.test-support.ts), the model's task list (its check in
+  // list to it, #841 M6, by job-lists.test-support.ts, and at an element and of an instance, #941,
+  // by job-scopes.test-support.ts), the model's task list (its check in
   // screen-lists.test-support.ts, the reads its numbers test replays in task-lists.test-support.ts,
   // which the recording's cockpit reads import, #841 U6), an instance's inspection
   // (src/data/cluster-inspect and its view, the tool and its input, the selection's rule and
@@ -283,7 +284,7 @@ export const ALSO_READ_BY = [
           "core/screens/src/",
           "core/widget-shell/src/testing/",
           "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|incident-retry|variable-change|instance-cancel|retry-tool\\.test-support|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support|job-lists\\.test-support|incident-filters\\.test-support|task-lists\\.test-support)\\.ts$",
+          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|incident-retry|variable-change|instance-cancel|retry-tool\\.test-support|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support|job-lists\\.test-support|job-scopes\\.test-support|incident-filters\\.test-support|task-lists\\.test-support)\\.ts$",
           "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/shared/admin-only-tools|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/incident-issue|tools/retry-incident|tools/change-variable|tools/cancel-instance|schemas/incidents|tools/process-instances|schemas/process-instances|lib/core-adapter/workflow-errors|lib/mcp/variable-truncation|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
           "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|route-fact-flags|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|scan|detail-data|inspect|inspect-view|variables|variable-value)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process|screen-floor))\\.ts$",
           "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/mcp/incident-issue-draft|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|activity-open-tasks|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets|answer-parts))\\.ts$",

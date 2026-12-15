@@ -147,6 +147,28 @@ describe("JobSearch, the filter", () => {
     ])
   })
 
+  it.each(["1,-", "-,2", "0,0"])(
+    "holds %j, a cursor of an element's two lists, with isJobCursor at the element alone",
+    (cursor) => {
+      expect(isJobCursor(cursor, { elementId: ElementId(CHARGE) })).toBe(true)
+      expect(isJobCursor(cursor)).toBe(false)
+    },
+  )
+
+  it.each(["2", "1,-,-", "x,-", ""])(
+    "refuses %j at an element with isJobCursor, which the search fails before it reads",
+    async (cursor) => {
+      const port = jobPort(jobs)
+      const filter = { elementId: ElementId(CHARGE) }
+
+      expect(isJobCursor(cursor, filter)).toBe(false)
+      await expect(
+        jobSearchOver(port).search(filter, { limit: 2, after: PageCursor(cursor) }),
+      ).rejects.toThrow(RangeError)
+      expect(port.calls).toEqual([])
+    },
+  )
+
   it("asks for a process, a version and an instance by the engine's names", async () => {
     const port = jobPort(jobs)
     const filter = {

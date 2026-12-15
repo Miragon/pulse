@@ -787,8 +787,9 @@ const DOCS_BUDGETS = {
   // jobs of a key in one tenant or in none, a list's `onlyTenant` beside a process's `tenantId`,
   // owner decision 2026-12-11, for a variable written back in the form it was read, #919, and for a
   // Camunda 7 profile's client credentials, which it refuses while the editors and the CLI take
-  // them, #929) and the common settings.
-  "mcp/reference.md": 2400,
+  // them, #929, and for the job list's element and instance and the start events' jobs a narrowed
+  // list leaves out, #941) and the common settings.
+  "mcp/reference.md": 2410,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
