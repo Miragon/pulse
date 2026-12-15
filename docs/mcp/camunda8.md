@@ -79,7 +79,7 @@ the web app; in the web app an incident card leads to its cause. An instance sho
 the retry, its variables' edit and, under `admin`, Cancel on a root instance, its incident rows open nothing, and View process opens its process. In the chat a board's instance or
 incident row opens that instance, the incident first. Its process tile opens the process, its chip
 the overview, and the cross-engine view names the clusters it leaves out. In the web app the start
-page lists it with its figures and verdict, `/app/engines/<cluster>` shows its processes and
+page lists its figures and verdict, `/app/engines/<cluster>` its processes and
 verdict, its incidents page its incidents, its jobs page its jobs, its instances page the cockpit's
 list, a board's tiles its screens.
 
@@ -205,10 +205,10 @@ process with an instance with incident, eight at once; one that fails fails the 
 processes. An instance's read looks up by key, eight at once, each
 scope of its first 1,000 variables it lacks, unless over 20 predate its newest 10,000 steps: those it
 finds among its oldest 10,000 element instances, 500 a request. Past 10,000 processes or
-10,000 versions of one, its lists fail rather than show a part, with
+10,000 versions of one, its lists fail, showing no part, with
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
-`[unexpectedResponse]` and the web app's screens show under Details, with no verdict; the
-processes' failure is kept 30 s.
+`[unexpectedResponse]` and the web app under Details, beside the verdict on its start page and
+engine screen; the processes' failure is kept 30 s.
 
 A write sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
 needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the

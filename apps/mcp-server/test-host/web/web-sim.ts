@@ -25,7 +25,8 @@ import { ENGINE_CONTROL_ENV } from "../engines.js"
  * of the request-count goldens (its cause list's read stops), the Camunda 8 cluster, the broken
  * engine and a refused Camunda 8 profile, which the incident screen reads each of; `tenants` over
  * the stub's tenant engine alone (`tenant-engine.ts`: a key without a tenant and in one, each with
- * jobs of its own), without boards.
+ * jobs of its own), without boards; `pastCap` over the stub engine and a Camunda 8 cluster past its
+ * cap of 10,000 processes (`c8-past-the-cap.ts`), without boards.
  */
 export const DEPLOYMENTS = {
   main: "WEB_SIM_URL",
@@ -40,6 +41,7 @@ export const DEPLOYMENTS = {
   noHistory: "WEB_SIM_NO_HISTORY_URL",
   incidents: "WEB_SIM_INCIDENTS_URL",
   tenants: "WEB_SIM_TENANTS_URL",
+  pastCap: "WEB_SIM_PAST_CAP_URL",
 } as const
 export type Deployment = keyof typeof DEPLOYMENTS
 

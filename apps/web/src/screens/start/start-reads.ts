@@ -18,6 +18,7 @@ import {
   ENGINE_SCREEN_FEED,
   engineScreenKey,
   type EngineScreenFeed,
+  isPastTheCap,
 } from "../engine/engine-feed.js"
 import {
   ENGINE_VERDICT_FEED,
@@ -107,8 +108,8 @@ function verdictPartOf(judged: { readonly query: VerdictState | undefined } | un
  * One engine's read from its query, pending while its query has not started: its failure from its
  * first failed attempt on, as the query client retries quietly behind it, so a down engine says so
  * at once; beside it the engine's verdict where the server decides one (`judged`: its query, none
- * before the engine's screen answered, which reads again after each new answer of the engine's)
- * and the root incidents outside any process that verdict judged.
+ * before the engine's screen answered or failed past a cluster's cap, which reads again after each
+ * new such outcome of the engine's) and the root incidents outside any process that verdict judged.
  */
 export function readOf(
   engine: string,
@@ -157,8 +158,9 @@ function refusedRead(engine: string, reason: string | undefined): EngineRead {
 /**
  * An engine's row of the engine table: its sums once read, with its verdict and what that judged
  * outside any process (the column then names its incidents in processes), else where its read
- * stands; a page's ended session a quiet row that read nothing, no failure of the engine's (the
- * frame's notice says it once).
+ * stands, a failed read past a cluster's cap with the verdict the server judged it by all the
+ * same (`isPastTheCap`); a page's ended session a quiet row that read nothing, no failure of the
+ * engine's (the frame's notice says it once).
  */
 function rowOf(read: EngineRead, sums: FleetSumsData): EngineRowData {
   const summed = sums.engines.find(({ engine }) => engine === read.engine)
@@ -173,6 +175,8 @@ function rowOf(read: EngineRead, sums: FleetSumsData): EngineRowData {
   }
   if (read.error === null) return { engine: read.engine, state: "loading" }
   if (isSessionEnded(read.error)) return { engine: read.engine, state: "unread" }
+  if (isPastTheCap(read.error))
+    return { engine: read.engine, state: "failed", verdict: read.verdict }
   const refused = describeError(read.error, undefined).kind === "profileRefused"
   return { engine: read.engine, state: refused ? "refused" : "failed" }
 }
@@ -201,20 +205,48 @@ function lastVerdictOf(client: QueryClient, engine: string): LastVerdict | undef
 const screenReads = (screen: ScreenQuery): boolean => screen.isFetching || screen.isPaused
 
 /**
- * Whether the start page reads an engine's verdict: once its screen answered, and where the verdict
- * has no answer yet (none read, or a failed read) only while its read is under way or the screen
- * neither reads nor failed, since such a verdict reads at once when it is read, never starting
- * beside the screen nor after its failure; one under way stays read, so its answer shows at once.
+ * Whether an engine's screen failed past a cluster's cap, the one failure the verdict follows:
+ * past the cap the verdict feed judges the cluster as its status tool does (owner decision B of
+ * #941), where the figures fail.
  */
-const judges = (screen: ScreenQuery, last: LastVerdict | undefined): boolean =>
-  screen.data !== undefined &&
-  (last?.data !== undefined ||
-    last?.reading === true ||
-    (!screenReads(screen) && screen.error === null))
+const failedAtCap = (screen: ScreenQuery): boolean => isPastTheCap(screen.error)
 
 /**
- * Where each engine's verdict stands to its screen's reads, per engine: the screen's answer before
- * a read its verdict's read went on beside, and the screen's answer its verdict counts for.
+ * Whether the start page reads an engine's verdict: once its screen answered or failed past a
+ * cluster's cap (or while a read of it is under way, which a re-read of a screen without figures
+ * leaves standing), and where the verdict has no answer yet (none read, or a failed read) only
+ * while its read is under way or the screen neither reads nor failed but at the cap, since such a
+ * verdict reads at once when it is read, never starting beside the screen nor after any other
+ * failure; one under way stays read, so its answer shows at once.
+ */
+const judges = (screen: ScreenQuery, last: LastVerdict | undefined): boolean =>
+  stands(screen, last) && (last?.data !== undefined || starts(screen, last))
+
+/**
+ * Whether an engine's screen stands for its verdict: it answered or failed past a cluster's cap,
+ * or a read of the verdict is under way (a re-read of a screen without figures clears its failure).
+ */
+const stands = (screen: ScreenQuery, last: LastVerdict | undefined): boolean =>
+  screen.data !== undefined || failedAtCap(screen) || last?.reading === true
+
+/**
+ * Whether a verdict without an answer reads: its read is under way, or the screen neither reads
+ * nor failed but past a cluster's cap.
+ */
+const starts = (screen: ScreenQuery, last: LastVerdict | undefined): boolean =>
+  last?.reading === true || (!screenReads(screen) && (screen.error === null || failedAtCap(screen)))
+
+/**
+ * When the screen's read an engine's verdict follows settled: its last answer, or its last failure
+ * past a cluster's cap, where the verdict still judges; any other failure leaves it as it was.
+ */
+const settledAt = (screen: ScreenQuery): number =>
+  failedAtCap(screen) ? Math.max(screen.dataUpdatedAt, screen.errorUpdatedAt) : screen.dataUpdatedAt
+
+/**
+ * Where each engine's verdict stands to its screen's reads, per engine: the screen's outcome
+ * (`settledAt`) before a read its verdict's read went on beside, and the outcome its verdict counts
+ * for.
  */
 interface Following {
   readonly beside: Map<string, number>
@@ -223,9 +255,10 @@ interface Following {
 
 /**
  * Whether an engine's verdict reads again after a render: once its screen's read is over and
- * answered after the verdict's last read, unless the verdict's read went on beside that read,
- * which counts for its answer (a failed read leaves the screen's answer as it was); never while
- * the screen reads nor while the verdict does.
+ * answered (or failed past a cluster's cap) after the verdict's last read, unless the verdict's
+ * read went on beside that read, which counts for its outcome (any other failure leaves the
+ * screen's outcome as it was, `settledAt`); never while the screen reads nor while the verdict
+ * does.
  */
 function readsAgain(
   following: Following,
@@ -235,26 +268,26 @@ function readsAgain(
 ): boolean {
   const { beside, counted } = following
   if (screenReads(screen)) {
-    if (verdict?.isFetching === true) beside.set(engine, screen.dataUpdatedAt)
+    if (verdict?.isFetching === true) beside.set(engine, settledAt(screen))
     return false
   }
+  const settled = settledAt(screen)
   const before = beside.get(engine)
   beside.delete(engine)
-  if (before !== undefined && before !== screen.dataUpdatedAt) {
-    counted.set(engine, screen.dataUpdatedAt)
-  }
+  if (before !== undefined && before !== settled) counted.set(engine, settled)
   return (
     verdict?.isFetching === false &&
-    Math.max(verdict.dataUpdatedAt, verdict.errorUpdatedAt) < screen.dataUpdatedAt &&
-    counted.get(engine) !== screen.dataUpdatedAt
+    Math.max(verdict.dataUpdatedAt, verdict.errorUpdatedAt) < settled &&
+    counted.get(engine) !== settled
   )
 }
 
 /**
- * Reads each verdict again once its engine's screen answered after the verdict's last read (the
- * Refresh, the reader's return, the page shown again after 60 s: each reads the screens alone), so
- * a verdict follows its engine's figures, never starting while they read nor after a failed read;
- * a verdict that still reads is joined, never started over. A verdict whose read was under way, its
+ * Reads each verdict again once its engine's screen answered, or failed past a cluster's cap,
+ * after the verdict's last read (the Refresh, the reader's return, the page shown again after
+ * 60 s: each reads the screens alone), so a verdict follows its engine's figures, never starting
+ * while they read nor after any other failed read; a verdict that still reads is joined, never
+ * started over. A verdict whose read was under way, its
  * retries included, when its screen read again goes on beside that read and counts for its answer,
  * which reads it no second time.
  */
@@ -283,7 +316,10 @@ function useVerdictsAfterScreens(
  * connections (two only while a verdict reads, its retries included, when its screen is read again;
  * a read the reader leaves, to the search say, is aborted), and never after a failed read of
  * it, so the verdict asks the engine no second statistics (the server reads it from the screen's list of processes, which
- * stands on its floor whatever else the screen read). A refused profile is read nothing of, its
+ * stands on its floor whatever else the screen read), but where it failed past a Camunda 8
+ * cluster's cap (`isPastTheCap`), after which the verdict is read, and again after each new
+ * failure there, since the server judges the cluster past the cap as its status tool does (owner
+ * decision B of #941). A refused profile is read nothing of, its
  * refusal the list's reason in the server's words (after the engines). The screens read sum in the
  * browser (the blocks' `useFleetSums` over the screens' `FleetSums`: counts only, never a rate).
  * Nothing is read where the server has one engine and no board, which the page shows in the start

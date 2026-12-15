@@ -10,7 +10,8 @@
  * judges past the cap as the status does (owner decision B of #941), and the views that fail there
  * (the engine screen, the chat's overview and its health) find the failure on the list's floor for
  * its 30 s (Q1 of #941), sending none of the 20 pages within them, while a failure that is not the
- * cap's is read again.
+ * cap's is read again. The engine screen's feed says the cap's failure under a code of its own,
+ * which the web app reads to show the verdict there, where the model's screen keeps the contract's.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -19,6 +20,7 @@ import { c8StatusServer } from "../lib/core-adapter/c8-status.test-support.js"
 import { SCREEN_FLOOR_MS } from "../data/screens/screen-floor.js"
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
+  ENGINE_GET_SCREEN,
   ENGINE_HEALTH_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
 } from "../tool-names.js"
@@ -287,5 +289,31 @@ describe("the views of the list of processes, which fail past 10,000 processes",
     expect(sentTo(STATISTICS)).toBe(20)
     await expect(screen()).rejects.not.toThrow(PAST_THE_CAP)
     expect(sentTo(STATISTICS)).toBe(40)
+  })
+})
+
+describe("the web app's engine screen feed past 10,000 processes", () => {
+  /** The text of a failed call's result, as `c8StatusServer` throws it. */
+  const ledBy = (code: string) =>
+    new RegExp(`"text":"\\[${code}\\] The cluster holds more than 10,000 processes`)
+
+  it("leads the cap's failure with a code of its own, where the model's screen keeps the contract's", async () => {
+    const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+    await expect(server.read(ENGINE_SCREEN_PROCESSES_DATA, {})).rejects.toThrow(
+      ledBy("PAST_THE_CAP"),
+    )
+    await expect(server.read(ENGINE_GET_SCREEN, { screen: "engine" })).rejects.toThrow(
+      ledBy("unexpectedResponse"),
+    )
+  })
+
+  it("leads any other failure with the contract's", async () => {
+    await countingCluster(0, 19)
+    const server = c8StatusServer(ENGINE, `${cluster.origin}/v2`)
+
+    await expect(server.read(ENGINE_SCREEN_PROCESSES_DATA, {})).rejects.toThrow(
+      /"text":"\[engineFailure\] /,
+    )
   })
 })

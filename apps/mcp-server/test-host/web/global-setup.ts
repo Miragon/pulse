@@ -13,6 +13,7 @@ import { startMediumEngines } from "../../test/engine-goldens/medium-engines.js"
 import { mediumRoutes } from "../../test/engine-goldens/medium-routes.js"
 import { MediumWorld } from "../../test/engine-goldens/medium-world.js"
 import { NO_TASK_GRANT_CLIENT, startC8HostEngine } from "../c8-engine.js"
+import { startPastTheCapCluster } from "../c8-past-the-cap.js"
 import {
   BROKEN_ENGINE,
   BUSY_ENGINE,
@@ -20,6 +21,7 @@ import {
   C8_ENGINE,
   CHAIN_ENGINE,
   C8_OPERATE,
+  C8_PAST_CAP_ENGINE,
   C8_UNBOARDED_ENGINE,
   ENGINE_CONTROL_ENV,
   HEALTHY_ENGINE,
@@ -218,7 +220,9 @@ async function deployIncidents(
  * a refused Camunda 8 profile (the search across engines); the `noHistory` one, in
  * `WEB_SIM_NO_HISTORY_URL`, the stub's engine at history level NONE alone. The `incidents` one, in
  * `WEB_SIM_INCIDENTS_URL`, reads the incidents across engines (`deployIncidents`), the `tenants`
- * one, in `WEB_SIM_TENANTS_URL`, the stub's tenant engine alone (a process's jobs in a tenant).
+ * one, in `WEB_SIM_TENANTS_URL`, the stub's tenant engine alone (a process's jobs in a tenant), the
+ * `pastCap` one, in `WEB_SIM_PAST_CAP_URL`, the stub beside a Camunda 8 cluster past its cap of
+ * 10,000 processes (c8-past-the-cap.ts), whose verdict the page shows where its figures fail.
  */
 export default async function globalSetup(): Promise<() => Promise<void>> {
   const engine = await startStubEngine()
@@ -298,6 +302,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // A process's jobs in one tenant or in none: the stub's tenant engine alone, one engine and no
   // board.
   const tenants = await deploy({ [TENANT_ENGINE]: { url: engine.tenantBaseUrl } })
+  // A cluster past its cap of 10,000 processes beside the stub (owner decision B of #941): its
+  // figures fail, its verdict the server judges all the same.
+  const capped = await startPastTheCapCluster()
+  const pastCap = await deploy({
+    [HEALTHY_ENGINE]: { url: engine.baseUrl },
+    [C8_PAST_CAP_ENGINE]: capped.profile,
+  })
   const control = await startControl({
     main: main.idp,
     short: short.idp,
@@ -311,6 +322,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     noHistory: noHistory.idp,
     incidents: incidents.idp,
     tenants: tenants.idp,
+    pastCap: pastCap.idp,
   })
   process.env[DEPLOYMENTS.main] = main.origin
   process.env[DEPLOYMENTS.short] = short.origin
@@ -324,6 +336,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   process.env[DEPLOYMENTS.noHistory] = noHistory.origin
   process.env[DEPLOYMENTS.incidents] = incidents.origin
   process.env[DEPLOYMENTS.tenants] = tenants.origin
+  process.env[DEPLOYMENTS.pastCap] = pastCap.origin
   process.env[CONTROL_ENV] = control.url
   process.env[ENGINE_CONTROL_ENV] = engine.controlUrl
   process.env[C8_CONTROL_ENV] = c8.origin
@@ -342,6 +355,8 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
     await noHistory.close()
     await incidents.close()
     await tenants.close()
+    await pastCap.close()
+    await capped.close()
     await engine.close()
     await c8.close()
   }

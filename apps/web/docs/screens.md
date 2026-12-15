@@ -264,7 +264,11 @@ after each new answer of it, never started while the screen reads (a retry of it
 hidden tab included) nor after a failed read of it (`judges` and `useVerdictsAfterScreens` in
 `start-reads.ts`, `test/start-verdicts.test.tsx`), so an engine that hangs holds one connection
 and the verdict reads its root incidents from the screen's list of processes on the server's
-floor, never a second statistics; a verdict's read under way, its retries included, goes on
+floor, never a second statistics; but past a Camunda 8 cluster's cap of 10,000 processes, where
+the screen's feed fails under its own code (`[PAST_THE_CAP]`, `isPastTheCap` in
+`src/screens/engine/engine-feed.ts`) and the server judges the cluster as its status does (owner
+decision B of #941), the verdict reads once that failure stands, its retries done, and again after
+each new one, its row "not read" with its strip and the verdict beside (`test/cap-verdict.test.tsx`); a verdict's read under way, its retries included, goes on
 beside the screen's new read (a Refresh or the reader's return during it), its answer shown at
 once, and counts for the screen's answer (the connections that takes:
 `docs/web/architecture.md`).
@@ -350,7 +354,8 @@ changes, and nothing polls.
 An engine's bar shows its live state as the header's badge (the blocks' `EngineVerdictBadge` over
 the verdict feed, the start page's column State in a badge: its read apart once the numbers show,
 so its failure never hides them and a first load that fails says so once, in the screen's state,
-read again with the screen's Refresh and on the reader's return), and under the bar the root
+read again with the screen's Refresh and on the reader's return; past a cluster's cap, as on the
+start page, once the screen's failure there stands, the failure shown beside it), and under the bar the root
 incidents outside any process that verdict judged (`OutsideAnyProcessNotice`); a cluster's shows
 none where the server could decide none. It writes nothing.
 

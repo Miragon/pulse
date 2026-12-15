@@ -4,10 +4,11 @@
  * `EngineRequestError` (engine-error.ts) onto engine-core's `RuntimeError`, the message as the
  * model reads it. An HTTP status reads as the C7 adapter's `ErrorTranslation` reads its wire's.
  * And the caller's cancellation behind a failed read, on the SDK wire and on Camunda 8's, and a
- * failed read of the contract as a feed's tool error.
+ * failed read of the contract as a feed's tool error, a cluster's past its cap under a code of its
+ * own where a page acts on it.
  */
 
-import { C8WriteError } from "@miragon/pulse-c8-core"
+import { C8Failures, C8WriteError } from "@miragon/pulse-c8-core"
 import { RuntimeError, type RuntimeFailure } from "@miragon/pulse-engine-core"
 import { HttpFailure } from "@miragon/pulse-http"
 import { EngineRequestError, type EngineFailureKind } from "./engine-error.js"
@@ -78,17 +79,33 @@ export function cancellationOf(error: unknown): Error | undefined {
   return RuntimeError.is(error) ? error : cause
 }
 
-/** A failed read or write of the engine contract as a tool error: its failure as its code. */
+/**
+ * The code the web app's engine screen feed leads a cluster's read past c8-core's cap with (more
+ * than 10,000 processes with running instances, `PastTheCapError`), in place of the contract's
+ * `unexpectedResponse`: the page reads it and then shows the verdict feed's verdict, which judges
+ * past the cap (owner decision B of #941). The model's tools keep the contract's failure, which
+ * every surface's error-path goldens hold alike.
+ */
+const PAST_THE_CAP = "PAST_THE_CAP"
+
+/**
+ * A failed read or write of the engine contract as a tool error: its failure as its code, or the
+ * code of a cluster's read past its cap where a feed names it so (`pastTheCapToolError`).
+ */
 class ContractToolError extends Error {
-  readonly code: RuntimeFailure
+  readonly code: RuntimeFailure | typeof PAST_THE_CAP
   /** A write Pulse refused before sending it, which its audit line calls `refused`. */
   readonly refusedBeforeSending: boolean
 
-  constructor(error: RuntimeError, refusedBeforeSending: boolean) {
-    const { failure, message, hint } = error
+  constructor(
+    error: RuntimeError,
+    refusedBeforeSending: boolean,
+    code: RuntimeFailure | typeof PAST_THE_CAP = error.failure,
+  ) {
+    const { message, hint } = error
     super(hint === undefined ? message : `${message} ${hint}`, { cause: error })
     this.name = "ContractToolError"
-    this.code = failure
+    this.code = code
     this.refusedBeforeSending = refusedBeforeSending
   }
 }
@@ -102,6 +119,17 @@ class ContractToolError extends Error {
  */
 export function contractToolError(error: unknown, refused = false): unknown {
   return RuntimeError.is(error) ? new ContractToolError(error, refused) : error
+}
+
+/**
+ * A cluster's read past c8-core's cap as the tool error of the feed a page acts on it in (the web
+ * app's engine screen feed): the contract's message and hint after the code {@link PAST_THE_CAP};
+ * any other error as it is, which `contractToolError` then says.
+ */
+export function pastTheCapToolError(error: unknown): unknown {
+  return RuntimeError.is(error) && C8Failures.pastTheCap(error)
+    ? new ContractToolError(error, false, PAST_THE_CAP)
+    : error
 }
 
 /**
