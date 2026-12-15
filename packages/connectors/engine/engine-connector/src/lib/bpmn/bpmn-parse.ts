@@ -1,16 +1,23 @@
 // Regex over machine-generated XML to avoid `bpmn-moddle` server-side. Display names come
-// from the kit's `readBpmnNames` so every module names elements alike.
+// from the kit's `readBpmnNames` so every module names elements alike. Each reader walks the
+// diagram's tags by their local name, of any prefix (`bpmn:`, `bpmn2:`, none) outside comments
+// and CDATA, and reads an `id` quoted either way.
 
-/** The "X / Y activities affected" hint counts both sides over THIS set, so an older version's activity never inflates X. */
+/**
+ * The flow nodes an element's counts can name, by their tag's local name: every task (a plain
+ * `task` too), every sub-process (an ad-hoc one and a transaction too), a call activity, every
+ * event and every gateway; never an event definition, a flow or a shape.
+ */
+const FLOW_NODE =
+  /^(?:task|\w+Task|subProcess|adHocSubProcess|transaction|callActivity|\w+Event|\w+Gateway)$/
+
+/**
+ * The diagram's flow nodes, in its order: the "X / Y activities affected" hint counts both sides
+ * over THIS set, so an older version's activity never inflates X, and an element absent from it
+ * is one the diagram does not draw.
+ */
 export function bpmnActivityIds(bpmnXml: string): string[] {
-  const re = /<(?:[a-zA-Z]+:)?(?:\w+Task|\w+Gateway|\w+Event|subProcess|callActivity)\b[^>]*>/g
-  const ids: string[] = []
-  let m: RegExpExecArray | null
-  while ((m = re.exec(bpmnXml)) !== null) {
-    const id = /\bid="([^"]+)"/.exec(m[0])
-    if (id) ids.push(id[1])
-  }
-  return ids
+  return idsOfTags(bpmnXml, (name) => FLOW_NODE.test(name))
 }
 
 /**
@@ -18,12 +25,12 @@ export function bpmnActivityIds(bpmnXml: string): string[] {
  * instance's incident, so where a count of root incidents has to tell the copies apart.
  */
 export function bpmnCallActivityIds(bpmnXml: string): string[] {
-  return idsOfTags(bpmnXml, /<(?:[a-zA-Z]+:)?callActivity\b[^>]*>/g)
+  return idsOfTags(bpmnXml, (name) => name === "callActivity")
 }
 
 /** The diagram's user tasks: the one kind of element whose tokens wait as open tasks. */
 export function bpmnUserTaskIds(bpmnXml: string): string[] {
-  return idsOfTags(bpmnXml, /<(?:[a-zA-Z]+:)?userTask\b[^>]*>/g)
+  return idsOfTags(bpmnXml, (name) => name === "userTask")
 }
 
 /**
@@ -65,12 +72,14 @@ export function bpmnTagsById(bpmnXml: string): Map<string, string> {
   return tags
 }
 
-function idsOfTags(bpmnXml: string, re: RegExp): string[] {
+/** The ids of the start and empty tags whose local name `kind` takes, in the diagram's order. */
+function idsOfTags(bpmnXml: string, kind: (name: string) => boolean): string[] {
   const ids: string[] = []
-  let m: RegExpExecArray | null
-  while ((m = re.exec(bpmnXml)) !== null) {
-    const id = /\bid="([^"]+)"/.exec(m[0])
-    if (id) ids.push(id[1])
+  for (const [, closing, name, attributes] of withoutComments(bpmnXml).matchAll(TAG)) {
+    if (closing === "/" || !kind(name)) continue
+    const id = ID_ATTRIBUTE.exec(attributes)
+    const elementId = id?.[1] ?? id?.[2]
+    if (elementId) ids.push(elementId)
   }
   return ids
 }

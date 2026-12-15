@@ -15,7 +15,9 @@ import { buildActivityStatisticsData } from "./activity-statistics-data.js"
 // number, never a 0 the diagram guessed. The latest diagram tells only its own version's tokens: an
 // older version may draw another type under the same id (bpmn-js keeps the id when it changes a
 // task's type). A token a root incident holds at a user task may wait at an open task too (a custom
-// incident raised there).
+// incident raised there). The diagram draws every flow node of any prefix (a `bpmn2:` one too), a
+// plain task and a transaction among them, so a token there that no user task holds is read by no
+// count, and the element stands in the diagram (`inDiagram`).
 
 const engines: FakeEngine[] = []
 afterEach(async () => {
@@ -91,6 +93,7 @@ async function bothOn(world: World) {
     tool: figuresOf(tool.activities),
     flowSent,
     toolSent: sent().slice(flowSent.length),
+    inDiagram: Object.fromEntries(tool.activities.map((row) => [row.activityId, row.inDiagram])),
   }
 }
 
@@ -116,6 +119,41 @@ describe("the open user tasks' rule on Camunda 7, the tool and Running alike", (
     // `pay` holds v2's token alone, which v2's diagram tells: a service task, none read.
     expect(flowSent).toEqual(["review"])
     expect(toolSent).toEqual(["review"])
+  })
+
+  it("reads no element of another kind a bpmn2: diagram draws: a service task, a plain task, a transaction", async () => {
+    // A modeler that writes the `bpmn2:` prefix; the plain task holds its token before an
+    // asynchronous continuation, the transaction its scope's.
+    const xml =
+      '<bpmn2:definitions><bpmn2:process id="claim"><bpmn2:userTask id="review" name="Review"/>' +
+      '<bpmn2:serviceTask id="pay" name="Pay"/><bpmn2:task id="note" name="Note"/>' +
+      '<bpmn2:transaction id="book" name="Book"/></bpmn2:process></bpmn2:definitions>'
+    const world: World = {
+      versions: [version(V2, 2)],
+      xml: { [V2]: xml },
+      statistics: {
+        [V2]: ["review", "pay", "note", "book"].map((id) => ({
+          id,
+          instances: 1,
+          failedJobs: 0,
+          incidents: [],
+        })),
+      },
+      tasks: { review: 1 },
+    }
+
+    const { flow, tool, flowSent, toolSent, inDiagram } = await bothOn(world)
+
+    expect(flow).toEqual({
+      review: [1, 0, 1],
+      pay: [1, 0, 0],
+      note: [1, 0, 0],
+      book: [1, 0, 0],
+    })
+    expect(tool).toEqual(flow)
+    expect(flowSent).toEqual(["review"])
+    expect(toolSent).toEqual(["review"])
+    expect(inDiagram).toEqual({ review: true, pay: true, note: true, book: true })
   })
 
   it("counts a user task whose every token a root incident holds, and no service task's", async () => {
