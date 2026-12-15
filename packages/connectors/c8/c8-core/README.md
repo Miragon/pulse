@@ -519,19 +519,32 @@ call activity for the incident of the instance it called (`expected.instance`), 
 instance (`expected.calledInstance`); the process screens (`ProcessScreenData`) of pulse-order at
 its latest version (`expected.process`) and at its version 1 (`expected.olderVersion`) and of
 pulse-dispatch (`expected.callingProcess`); and the first page of every instance of pulse-order's
-version 1 with the counts of each scope (`expected.instanceList`, `InstanceListData`); the editors'
-C8 adapter and the MCP server's Camunda 8 wire build each exactly, with the figures of the recorded
-Camunda 7 screens. Its answers come from one run of their own, recorded by hand on 2026-11-20 as
-the board's, made anew with the process screens and the instance list, and with the board on
-2026-11-21, when the definitions and versions counted their open incidents, and without the board
-on 2026-11-26, when the called processes were read by their ids (the board reads none): the world
-seeded with `C8WorldSeed` on `camunda/camunda:8.10.9` with H2 and no security, waited for until
-every screen held the kit world's figures, every screen built twice through a proxy in front of
-the cluster that keeps each request with what the cluster answers (the same answer both times),
-and once more over the kept answers on `startRecordedEngine`, with no request unanswered. So every
-key they name is that cluster's, and a screen built over them later reads the same instances and
-versions; one that reads more is recorded again with the others in one run, never joined from
-another recording.
+version 1 with the counts of each scope (`expected.instanceList`, `InstanceListData`); and what
+the finder finds by ORD-1003 and by the key of the instance DSP-3001 called (`expected.find`,
+`expected.findById`, `FindScreenData`); the editors' C8 adapter and the MCP server's Camunda 8 wire
+build each exactly, with the figures of the recorded
+Camunda 7 screens. Its answers come from one run of their own, first recorded by hand on
+2026-11-20 as the board's; since #941 a script records them, after `pnpm build`, with Docker, from
+the repository's root:
+
+```sh
+pnpm record:c8-screens
+```
+
+Its first half, the engine connector's `record:c8-screens`
+(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-screen-engine.record.test.ts`),
+starts `camunda/camunda:8.10.9` with H2 and no security, seeds the world with `C8WorldSeed`, waits
+until every screen holds the kit world's figures, puts a proxy in front of the cluster that keeps
+each request with what the cluster answers, reads every screen over the MCP server's Camunda 8
+wire with the clock held at the second after the wait, fails on an answer the recorded engine
+could not replay, and writes the answers, sorted as the status recording's are, with the screens
+into `packages/connectors/c8/c8-core/src/testing/screen-engine.json`; then the script builds this
+package and checks that the C8 adapter builds the screens and the finder's hits over those answers
+exactly. A run anew asks the same requests and, on a fresh cluster, gives the same keys and
+screens but for the instants.
+So every key the answers name is that cluster's, and a screen built over them later reads the same
+instances and versions; one that reads more is recorded again with the others in one run, never
+joined from another recording.
 
 `C8_STATUS_ENGINE` is the same for a cluster's status and the chat's cockpit on it (#767): one
 cluster's answers to the reads of the CLI's `pulse status`, the MCP server's `engine_status`, its

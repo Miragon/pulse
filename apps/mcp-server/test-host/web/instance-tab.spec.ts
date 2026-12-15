@@ -11,7 +11,7 @@ import { expectNoAxeFinding, navEntry, originOf, rendered, signIn } from "./web-
  * and axe finds nothing.
  */
 
-const DISPATCH = "0488e88f-ea3a-11f1-bff2-824fc9c3c53e"
+const DISPATCH = "e4c23b24-f8d6-11f1-821f-1a046938a4aa"
 const INSTANCE = `/app/engines/${CHAIN_ENGINE}/instances/${DISPATCH}`
 const INSTANCE_FEED = "engine_screen_instance_data"
 
