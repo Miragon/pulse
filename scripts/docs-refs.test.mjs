@@ -826,7 +826,8 @@ const DOCS_BUDGETS = {
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
   // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
   // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841), and
-  // a named process's open user tasks as listed, where engine_status may say null (#941 call 2).
+  // a named process's open user tasks, null where engine_status says so (#941 call 2 and the
+  // owner decision of 2026-12-15).
   "cli/workflow-commands.md": 660,
   // Raised for how to find a command, with Tab or without it (#494).
   "cli/commands.md": 760,

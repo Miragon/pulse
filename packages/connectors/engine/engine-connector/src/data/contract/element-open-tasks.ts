@@ -7,8 +7,9 @@
  * oldest first, one row), summed per element over the scopes by Camunda 7's rule (`summed`). An
  * element may hold a task where the diagram draws a user task there or cannot tell (unread, or only
  * another version draws it), as on Camunda 7; the diagram tells every element it names, of any tag
- * and prefix (`bpmnTagsById`), so an ad-hoc subprocess, a plain task or a `bpmn2:` diagram's
- * service task holds none. A token is one running there or held by an incident raised there, since
+ * and prefix, by c8-core's rule a process's count judges its running elements by too
+ * (`taskKindsOf`, lib/engine/cluster-tasks.ts, #941), so an ad-hoc subprocess, a plain task or a
+ * `bpmn2:` diagram's service task holds none. A token is one running there or held by an incident raised there, since
  * a task listener's or a job-worker task's incident holds its task open. Every other element
  * counts 0 without a read: a task waits only while its element holds the token. Decision 13: a
  * Camunda user task (the diagram draws `zeebe:userTask` there or cannot tell) whose statistics hold
@@ -21,7 +22,7 @@
 
 import { mapLimit } from "@miragon/pulse-c7-core"
 import { ElementId, type ProcessRuntime, type TaskFilter } from "@miragon/pulse-engine-core"
-import { bpmnCamundaUserTaskIds, bpmnTagsById } from "../../lib/bpmn/bpmn-parse.js"
+import { type TaskKinds, taskKindsOf } from "../../lib/engine/cluster-tasks.js"
 import { type OpenTasks, summed } from "../activity-open-tasks.js"
 import type { ElementScope } from "./element-scopes.js"
 
@@ -39,30 +40,8 @@ interface Ask {
   readonly mustFind: boolean
 }
 
-/** What the diagram tells of an element: whether a user task, and a Camunda user task, may wait. */
-interface Kinds {
-  readonly mayHold: (elementId: string) => boolean
-  readonly camunda: (elementId: string) => boolean
-}
-
-/**
- * The kinds the diagram `xml` (null where unread) tells: a user task may wait where it draws one
- * or names no element (unread, or only another version draws it), a Camunda user task where it
- * draws one with `zeebe:userTask` or names no element; it names every element of any tag. A
- * process's count judges its running elements by the same rule (process-open-tasks.ts, #841 U4).
- */
-export function kindsOf(xml: string | null): Kinds {
-  if (xml === null) return { mayHold: () => true, camunda: () => true }
-  const tags = bpmnTagsById(xml)
-  const camunda = new Set(bpmnCamundaUserTaskIds(xml))
-  return {
-    mayHold: (elementId) => (tags.get(elementId) ?? "userTask") === "userTask",
-    camunda: (elementId) => !tags.has(elementId) || camunda.has(elementId),
-  }
-}
-
 /** A scope's reads: each element that may hold a task and holds a token in a version of it. */
-function asksOf(scope: ElementScope, { mayHold, camunda }: Kinds): Ask[] {
+function asksOf(scope: ElementScope, { mayHold, camunda }: TaskKinds): Ask[] {
   const tokens = new Map<string, { running: number; held: number }>()
   for (const statistic of scope.versions.flatMap(({ statistics }) => statistics)) {
     const known = tokens.get(statistic.elementId) ?? { running: 0, held: 0 }
@@ -103,7 +82,7 @@ export async function readElementOpenTasks(
   scopes: readonly ElementScope[],
   xml: string | null,
 ): Promise<Map<string, ElementTasks>> {
-  const kinds = kindsOf(xml)
+  const kinds = taskKindsOf(xml)
   const asks = scopes.flatMap((scope) => asksOf(scope, kinds))
   const read = await mapLimit(asks, COUNTS_AT_ONCE, async (ask) => ({
     elementId: ask.elementId,
