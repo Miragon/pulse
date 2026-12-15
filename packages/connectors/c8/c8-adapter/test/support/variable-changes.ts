@@ -39,6 +39,7 @@ function changesOf(
 export async function variableHarnessOf(
   adapter: C8Adapter,
   { cluster, runtime, world }: Prepared,
+  login = cluster.writer,
 ): Promise<VariableHarness> {
   const seeded = await C8VariableSeed.seed(new ClusterCalls(cluster.url, cluster.seed), {
     definitionId: world.definitionIds["order@2"],
@@ -46,7 +47,7 @@ export async function variableHarnessOf(
   })
   return {
     runtime,
-    commands: changesOf(adapter, cluster),
+    commands: changesOf(adapter, cluster, login),
     world: {
       instanceIds: {
         "CMD-EDIT": InstanceId(seeded.instanceIds["CMD-EDIT"]),

@@ -62,7 +62,14 @@ grant and refused as `forbidden` for one that only reads (`test/support/incident
 the variable laws on its variable part, seeded by `C8VariableSeed`, changed alike
 (`test/support/variable-changes.ts`), then the cancel laws on the cancel world, seeded by
 `C8CancelSeed`, cancelled by the writer with `CANCEL_PROCESS_INSTANCE` and refused as `forbidden`
-for the reader (`test/support/instance-cancellations.ts`).
+for the reader (`test/support/instance-cancellations.ts`). With OIDC on one tenant a person signs in
+last, as Pulse for VS Code hands the sign-in (`test/support/person-sign-in.test-support.ts`: PKCE at
+the mapped Keycloak, its login form posted there instead of to `KC_HOSTNAME`): the realm's user
+alice reads what the reader reads, renews by her refresh token and passes the retry and variable
+laws by her user's grant, and bob, a user without grants, reads nothing
+(`test/support/person-checks.ts`). The stack takes a token's client from `client_id`, which only a
+client's token holds, so the cluster takes a person's token as the user's, never as the client
+`azp` names.
 `test/support/cluster-settings.json` holds the stack: `camunda/camunda` 8.9 and 8.10, H2 or
 Elasticsearch as secondary storage, no security, Basic or OIDC with Keycloak
 (`test/support/keycloak-realm.json`), multi-tenancy off or on. The suite skips

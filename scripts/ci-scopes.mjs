@@ -275,7 +275,7 @@ export const ALSO_READ_BY = [
           "connectors/c8/c8-core/(?:src|world)/",
           "connectors/c7/c7-core/src/(?:dates|util|select|errors)\\.ts$",
           "connectors/c8/c8-adapter/(?:src/|test/[\\w-]+\\.engine\\.test\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|incident-retries|instance-cancellations|job-search|job-worker-tasks|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-changes|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
+          "connectors/c8/c8-adapter/test/support/(?:(?:engine-container|incident-retries|instance-cancellations|job-search|job-worker-tasks|person-checks|person-sign-in\\.test-support|recorded-board|scope-walk|security-checks|seed-world|task-search|variable-changes|variable-preview|version-names)\\.ts|(?:cluster-settings|keycloak-realm)\\.json)$",
           "connectors/engine/engine-core/src/",
           "core/http/src/",
           "core/profile/src/",
@@ -309,7 +309,7 @@ export const ALSO_READ_BY = [
       "^apps/cli/(?:" +
         [
           "test/integration/camunda8(?:\\.it\\.test\\.ts$|/)",
-          "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace)\\.ts$",
+          "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace|keycloak|login|secrets|token-cache)\\.ts$",
           "(?:package\\.json|tsdown\\.config\\.ts|vitest\\.integration\\.config\\.ts)$",
           "src/(?![\\w./-]*\\.test\\.ts(?:\\.snap)?$)",
         ].join("|") +

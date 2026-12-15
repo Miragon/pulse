@@ -5,7 +5,10 @@
  * read as they stand, so a bump there moves this suite too. `PULSE_ENGINE_IMAGE` names the image (one
  * of the settings' images, the newest without one) and `PULSE_C8_SECURITY` the security (`none`
  * without one): a value of neither list fails, so a typo never runs another cluster. One login seeds
- * the world, an admin; the reader, with read grants only, is whom the CLI signs in as.
+ * the world, an admin; the reader, with read grants only, is whom the CLI signs in as. With OIDC the
+ * realm also has a person, alice, whom the cluster grants the reader's reads as a user: she signs in
+ * with the authorization code and PKCE at the mapped Keycloak, whose login form names its frontend
+ * (`KC_HOSTNAME`, the name the cluster checks a token's issuer by) instead.
  */
 
 import { readFileSync } from "node:fs"
@@ -73,11 +76,29 @@ export interface C8Leg {
   readonly security: string
 }
 
-/** A started cluster: its REST root (`…/v2`), the login that seeds and the one the CLI reads as. */
+/**
+ * A person of the realm, who signs in with the authorization code and PKCE: the endpoints of the
+ * mapped Keycloak, the public client, the user and her password, and Keycloak's frontend origin,
+ * which its login form posts to and the test cannot reach.
+ */
+export interface C8Person {
+  readonly authorizationEndpoint: string
+  readonly tokenEndpoint: string
+  readonly clientId: string
+  readonly username: string
+  readonly password: string
+  readonly frontend: string
+}
+
+/**
+ * A started cluster: its REST root (`…/v2`), the login that seeds and the one the CLI reads as, and
+ * with OIDC the person.
+ */
 export interface RunningC8Cluster {
   readonly url: string
   readonly seed: C8Login
   readonly reader: C8Login
+  readonly person?: C8Person
   stop(): Promise<void>
 }
 
@@ -184,7 +205,24 @@ async function untilCredentialsWork(url: string, login: C8Login): Promise<void> 
   }
 }
 
-/** The seeding login and the reader of the leg's security, as the settings and the realm name them. */
+/** The realm's person alice at the mapped Keycloak's realm `realm`: a user with the reader's reads. */
+function personOf(realm: string): C8Person {
+  const frontend = SETTINGS.keycloak.KC_HOSTNAME
+  if (frontend === undefined) throw new Error("The stack's Keycloak names no KC_HOSTNAME")
+  return {
+    authorizationEndpoint: `${realm}/protocol/openid-connect/auth`,
+    tokenEndpoint: `${realm}/protocol/openid-connect/token`,
+    clientId: "pulse-person",
+    username: "alice",
+    password: "alice-password",
+    frontend,
+  }
+}
+
+/**
+ * The seeding login and the reader of the leg's security, as the settings and the realm name them,
+ * and with OIDC the person.
+ */
 function loginsOf(security: string, keycloak: StartedTestContainer | undefined) {
   if (keycloak !== undefined) {
     const host = loopbackHostOf(keycloak.getHost())
@@ -196,7 +234,7 @@ function loginsOf(security: string, keycloak: StartedTestContainer | undefined) 
       clientSecret: `${name}-secret`,
       audience: AUDIENCE,
     })
-    return { seed: client("seed"), reader: client("reader") }
+    return { seed: client("seed"), reader: client("reader"), person: personOf(issuer) }
   }
   if (security === "basic") {
     const user = (name: string): C8Login => ({

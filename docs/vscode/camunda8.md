@@ -190,10 +190,14 @@ tenant world last. On 2026-11-29 the MCP server's own wire passed its 60 on each
 runs it on ([its tests](../mcp/camunda8.md#what-is-tested)).
 
 That is all the matrix covers: no OpenSearch, no other relational database and no SaaS cluster,
-which takes the same profile with its API client's token endpoint and audience, untested. No leg
-signs a person in: the adapter's tests send a sign-in's tokens to a fake REST API, and by hand on
-2026-12-12 8.9.28 and 8.10.9 took a Keycloak 26.8.2 user's PKCE token as the user's with the client
-ID claim `client_id` and as the client's with `azp`. CI runs the legs since
+which takes the same profile with its API client's token endpoint and audience, untested. With
+OIDC on one tenant a person signs in too, as Pulse for VS Code hands the sign-in: the stack takes a
+token's client from the claim `client_id`, so the cluster takes a Keycloak user's PKCE token as the
+user's, which reads what the client reads, renews by its refresh token and passes the retry and
+variable laws by the user's grants, while a user without grants reads nothing. With `azp` as the
+claim, as a probe of 2026-12-12 found, the cluster takes that token as the client's. These 10
+checks passed on H2 and Elasticsearch on both versions on 2026-12-12, 134 of 134, and with tenants
+the suite passed as before, 132 of 132. CI runs the legs since
 [#531](https://github.com/Miragon/pulse/issues/531) (`Engines (Camunda 8)`), beside
 a fake REST API and the transport's loopback engine, and the e2e below: OIDC on 8.10 for a pull
 request; nightly none and Basic on 8.10, OIDC on 8.9. A pull request from a fork runs none.

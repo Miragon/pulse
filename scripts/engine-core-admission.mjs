@@ -35,6 +35,7 @@ export const HARNESSES = {
   ],
   c8: [
     "packages/connectors/c8/c8-adapter/test/c8-conformance.engine.test.ts",
+    "packages/connectors/c8/c8-adapter/test/support/person-checks.ts",
     "packages/connectors/engine/engine-connector/src/lib/core-adapter/c8-runtime.engine.test.ts",
   ],
 }
