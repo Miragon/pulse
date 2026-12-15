@@ -8,6 +8,7 @@ import {
   ownServerFindings,
   ownVariantsOf,
 } from "./artifact-connector.mjs"
+import { goldenNamesOf, OUTPUT_GOLDENS } from "./artifact-kinds.mjs"
 import { FIXTURES, pageConfigOf, TOOLS_FILE } from "./artifact-page.mjs"
 import { shapeFindings, shapeOf } from "./artifact-shapes.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
@@ -33,7 +34,8 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * skip templates/: this guard holds the names.
  *
  * The template's tests replay those recordings, so this guard also holds each recorded answer to
- * its tool's output golden (its kind's, where an argument decides the form: KIND_GOLDENS;
+ * its tool's output golden (its kind's, where an argument decides the form: KIND_GOLDENS of
+ * scripts/artifact-kinds.mjs;
  * scripts/artifact-shapes.mjs) and its arguments to its input schema as the read-only golden lists
  * the tool, by the rule a copy's tests hold its recordings to (scripts/artifact-arguments.mjs,
  * which reads widget-shell's built `./testing`, so `pnpm build` runs first), or a published page
@@ -258,67 +260,11 @@ export function recordingsOf(root) {
 }
 
 // The recorded answers and arguments against the server's goldens.
-/** The server's output goldens, recorded in another world, so an answer is held to their shape. */
-export const OUTPUT_GOLDENS = "apps/mcp-server/test/__golden__/outputs"
 /** The page tools no output golden pins, each with why; an entry whose tool has one fails. */
 const WITHOUT_OUTPUT_GOLDEN = {}
 /** Objects keyed by data (end event ids), held under `*`; an entry needs a map on both sides. */
 /** @type {Record<string, string[]>} */
 const DATA_KEYED_MAPS = { engine_process_stats: ["buckets[].endedAt"] }
-/**
- * The tools whose answer's form follows an argument: each value's output goldens, each by its
- * name after the tool's (`<tool>-<name>`; the value `bare` under the tool's own name, a value
- * without goldens of its own under `<tool>-<value>`), so a page's list is held to the lists'
- * golden, never to the process screen's. A value whose answers take more than one shape names each
- * golden, and their shapes join: one version's instance list names its version, the whole engine's
- * each row's (#767); the whole engine's incident list holds the processes beside its rows, one
- * version's names its version and holds none, a process's narrowed by its filters names its
- * process and holds none (#841 M5); an instance screen on Camunda 7 and on a cluster, each with the
- * keys its engine reads (#841 U5); a task list's scope by what it narrows to, the whole engine, a
- * process or a version at an element, or an instance, and a cluster's whole list with what a
- * Camunda 7 list's goldens lack, its count's lower bound, its part and a row's due and follow-up
- * dates (#841 U6); a cause list's, the whole Camunda 7 engine's with what it leaves unread, a
- * cause's with its count at its element and its rows, and a cluster's (#671 S5).
- */
-const KIND_GOLDENS = {
-  engine_get_screen: {
-    argument: "screen",
-    bare: "process",
-    goldens: {
-      instances: ["instances", "instances-engine"],
-      find: ["find"],
-      incidents: ["incidents", "incidents-version", "incidents-filtered"],
-      jobs: ["jobs", "jobs-process", "jobs-version"],
-      tasks: ["tasks", "tasks-process", "tasks-version", "tasks-instance", "tasks-c8"],
-      instance: ["instance", "instance-c8"],
-      causes: ["causes", "causes-cause", "causes-c8"],
-    },
-  },
-}
-
-/**
- * The output goldens a recorded call of `tool` with `args` is held to: its kind's, else its tool's
- * (a call without its kind too, which its input schema refuses).
- */
-export function goldenNamesOf(tool, args) {
-  const kinds = KIND_GOLDENS[tool]
-  const kind = kinds === undefined ? undefined : args?.[kinds.argument]
-  if (kind === undefined || kind === kinds?.bare) return [tool]
-  return (kinds.goldens[kind] ?? [kind]).map((name) => `${tool}-${name}`)
-}
-
-/** Each golden KIND_GOLDENS names that `goldens` (repoSide's) lacks, as a finding. */
-export function kindGoldenFindings(goldens) {
-  return Object.entries(KIND_GOLDENS)
-    .flatMap(([tool, kinds]) =>
-      Object.values(kinds.goldens)
-        .flat()
-        .map((name) => `${tool}-${name}`),
-    )
-    .filter((name) => !goldens.has(name))
-    .map((name) => `KIND_GOLDENS names ${name}, which ${OUTPUT_GOLDENS} lacks`)
-}
-
 /** Where each variant's reads live and the server its recordings are made against. */
 const RECORDED_AGAINST = {
   camunda7: { reads: "process-dashboard.ts", server: "pnpm play" },

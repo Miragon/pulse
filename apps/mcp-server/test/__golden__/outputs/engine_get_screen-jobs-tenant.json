@@ -1,0 +1,208 @@
+{
+  "arguments": {
+    "failedOnly": true,
+    "processDefinitionKey": "shipping",
+    "screen": "jobs",
+    "tenantId": "eu"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"jobs\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"scope\": {",
+          "      \"bpmnProcessId\": \"shipping\",",
+          "      \"tenantId\": \"eu\"",
+          "    },",
+          "    \"segment\": \"withoutRetries\",",
+          "    \"counts\": {",
+          "      \"all\": 16,",
+          "      \"withoutRetries\": 5",
+          "    },",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"2251830813685351\",",
+          "        \"instanceId\": \"2251830813685344\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"retriesLeft\": 0,",
+          "        \"createdAt\": \"2026-10-09T12:49:41.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"2251830813685400\",",
+          "        \"instanceId\": \"2251830813685392\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"elementId\": \"notify\",",
+          "        \"retriesLeft\": 0,",
+          "        \"createdAt\": \"2026-10-09T12:16:41.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"2251830813685511\",",
+          "        \"instanceId\": \"2251830813685504\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"retriesLeft\": 0,",
+          "        \"createdAt\": \"2026-10-09T10:59:41.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"2251830813685671\",",
+          "        \"instanceId\": \"2251830813685664\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"retriesLeft\": 0,",
+          "        \"createdAt\": \"2026-10-09T09:09:41.000Z\"",
+          "      },",
+          "      {",
+          "        \"id\": \"2251830813685831\",",
+          "        \"instanceId\": \"2251830813685824\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"retriesLeft\": 0,",
+          "        \"createdAt\": \"2026-10-09T07:19:41.000Z\"",
+          "      }",
+          "    ],",
+          "    \"next\": null",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "counts": {
+          "all": 16,
+          "withoutRetries": 5
+        },
+        "engine": "prod-1",
+        "next": null,
+        "rows": [
+          {
+            "createdAt": "2026-10-09T12:49:41.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "charge",
+            "id": "2251830813685351",
+            "instanceId": "2251830813685344",
+            "retriesLeft": 0
+          },
+          {
+            "createdAt": "2026-10-09T12:16:41.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "notify",
+            "id": "2251830813685400",
+            "instanceId": "2251830813685392",
+            "retriesLeft": 0
+          },
+          {
+            "createdAt": "2026-10-09T10:59:41.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "charge",
+            "id": "2251830813685511",
+            "instanceId": "2251830813685504",
+            "retriesLeft": 0
+          },
+          {
+            "createdAt": "2026-10-09T09:09:41.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "charge",
+            "id": "2251830813685671",
+            "instanceId": "2251830813685664",
+            "retriesLeft": 0
+          },
+          {
+            "createdAt": "2026-10-09T07:19:41.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "charge",
+            "id": "2251830813685831",
+            "instanceId": "2251830813685824",
+            "retriesLeft": 0
+          }
+        ],
+        "scope": {
+          "bpmnProcessId": "shipping",
+          "tenantId": "eu"
+        },
+        "segment": "withoutRetries"
+      },
+      "formatVersion": 2,
+      "screen": "jobs"
+    }
+  },
+  "sent": [
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689374 [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_screen"
+}
