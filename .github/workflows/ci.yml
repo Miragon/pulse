@@ -594,7 +594,7 @@ jobs:
           node --test scripts/docs-refs.test.mjs scripts/old-names.test.mjs scripts/camunda8-scope.test.mjs scripts/camunda8-scope.writes.test.mjs scripts/verification-claims.test.mjs scripts/markdown-tables.test.mjs scripts/docs-sidebar.test.mjs scripts/engine-core-admission.test.mjs scripts/ci-scopes.camunda8.test.mjs scripts/ci-scopes.vscode-camunda7.test.mjs scripts/ci-scopes.vscode-camunda8.test.mjs scripts/check-github-config.guards.test.mjs
 
       - if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        uses: Miragon/pin-npm-dependencies@3f7f02fa2454cdd2cdb65df19b081c0d77d301a5 # v1.2.2
+        uses: Miragon/pin-npm-dependencies@d2acf74caf2f8e536d79267adb75e1d0b6a3d8ce # v1.2.3
 
   # Both templates, the starter and the Claude artifact, against the packed workspace packages.
   # The name predates the second one and stays: main's ruleset requires this check by its name.
