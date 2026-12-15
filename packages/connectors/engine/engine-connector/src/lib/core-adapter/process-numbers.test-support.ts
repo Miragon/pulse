@@ -3,8 +3,8 @@
  * seeded world: `engine_process_stats` counts per bucket what the history holds, read whole as a
  * page would count it, with the median and P90 at their ranks, and counts now what the cockpit's
  * process detail counts; `engine_activity_counts` are the cockpit's element counts ("Running"),
- * with the open tasks the engine holds, and the copy at the dispatch's call activity worded by the
- * label's root incident. Each check compares with reads of the same moment, so the suite's other
+ * their open tasks those the engine holds and "Running" shows (#941), and the copy at the
+ * dispatch's call activity worded by the label's root incident. Each check compares with reads of the same moment, so the suite's other
  * cases may start or end instances around it.
  */
 
@@ -36,6 +36,7 @@ interface ElementFigures {
   readonly incidents: number | null
   readonly incidentsInCalledInstances: number | null
   readonly failedJobs: number | null
+  readonly openTasks: number | null
 }
 
 /** The JSON answer of a read the check sends itself, over the REST API without the SDK. */
@@ -105,12 +106,13 @@ async function statsCountWhatTheHistoryHolds(url: string, engine: ResolvedEngine
 }
 
 const figuresOf = (rows: readonly ElementFigures[]) =>
-  rows.map(({ activityId, running, incidents, incidentsInCalledInstances, failedJobs }) => ({
-    activityId,
-    running,
-    incidents,
-    incidentsInCalledInstances,
-    failedJobs,
+  rows.map((row) => ({
+    activityId: row.activityId,
+    running: row.running,
+    incidents: row.incidents,
+    incidentsInCalledInstances: row.incidentsInCalledInstances,
+    failedJobs: row.failedJobs,
+    openTasks: row.openTasks,
   }))
 
 async function countsAreTheCockpits(url: string, engine: ResolvedEngine): Promise<void> {

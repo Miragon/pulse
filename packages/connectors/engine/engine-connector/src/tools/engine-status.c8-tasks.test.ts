@@ -1,10 +1,11 @@
 /**
  * `engine_status` on a Camunda 8 cluster counts its open user tasks where Camunda 7's counts them
  * (#841, slice U4), over the kit's world: one count of the contract's open user tasks of the whole
- * cluster, or one per named key in every tenant, summed (c8-core's `StatusTasks`), a lower bound
- * where the cluster stopped counting one (`tasks.openAtLeast`); each count on its floor of 30 s
- * per engine and filter for every caller (data/contract/task-counts.ts); an enrichment, so a failed
- * count leaves `tasks` null beside the status as read and is kept for no one.
+ * cluster, or each named key's as `engine_process_stats` counts it (#941 call 2, its guard in
+ * engine-status.c8-tasks-guard.test.ts), summed (c8-core's `StatusTasks`), a lower bound where the
+ * cluster stopped counting one (`tasks.openAtLeast`); each count on its floor of 30 s per engine
+ * for every caller (data/contract/task-counts.ts); an enrichment, so a failed count leaves `tasks`
+ * null beside the status as read and is kept for no one.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -50,16 +51,17 @@ describe("engine_status counts a cluster's open user tasks", () => {
     expect(counted).toEqual([{}, {}])
   })
 
-  it("of each named key in every tenant, summed", async () => {
+  it("of each named key in the tenants its rows name, as engine_process_stats counts it, summed", async () => {
     const { counted, server } = counting()
 
     const status = await server.call(ENGINE_STATUS, {
       processDefinitionKeyIn: ["pulse-order", "pulse-dispatch"],
     })
 
+    // pulse-dispatch's diagram draws no user task, so it counts 0 without a read.
     expect(status.tasks).toStrictEqual({ open: 2 })
     expect(status.unread).not.toContain("tasks")
-    expect(counted).toEqual([{ bpmnProcessId: "pulse-order" }, { bpmnProcessId: "pulse-dispatch" }])
+    expect(counted).toEqual([{ bpmnProcessId: "pulse-order", tenantId: null }])
   })
 
   it("says a lower bound where the cluster stopped counting", async () => {

@@ -17,7 +17,7 @@ import type { EngineDialect, EngineHealthCluster } from "../view-models.js"
 import { routeServes } from "../view-models.dialects.js"
 import type { NavIntent, OnNavigate } from "./navigation.js"
 import { remediationHandOff, UNKNOWN_KEY as UNKNOWN } from "./remediation.js"
-import { useFixAllowed } from "./lib/engine-action.js"
+import { useFixReach } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown } from "./lib/hand-off.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
 import { useT } from "../messages/use-t.js"
@@ -91,8 +91,9 @@ function causeIntent(cluster: EngineHealthCluster, dialect: EngineDialect | unde
  * click or Enter (`causeIntent`) and copies its activity's id (one row convention); its counts are
  * neutral numbers (the type's label alarms), and the hand-off sits at the row's end where the host
  * shows one: a plan of the fix only where the host may run the retry it plans (its dialect's,
- * `useFixAllowed`: never on a read-only engine, a cluster that takes no write among them, nor on a
- * cluster's cause of a type its retry does not take), else the error's explanation.
+ * `useFixReach`: never on a read-only engine, a cluster that takes no write among them, nor on a
+ * cluster's cause of a type its retry does not take), else the error's explanation, which says
+ * what this connection can change there.
  */
 function ClusterRow({
   cluster,
@@ -109,7 +110,7 @@ function ClusterRow({
 }) {
   const t = useT()
   const { ask } = useHandOff()
-  const canFix = useFixAllowed(engine, dialect, [cluster.incidentType])
+  const reach = useFixReach(engine, dialect, [cluster.incidentType])
   const primaryKey = cluster.processDefinitionKeys.find((k) => k !== UNKNOWN)
   const drill = () => go(causeIntent(cluster, dialect))
 
@@ -138,11 +139,11 @@ function ClusterRow({
       {handOffs && (
         <Td align="right">
           <HandOffButton
-            action={canFix ? "planFix" : "explainError"}
+            action={reach === "fix" ? "planFix" : "explainError"}
             variant="icon"
             size="xs"
             about={label}
-            prompt={ask(remediationHandOff(cluster, engine, canFix))}
+            prompt={ask(remediationHandOff(cluster, engine, reach))}
           />
         </Td>
       )}

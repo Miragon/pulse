@@ -116,7 +116,9 @@ Three axes decide where code goes, and they stay apart:
   goldens that keeps Camunda 8, or a view the chat's cockpit shows it in (every one since its
   jobs), to boards in a phrase `scripts/camunda8-scope.mjs` lists, says the cockpit shows it no
   view, says the chat reads it on boards and as JSON without naming one, or says the chat reads it
-  as JSON where no tool does).
+  as JSON where no tool does; `scripts/camunda8-scope.writes.test.mjs` fails on one that lists
+  what a cluster writes in a phrase `scripts/camunda8-scope-writes.mjs` lists and misses a write
+  of the server's three or of the editors' two, or names one that is not theirs).
   `DIALECT_FAMILIES` and `ENGINE_DIALECTS` in `.dependency-cruiser.cjs` name them. A new dialect
   is a family, never an MCP server app or a module of its own.
 - **Interface** (how a person or an agent reaches an engine): an app under `apps/` with its own
@@ -640,7 +642,8 @@ for every workspace package.
      (its elements' jobs without retries and open user tasks read with it) and
      `engine_process_stats` (its open user tasks read with it) per engine and arguments for every
      caller, who all read it through the
-     server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part;
+     server's one client (owner decision Q9 of #767, `shared`), never an answer that misses a part,
+     nor a failure but a cluster's list of processes past its cap of 10,000 rows (Q1 of #941);
      each answer of those counts reads anew the statistics of the versions its version list counts
      running, kept with it alone; the statistics, the health and `engine_process_stats` age from
      their oldest read and go for every caller after a write tool on their engine (`dropOnWrite`; on
@@ -811,7 +814,9 @@ for every workspace package.
   declared types (only its `golden:update` writes it), and `pnpm lint:ratchets` lets a name leave
   only after a release whose golden marks it `@deprecated`, so a rename keeps the old name as a
   deprecated re-export for a release, and a breaking change still takes `!` and a
-  `BREAKING CHANGE:` footer.
+  `BREAKING CHANGE:` footer. The engine module's entries keep a renamed name so too, its
+  `@deprecated` naming what to use and the release it leaves in, and no code of the repository
+  names it but its declaration (`scripts/deprecated-aliases.test.mjs`).
 - **What an engine read gives and how it fails is a golden on every interface**, against
   loopback engines: the MCP server's `apps/mcp-server/test/engine-goldens/`, the CLI's
   `apps/cli/src/cli/goldens/` and one shared list of failure cases in every surface's error-path

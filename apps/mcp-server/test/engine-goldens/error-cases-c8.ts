@@ -232,12 +232,19 @@ const RETRIED_INCIDENT = {
   jobKey: RETRIED_JOB_KEY,
 }
 
-function refusingTheJobUpdate(status: number, title: string, detail: string): EngineAnswer {
+const RETRIED_JOB_PATH = `/v2/jobs/${RETRIED_JOB_KEY}`
+const CHANGED_VARIABLES_PATH = `/v2/element-instances/${INSTANCE_KEY}/variables`
+const CANCELLATION_PATH = `/v2/process-instances/${INSTANCE_KEY}/cancellation`
+
+type WriteDetails = Readonly<Partial<Record<string, string>>>
+
+function refusingTheWrites(status: number, title: string, details: WriteDetails): EngineAnswer {
   return (request) => {
     if (request.target === RETRIED_INCIDENT_PATH) {
       return { body: RETRIED_INCIDENT }
     }
-    if (request.target === `/v2/jobs/${RETRIED_JOB_KEY}`) {
+    const detail = details[request.target]
+    if (detail !== undefined) {
       return problemOf(status, title, detail, request.target)
     }
     return request.target === `${RETRIED_INCIDENT_PATH}/resolution`
@@ -246,26 +253,39 @@ function refusingTheJobUpdate(status: number, title: string, detail: string): En
   }
 }
 
-export const forbiddenJobUpdate = refusingTheJobUpdate(
-  403,
-  "FORBIDDEN",
-  "Insufficient permissions to perform operation 'UPDATE_PROCESS_INSTANCE' on resource 'PROCESS_DEFINITION', required resource identifiers are one of '[*, pulse-order]'",
-)
+function everyWrite(detail: string): WriteDetails {
+  return {
+    [RETRIED_JOB_PATH]: detail,
+    [CHANGED_VARIABLES_PATH]: detail,
+    [CANCELLATION_PATH]: detail,
+  }
+}
 
-export const conflictingJobUpdate = refusingTheJobUpdate(
-  409,
-  "INVALID_STATE",
-  `Expected to update retries for job with key '${RETRIED_JOB_KEY}', but it is not failed`,
-)
+function missingGrant(operation: string): string {
+  return `Insufficient permissions to perform operation '${operation}' on resource 'PROCESS_DEFINITION', required resource identifiers are one of '[*, pulse-order]'`
+}
 
-export const backpressuredJobUpdate = refusingTheJobUpdate(
+export const forbiddenWrites = refusingTheWrites(403, "FORBIDDEN", {
+  [RETRIED_JOB_PATH]: missingGrant("UPDATE_PROCESS_INSTANCE"),
+  [CHANGED_VARIABLES_PATH]: missingGrant("UPDATE_PROCESS_INSTANCE"),
+  [CANCELLATION_PATH]: missingGrant("CANCEL_PROCESS_INSTANCE"),
+})
+
+export const conflictingWrites = refusingTheWrites(409, "INVALID_STATE", {
+  [RETRIED_JOB_PATH]: `Expected to update retries for job with key '${RETRIED_JOB_KEY}', but it is not failed`,
+  [CANCELLATION_PATH]: `Expected to cancel a process instance with key '${INSTANCE_KEY}', but it is already being terminated`,
+})
+
+export const backpressuredWrites = refusingTheWrites(
   503,
   "RESOURCE_EXHAUSTED",
-  "Expected to handle REST API request, but the broker rejected it due to backpressure",
+  everyWrite("Expected to handle REST API request, but the broker rejected it due to backpressure"),
 )
 
-export const timedOutJobUpdate = refusingTheJobUpdate(
+export const timedOutWrites = refusingTheWrites(
   504,
   "DEADLINE_EXCEEDED",
-  "Expected to handle REST API request, but request timed out between gateway and broker",
+  everyWrite(
+    "Expected to handle REST API request, but request timed out between gateway and broker",
+  ),
 )

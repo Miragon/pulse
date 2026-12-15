@@ -50,6 +50,7 @@ const READERS = {
   "scripts/docs-refs.test.mjs": ["CLAUDE.md", "templates/composed-server/README.md"],
   "scripts/old-names.test.mjs": ["CLAUDE.md"],
   "scripts/camunda8-scope.test.mjs": ["CLAUDE.md"],
+  "scripts/camunda8-scope.writes.test.mjs": ["CLAUDE.md", "docs/mcp/camunda8.md"],
   "scripts/verification-claims.test.mjs": ["CLAUDE.md"],
   "scripts/markdown-tables.test.mjs": ["CLAUDE.md"],
   "scripts/docs-sidebar.test.mjs": ["docs/kit/charts.md", "docs/mcp/boards.md"],

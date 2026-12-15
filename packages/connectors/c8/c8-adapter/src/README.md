@@ -1,8 +1,8 @@
 # The C8 adapter
 
 The adapter that reads Camunda 8 for Pulse's questions, on SaaS and Self-Managed, from 8.9 on,
-and, where a profile writes, retries an incident and changes a variable. It answers the cancel of
-a root instance too, which no panel offers.
+and, where a profile writes, retries an incident and changes a variable; it answers the cancel of
+a root instance there too, which no panel offers.
 
 ## Why
 
@@ -63,7 +63,7 @@ flowchart LR
 
 ## Where things are
 
-- `packages/connectors/c8/c8-adapter/src`: `C8Adapter`, the plug of the ports, which builds c8-core's `C8Runtime` and, where the connection writes, its `C8Commands`; `CamundaTransports`, which builds the transport of a connection, one that writes for the commands, and holds the token sources; `src/commands`: `OperationReferences`, a retry's reference; `C8BpmnDialect`, the vocabulary of Camunda 8's BPMN files (the one file that imports `zeebe-bpmn-moddle`'s descriptor)
+- `packages/connectors/c8/c8-adapter/src`: `C8Adapter`, the plug of the ports, which builds c8-core's `C8Runtime` and, where the connection writes, its `C8Commands`; `CamundaTransports`, which builds the transport of a connection, one that writes for the commands, and holds the token sources; `src/commands`: `OperationReferences`, the reference of a write no host kit handed one; `C8BpmnDialect`, the vocabulary of Camunda 8's BPMN files (the one file that imports `zeebe-bpmn-moddle`'s descriptor)
 - `packages/connectors/c8/c8-adapter/src/web-ui`: `OperateWebUi`, the links into Operate
 - `packages/connectors/c8/c8-adapter/src/wire`: `CamundaWire` over the transport, the token sources and the reasons of each failure
 - `packages/connectors/c8/c8-adapter/src/rest`: `CamundaHttp`, c8-core's `CamundaTransport` over the wire, and `CamundaRequestError`, the wire's error with its words and the fields the port copies

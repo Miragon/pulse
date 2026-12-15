@@ -21,6 +21,49 @@
       },
       "sent": [],
       "tool": "engine_retry_incident"
+    },
+    {
+      "arguments": {
+        "processInstanceId": "9007199254740993",
+        "valueJson": "250",
+        "variableName": "amount"
+      },
+      "audit": "write engine_change_variable refused ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\"",
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[ENGINE_READ_ONLY] Engine \"c8\" is read-only on this server: its profile is a Camunda 8 one, read-only unless it says \"readOnly\": false, so no tool writes to it. Nothing was sent."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [],
+      "tool": "engine_change_variable"
+    },
+    {
+      "arguments": {
+        "processInstanceId": "9007199254740993",
+        "reason": "The customer withdrew the order."
+      },
+      "audit": "write engine_cancel_process_instance refused ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\" reason=\"The customer withdrew the order.\"",
+      "failure": null,
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[ENGINE_READ_ONLY] Engine \"c8\" is read-only on this server: its profile is a Camunda 8 one, read-only unless it says \"readOnly\": false, so no tool writes to it. Nothing was sent."
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [],
+      "tool": "engine_cancel_process_instance"
     }
   ],
   "profiles": {

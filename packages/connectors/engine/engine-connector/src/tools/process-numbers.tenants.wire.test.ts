@@ -236,15 +236,19 @@ describe("engine_activity_counts with a version and no tenant", () => {
     expect(rows.check).toMatchObject({ running: 13, openTasks: 13 })
     expect(rows.render).toMatchObject({
       incidents: 5,
+      openTasks: 0,
       latestIncident: { message: "printer offline in pulse-south" },
     })
-    const versionsAsked = (path: string) =>
+    const versionsAsked = (path: string, element?: string) =>
       on.requests
-        .filter((request) => request.path === path)
+        .filter(({ path: at, query }) => at === path && query.taskDefinitionKey === element)
         .map((request) => request.query.processDefinitionId)
         .sort()
     const ones = [NONE_V1, NORTH_V1, SOUTH_V1].sort()
-    expect(versionsAsked("/task/count")).toEqual(ones)
+    expect(versionsAsked("/task/count", "check")).toEqual(ones)
+    // The render's root incidents lie in the other tenants' version 1 too, whose diagrams the first
+    // one's cannot tell (#941): counted in each, as the user task is.
+    expect(versionsAsked("/task/count", "render")).toEqual(ones)
     expect(versionsAsked("/incident")).toEqual(ones)
     expect(on.requests.some((request) => request.path.includes(NORTH_V2))).toBe(false)
   })

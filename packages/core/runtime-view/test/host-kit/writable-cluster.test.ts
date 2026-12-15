@@ -28,7 +28,6 @@ const SIGNED_IN: Credentials = {
   tokenEndpoint: "https://login.example.com/token",
   identity: "demo",
 }
-const READS_ONLY = "Read-only. Pulse reads this engine and changes no data on it."
 
 const PROD: EngineTarget = {
   ...LOCAL_TARGET,
@@ -91,7 +90,7 @@ describe("a cluster whose adapter answers the retry port where its profile write
     const readOnly = connect({ ...PROD, readOnly: true }, LOGIN, "enabled").cluster
 
     expect(writable.asked.map(({ readOnly: only }) => only)).toEqual([false, false])
-    expect(readOnly.asked.map(({ readOnly: only }) => only)).toEqual([true])
+    expect(readOnly.asked.map(({ readOnly: only }) => only)).toEqual([true, false])
   })
 
   test("offers the retry alone on a remote cluster a person signs in to with Basic", () => {
@@ -150,10 +149,13 @@ describe("a cluster whose adapter answers the retry port where its profile write
     expect(connection.commands).toHaveProperty("retryIncident")
   })
 
-  test("stays read-only where its profile is, saying it changes no data", () => {
+  test("stays read-only where its profile is, naming the key that lets it write", () => {
     const { connection } = connect({ ...PROD, readOnly: true }, LOGIN, "enabled")
 
     expect(connection.commands).toBeUndefined()
-    expect(connection.badge.access).toEqual({ writable: false, note: READS_ONLY })
+    expect(connection.badge.access).toEqual({
+      writable: false,
+      note: 'Read-only. c8-prod in .pulse.json does not say "readOnly": false, and a profile of its flavor is read-only without it.',
+    })
   })
 })

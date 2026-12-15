@@ -3,6 +3,7 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { z } from "zod"
 import { registerIncidentIssuePrompt, registerIncidentIssueTools } from "./incident-issue.js"
 import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
+import { NO_VALUE } from "../lib/mcp/incident-issue-draft.js"
 import { providerForEntry } from "../providers/index.js"
 import {
   callTool,
@@ -183,6 +184,56 @@ describe("the draft_incident_ticket prompt", () => {
   it("offers no prefilled link without a configured repository", async () => {
     const text = await promptFor().text({ incidentId: "inc-1" })
     expect(text).not.toContain("prefilledUrl")
+  })
+})
+
+/**
+ * #941, call 5: Camunda 7's draft names its instance's business key as a cluster's does, read from
+ * the instance the draft reads anyway; an incident outside any instance has no instance to name it.
+ */
+describe("engine_format_incident_issue names a Camunda 7 instance's business key", () => {
+  const businessKeyRows = (body: string) =>
+    body.split("\n").filter((line) => line.startsWith("| Business key |"))
+
+  async function draftOf(incident: Partial<typeof INCIDENT>, businessKey: string | null = null) {
+    const engine = await startFakeEngine({
+      "GET /incident/inc-1": { body: incident },
+      "GET /process-instance/pi-42": { body: { id: "pi-42", definitionId: "def-7", businessKey } },
+      "GET /process-definition/def-7": { body: { id: "def-7", key: "invoice", version: 7 } },
+      "GET /job/job-1/stacktrace": { body: "java.lang.Error: boom", contentType: "text/plain" },
+    })
+    engines.push(engine)
+    const draft = (await callTool(draftTool("acme/ops"), registryFor(engine), {
+      incidentId: "inc-1",
+    })) as Draft
+    const sent = engine.requests.map(({ method, path }) => `${method} ${path}`).sort()
+    return { draft, sent }
+  }
+
+  it("takes the key from the instance it reads anyway, with no request more", async () => {
+    const { draft, sent } = await draftOf(INCIDENT, "INV-2026-17")
+    expect(businessKeyRows(draft.body)).toEqual(["| Business key | `INV-2026-17` |"])
+    const prefilled = new URL(draft.prefilledUrl!).searchParams.get("body")!
+    expect(businessKeyRows(prefilled)).toEqual(["| Business key | `INV-2026-17` |"])
+    const fields = draft.body.split("\n").map((line) => line.split(" | ")[0])
+    expect(fields.indexOf("| Business key")).toBe(fields.indexOf("| Process instance ID") + 1)
+    expect(sent).toEqual([
+      "GET /incident/inc-1",
+      "GET /job/job-1/stacktrace",
+      "GET /process-definition/def-7",
+      "GET /process-instance/pi-42",
+    ])
+  })
+
+  it("says none where the instance holds none, as a cluster's draft does", async () => {
+    const { draft } = await draftOf(INCIDENT, null)
+    expect(businessKeyRows(draft.body)).toEqual([`| Business key | \`${NO_VALUE}\` |`])
+  })
+
+  it("has no row for an incident outside any instance, and reads no instance", async () => {
+    const { draft, sent } = await draftOf({ ...INCIDENT, processInstanceId: undefined })
+    expect(businessKeyRows(draft.body)).toEqual([])
+    expect(sent).not.toContain("GET /process-instance/pi-42")
   })
 })
 

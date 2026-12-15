@@ -1,9 +1,11 @@
 # UI foundation and shared building blocks
 
 - Status: accepted
-- Last reviewed: 2026-12-11 (executed, D10's point 6 for the last old address: the cockpit's
-  query of the jobs of a key in a tenant leaves in 0.42.0, one minor version after their address
-  came, the start page there; executed, D10's point 6 for the rest of the page's old addresses:
+- Last reviewed: 2026-12-12 (executed, D10's point 5 by the owner's call 3 of #941: Camunda 7's
+  process flow counts each element's open user tasks in Running's values, the column a cluster's
+  shows, by `engine_activity_counts`' count); 2026-12-11 (executed, D10's point 6 for the last
+  old address: the cockpit's query of the jobs of a key in a tenant leaves in 0.42.0, one minor
+  version after their address came, the start page there; executed, D10's point 6 for the rest of the page's old addresses:
   the cockpit's query of a place with an address of its own and the engine's instances narrowed to
   a process leave, the start page and the engine's instances there; amended and executed, D10's
   point 5 by the owner's decision of 2026-12-10: a confirm follows the destructive marker, so the
@@ -693,7 +695,9 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      names no element, an element's "—" where its count failed; and for open user tasks per
      element the same day (#841 U3): Running's values count each element's as the tool does, a
      lower bound where the cluster stopped counting, "—" where a Camunda user task runs and the
-     cluster lists none or the count failed, a column Camunda 7's Running does not show. Since the
+     cluster lists none or the count failed, a column Camunda 7's Running shows too since
+     2026-12-12 (the owner's call 3 of #941): each element's count as the tool counts it in the
+     process's runs, "—" where a count failed, its feed's payload with it. Since the
      model reads a cluster's jobs (#841 M6, 2026-12-07), the chat's jobs of a cluster offer the
      triage hand-off; a row's hand-offs stay Camunda 7's. Executed for the writes on 2026-12-09
      (#842 S6, S9 and S8), in place of C5's "no write", where a cluster's profile says

@@ -26,6 +26,62 @@
         "PATCH /v2/jobs/2251799813685388 {\"changeset\":{\"retries\":1},\"operationReference\":<ref>}"
       ],
       "tool": "engine_retry_incident"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "processInstanceId": "9007199254740993",
+        "valueJson": "250",
+        "variableName": "amount"
+      },
+      "audit": "write engine_change_variable failed ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\"",
+      "failure": "engineFailure",
+      "matches": "setVariable 9007199254740993",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[engineFailure] [503 RESOURCE_EXHAUSTED] Expected to handle REST API request, but the broker rejected it due to backpressure (engine c8)"
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "PUT /v2/element-instances/9007199254740993/variables {\"variables\":{\"amount\":250},\"local\":true,\"operationReference\":<ref>}"
+      ],
+      "tool": "engine_change_variable"
+    },
+    {
+      "arguments": {
+        "engine": "c8",
+        "planToken": "<plan token>",
+        "processInstanceId": "9007199254740993",
+        "reason": "The customer withdrew the order."
+      },
+      "audit": "write engine_cancel_process_instance failed ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\" reason=\"The customer withdrew the order.\"",
+      "failure": "engineFailure",
+      "matches": "cancelInstance 9007199254740993",
+      "result": {
+        "content": [
+          {
+            "textLines": [
+              "[engineFailure] [503 RESOURCE_EXHAUSTED] Expected to handle REST API request, but the broker rejected it due to backpressure (engine c8)"
+            ],
+            "type": "text"
+          }
+        ],
+        "isError": true
+      },
+      "sent": [
+        "GET /v2/topology",
+        "GET /v2/process-instances/9007199254740993",
+        "POST /v2/process-instances/9007199254740993/cancellation {\"operationReference\":<ref>}"
+      ],
+      "tool": "engine_cancel_process_instance"
     }
   ],
   "profiles": {

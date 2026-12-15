@@ -320,7 +320,10 @@ adapter once per process.
   wire that writes, and only where the
   connection says its target writes (`readOnly: false`, which the host kit sets from the profile,
   read-only for a cluster unless it says `"readOnly": false`); any other connection gets no port
-  and stays read-only. The adapter mints each write's `operationReference` from 53 random bits.
+  and stays read-only. Each write sends the `operationReference` the host kit hands it through
+  `withOperationReference` (writes over the same transport, a `C8Commands` of their own, as the
+  MCP server builds one per call), which its write line names; a write called without one, in the
+  adapter's tests and the conformance suite, sends one the adapter mints from 53 random bits.
   The runtime view's connection leaves the cancel out, since its panels cancel in bulk, which a
   cluster does not take ([writes.md](writes.md)), so no panel calls it, only its tests.
   The runtime view offers the retry and a variable's edit under its `WritePolicy`, which takes a person's Basic login
@@ -538,6 +541,14 @@ adapter once per process.
   claim, with empty lists and a 403 on a write; Camunda's `prefer-username-claim` makes a token
   that holds both claims a user's. A 403 keeps c8-core's hints, since the adapter cannot tell
   which of these a cluster does.
+- 2026-12-12, later: the editors' write line names the reference a write sends (#942, point 1;
+  the owner's answer of that day). The runtime view's `EngineCommands` gained an optional
+  `withOperationReference(reference)`, the same writes each sending that reference, which the C8
+  adapter answers. The host kit's `WriteAudit` mints a reference per write by the MCP server's
+  rule and runs the write on those commands, so its line and the cluster's record name the same
+  number. Engine-core's write ports stay without one: Camunda 7 sends none, and engine-core admits
+  only what two dialects answer alike. A write bound so reads the cluster's version again, as each
+  write of the MCP server does.
 - 2026-12-12, later that day: the OIDC legs hold the probe (owner decision that day). The shared
   stack takes a token's client from `client_id` instead of `azp`, not a security variant of its
   own: Keycloak 26.8.2 writes `client_id` into a client's token alone, so the clients stay clients

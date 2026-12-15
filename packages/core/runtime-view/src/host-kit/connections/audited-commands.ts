@@ -8,39 +8,47 @@ import type {
   TokenMove,
   VariableChange,
 } from "@miragon/pulse-engine-core"
-import type { AuditedEngine, WriteAudit } from "./write-audit.js"
+import type { AuditedEngine, AuditedWrite, WriteAudit } from "./write-audit.js"
+
+export interface ReferencingCommands extends ProcessCommands {
+  readonly withOperationReference?: ((operationReference: number) => ProcessCommands) | undefined
+}
+
+type CommandWrite<Result> = Omit<AuditedWrite<Result>, "run" | "sendsReference"> & {
+  run(commands: ProcessCommands): Promise<Result>
+}
 
 export class AuditedCommands implements ProcessCommands {
   constructor(
-    private readonly commands: ProcessCommands,
+    private readonly commands: ReferencingCommands,
     private readonly engine: AuditedEngine,
     private readonly audit: WriteAudit,
     private readonly signedIn: boolean,
   ) {}
 
   retryIncident(incidentId: IncidentId): Promise<void> {
-    return this.audit.recordWrite(this.engine, {
+    return this.recordWrite({
       operation: "retryIncident",
       fields: `incident=${incidentId}`,
-      run: () => this.commands.retryIncident(incidentId),
+      run: (commands) => commands.retryIncident(incidentId),
     })
   }
 
   setVariable(instanceId: InstanceId, change: VariableChange): Promise<void> {
-    return this.audit.recordWrite(this.engine, {
+    return this.recordWrite({
       operation: "setVariable",
       fields: `instance=${instanceId} ${this.changeFields(change)}`,
-      run: () => this.commands.setVariable(instanceId, change),
+      run: (commands) => commands.setVariable(instanceId, change),
     })
   }
 
   moveToken(instanceId: InstanceId, move: TokenMove): Promise<void> {
     const ends = `from=${JSON.stringify(move.fromElementId)} to=${JSON.stringify(move.toElementId)}`
     const reason = `reasonChars=${move.reason.trim().length}${this.signedIn ? "" : " oplog=none"}`
-    return this.audit.recordWrite(this.engine, {
+    return this.recordWrite({
       operation: "moveToken",
       fields: `instance=${instanceId} ${ends} ${reason}`,
-      run: () => this.commands.moveToken(instanceId, move),
+      run: (commands) => commands.moveToken(instanceId, move),
     })
   }
 
@@ -49,10 +57,10 @@ export class AuditedCommands implements ProcessCommands {
     options?: CancelOptions,
   ): Promise<BulkOperationId> {
     this.audit.recordIds(this.engine, "cancelInstances", instanceIds)
-    return this.audit.recordWrite(this.engine, {
+    return this.recordWrite({
       operation: "cancelInstances",
       fields: `count=${instanceIds.length} reason=${options?.reason === undefined ? "none" : "given"}`,
-      run: () => this.commands.cancelInstances(instanceIds, options),
+      run: (commands) => commands.cancelInstances(instanceIds, options),
       resultFields: (bulkOperationId) => `bulk=${bulkOperationId}`,
     })
   }
@@ -66,19 +74,33 @@ export class AuditedCommands implements ProcessCommands {
     )
     this.audit.recordParts(this.engine, "migrateInstancesPlan", "map", pairs)
     this.audit.recordIds(this.engine, "migrateInstances", instanceIds)
-    return this.audit.recordWrite(this.engine, {
+    return this.recordWrite({
       operation: "migrateInstances",
       fields: `source=${plan.sourceDefinitionId} target=${plan.targetDefinitionId} mappings=${pairs.length} count=${instanceIds.length}${this.signedIn ? "" : " oplog=none"}`,
-      run: () => this.commands.migrateInstances(plan, instanceIds),
+      run: (commands) => commands.migrateInstances(plan, instanceIds),
       resultFields: (bulkOperationId) => `bulk=${bulkOperationId}`,
     })
   }
 
   stopBulkOperation(bulkOperationId: BulkOperationId): Promise<void> {
-    return this.audit.recordWrite(this.engine, {
+    return this.recordWrite({
       operation: "stopBulkOperation",
       fields: `bulk=${bulkOperationId}`,
-      run: () => this.commands.stopBulkOperation(bulkOperationId),
+      run: (commands) => commands.stopBulkOperation(bulkOperationId),
+    })
+  }
+
+  private recordWrite<Result>(write: CommandWrite<Result>): Promise<Result> {
+    const referenced = this.commands.withOperationReference
+    return this.audit.recordWrite(this.engine, {
+      ...write,
+      sendsReference: referenced !== undefined,
+      run: (reference) =>
+        write.run(
+          reference === undefined || referenced === undefined
+            ? this.commands
+            : referenced(reference),
+        ),
     })
   }
 

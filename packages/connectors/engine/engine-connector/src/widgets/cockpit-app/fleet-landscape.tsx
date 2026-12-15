@@ -9,6 +9,7 @@ import {
   formatCount,
   formatNumber,
   type KpiCell,
+  type ReadFailure,
 } from "@miragon/pulse-ui"
 import {
   ListRow,
@@ -24,7 +25,7 @@ import {
   type LandscapeEngine,
 } from "../../lib/shared/fleet-landscape.js"
 import { useT, type T } from "../../messages/use-t.js"
-import { healthFailureOf, type HealthFailure } from "../lib/health-verdict.js"
+import { readFailureOf } from "../lib/health-verdict.js"
 import { AlarmCount, type CountAlarm } from "../lib/alarm-count.js"
 import { ENGINE_COCKPIT_OVERVIEW_DATA, ENGINE_JOB_BACKLOG_DATA } from "../../tool-names.js"
 import type { CockpitDashboardData, JobBacklogData } from "../../view-models.js"
@@ -36,7 +37,7 @@ import { engineStatusKind, StatusMark } from "./engine-status.js"
  * Where an engine's overview stands: the chooser's words for it (#322 U15). A refused profile or
  * login is no outage: the server never asks the one engine, and the other answered.
  */
-type EngineState = "read" | "loading" | HealthFailure
+type EngineState = "read" | "loading" | ReadFailure
 
 function stateOf(
   overview: { data?: unknown; isError: boolean; error: unknown } | undefined,
@@ -44,7 +45,7 @@ function stateOf(
   if (overview?.data) return "read"
   if (!overview?.isError) return "loading"
   // A page whose session ended read no engine: not read, never a failure of the engine's.
-  return healthFailureOf(overview.error) ?? "loading"
+  return readFailureOf(overview.error) ?? "loading"
 }
 
 interface Landscape {

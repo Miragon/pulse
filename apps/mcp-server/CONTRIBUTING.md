@@ -70,8 +70,10 @@ is in [`test-host/`](test-host/README.md), and so is the web app's suite on this
 model would make to answer them, with no model
 ([#343](https://github.com/Miragon/pulse/issues/343)). In `pnpm test`, each task boots `createApp`
 alone against the medium engines of the engine goldens, two Camunda 7 engines (their writes
-answered by `apps/mcp-server/test/operator-tasks/camunda7-world.ts`) or a cluster beside one, and
-calls its steps over MCP. A step's tool must be on the real tools/list and its arguments must pass
+answered by `apps/mcp-server/test/operator-tasks/camunda7-world.ts`) or a cluster beside one (its
+writes answered by `apps/mcp-server/test/engine-goldens/medium-c8-writes.ts`, a task that writes
+on a server with OAuth whose profile of the cluster says `"readOnly": false`), and calls its steps
+over MCP. A step's tool must be on the real tools/list and its arguments must pass
 the tool's input schema; its answer must hold the facts the step names, and an engine that would
 ignore a filter fails it.
 
@@ -79,7 +81,8 @@ ignore a filter fails it.
 and text of the failure it ends in today, and why. `pnpm lint:ratchets` lets no task leave and no
 expected failure join (`scripts/operator-task-score.mjs`), so a change of the tools, a
 consolidation or a rename, rewrites the steps and keeps the score. A new task goes into its
-dialect's list (`camunda7-reads.ts`, `camunda7-writes.ts`, `camunda8-tasks.ts`) with the line
+dialect's list (`camunda7-reads.ts`, `camunda7-writes.ts`, `camunda8-tasks.ts`,
+`camunda8-writes.ts`) with the line
 `"passes"`. Each slice of [#841](https://github.com/Miragon/pulse/issues/841) that gives the model
 a read on a cluster has its task there already, marked with its `slot` and the facts of its
 question: the slice makes it pass, names those facts in its form's fields where they differ and sets

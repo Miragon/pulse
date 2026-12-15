@@ -51,6 +51,7 @@ import { createModuleRegistry, type ModuleRegistrations } from "./tool-registrat
 import { registeringWith } from "./tool-registrar.js"
 import { viewPrelude } from "./protocol/view-name.js"
 import { labelBootError } from "./boot-error.js"
+import { failureText } from "./log-text.js"
 import { installWebSignIn } from "./web/install.js"
 import { describeWebSettings, readWebSettings, WEB_ENV_VARS } from "./web/settings.js"
 import { readWebBuild } from "./web/static.js"
@@ -406,7 +407,8 @@ async function listen(
       ) !== undefined,
     onRefused: app.recordRefused,
     allowedMethods: app.allowedMethods,
-    onError: (error) => console.error(`[${label}] request failed:`, error),
+    // What a route throws that is no error passes hono's handler (`routeFailed`): written alike.
+    onError: (error) => console.error(`[${label}] request failed: ${failureText(error)}`),
   })
   const requestTimeout = options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS
   const server = http.createServer(

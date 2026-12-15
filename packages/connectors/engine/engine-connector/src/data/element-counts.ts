@@ -86,6 +86,19 @@ export interface ElementCounts {
   failedJobs: number
 }
 
+/** The element counts of some versions, and which of them hold each element's tokens. */
+export interface ElementCountsRead {
+  /** What each element holds, summed over the versions read. */
+  readonly counts: Map<string, ElementCounts>
+  /**
+   * Per element, the versions read whose statistics count a token there, a root incident's among
+   * them: a reader that judges an element by one version's diagram knows whether another
+   * version's tokens lie there too, which that diagram cannot tell (a redeploy may give an id
+   * another type).
+   */
+  readonly holders: ReadonlyMap<string, readonly string[]>
+}
+
 /** A version whose element statistics are read, and the key they are kept under. */
 interface VersionRead {
   key: string
@@ -162,30 +175,48 @@ export async function readElementCounts(
   client: Client,
   versionIds: readonly string[],
 ): Promise<Map<string, ElementCounts>> {
-  const byElement = new Map<string, ElementCounts>()
+  return (await readElementCountsWithHolders(client, versionIds)).counts
+}
+
+/**
+ * The counts of `readElementCounts`, from the same reads, with the versions that hold each
+ * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts).
+ */
+export async function readElementCountsWithHolders(
+  client: Client,
+  versionIds: readonly string[],
+): Promise<ElementCountsRead> {
+  const counts = new Map<string, ElementCounts>()
+  const holders = new Map<string, string[]>()
   const asked = [...new Set(versionIds)]
-  if (asked.length === 0) return byElement
+  if (asked.length === 0) return { counts, holders }
   const runtime = c7RuntimeOf(client)
   const { chooser, reads } = await versionsToRead(client, asked)
   const perVersion = await mapLimit(reads, VERSION_READS_AT_ONCE, async ({ key, id }) => {
     const owners = await keptKeys(client, key, () => Promise.resolve(new WeakMap()))
-    return versionFloor(ownerUnder(owners, chooser), id, () =>
+    const elements = await versionFloor(ownerUnder(owners, chooser), id, () =>
       runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
     )
+    return { id, elements }
   })
-  for (const element of perVersion.flat()) {
-    const id = element.elementId
-    const counts = byElement.get(id) ?? {
-      active: 0,
-      incidents: 0,
-      incidentsInCalledInstances: 0,
-      failedJobs: 0,
+  for (const { id: versionId, elements } of perVersion) {
+    for (const element of elements) {
+      const id = element.elementId
+      const known = counts.get(id) ?? {
+        active: 0,
+        incidents: 0,
+        incidentsInCalledInstances: 0,
+        failedJobs: 0,
+      }
+      known.active += element.active
+      known.incidents += element.incidents
+      known.incidentsInCalledInstances += element.incidentsInCalledInstances
+      known.failedJobs += element.failedJobs
+      counts.set(id, known)
+      if (element.active + element.incidents > 0) {
+        holders.set(id, [...(holders.get(id) ?? []), versionId])
+      }
     }
-    counts.active += element.active
-    counts.incidents += element.incidents
-    counts.incidentsInCalledInstances += element.incidentsInCalledInstances
-    counts.failedJobs += element.failedJobs
-    byElement.set(id, counts)
   }
-  return byElement
+  return { counts, holders }
 }

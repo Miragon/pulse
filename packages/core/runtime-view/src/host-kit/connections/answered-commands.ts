@@ -15,9 +15,18 @@ import {
   type VariableChanges,
 } from "@miragon/pulse-engine-core"
 import type { Answered, EngineCommands, IncidentRetryRule } from "../../ports/index.js"
+import type { ReferencingCommands } from "./audited-commands.js"
 
-export class AnsweredCommands implements ProcessCommands {
-  constructor(private readonly answered: EngineCommands) {}
+export class AnsweredCommands implements ReferencingCommands {
+  readonly withOperationReference: ((operationReference: number) => ProcessCommands) | undefined
+
+  constructor(private readonly answered: EngineCommands) {
+    const referenced = answered.withOperationReference
+    this.withOperationReference =
+      referenced === undefined
+        ? undefined
+        : (operationReference) => new AnsweredCommands(referenced(operationReference))
+  }
 
   static alike(answered: EngineCommands, commands: ProcessCommands): EngineCommands {
     return {

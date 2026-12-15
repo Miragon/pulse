@@ -13,12 +13,15 @@
  * answer on the engine drops), what the engine says it is on another. Each part stays for its 30 s
  * once the engine gave it, whatever the other did, so a screen without what the engine says it is
  * asks the engine again for that alone, and the verdict after it asks for no second statistics; a
- * part the engine did not give is kept for no one.
+ * part the engine did not give is kept for no one, but a cluster's list past its cap of 10,000
+ * rows: that failure stays for the list's 30 s (owner decision Q1 of #941), so the screen and the
+ * other views of the list, which keep failing past it, send its 20 pages of statistics once in them.
  */
 
 import type { DefinitionSummary, EngineInfo, ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { EngineScreenData } from "@miragon/pulse-screens"
 import { EngineScreen, ScreenJson } from "@miragon/pulse-screens/builder"
+import { pastTheCap } from "../../lib/engine/cluster-judgement.js"
 import { buildEngineCockpitUrl, webAppUrlOf } from "../../lib/engine/cockpit-url.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
@@ -64,12 +67,14 @@ interface FlooredProcesses {
 }
 
 /**
- * The floor of an engine's list of processes: every list the engine gave stays for it, until a
- * write tool answers on the engine, after which every caller reads the counts anew.
+ * The floor of an engine's list of processes: every list the engine gave stays for it, and a
+ * cluster's failure past its cap, until a write tool answers on the engine, after which every
+ * caller reads the counts anew.
  */
 const processesFloor = screenFloor<FlooredProcesses>({
   dropOnWrite: true,
   readAt: ({ readAt }) => readAt,
+  keepFailure: pastTheCap,
 })
 
 /** The floor of what an engine says it is: what it said stays; where it said nothing, nothing. */

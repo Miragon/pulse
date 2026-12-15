@@ -22,8 +22,9 @@ into Operate, `bpmn` the vocabulary of Camunda 8's BPMN files (`C8BpmnDialect`, 
 `zeebe-bpmn-moddle`) for the runtime view's model reader, `cli` nothing, and
 `commands(connection)` engine-core's `IncidentRetries`, `VariableChanges` and
 `InstanceCancellations` (c8-core's
-`C8Commands`, each write's `operationReference` minted from 53 random bits by
-`src/commands/operation-references.ts`) where
+`C8Commands`, each write sending the `operationReference` the runtime view's host kit hands it
+through `withOperationReference`, which the editors' write line names, else one minted from 53
+random bits by `src/commands/operation-references.ts`) where
 the connection says its profile writes (`readOnly: false`), nothing on any other. It
 holds the wire (`src/wire`: `CamundaWire` over `@miragon/pulse-http`, the profile's `timeout`
 (else 60 s; a token request at most 30 s) and 64 MiB on a read-only connection, one that writes

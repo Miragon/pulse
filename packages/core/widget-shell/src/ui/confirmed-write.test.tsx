@@ -69,6 +69,13 @@ async function ready(result: { current: ReturnType<typeof useConfirmedWrite<Args
   return () => result.current as ReturnType<typeof useConfirmedWrite<Args>>
 }
 
+// A toast, or a widget's onSuccess, comes at the commit, but renderHook hands over the hook's state
+// only in an effect after it, which on a loaded run can come after waitFor returns: a test that
+// waited for either waits for the call to end before it reads the hook.
+async function settled(write: () => ReturnType<typeof useConfirmedWrite<Args>>) {
+  await waitFor(() => expect(write().pending).toBe(false))
+}
+
 const toastWith = (text: string) => screen.queryByText(text)?.closest('[data-slot="toast"]')
 
 beforeEach(() => {
@@ -181,6 +188,7 @@ describe("useConfirmedWrite: a plan that ran nothing says so", () => {
     await waitFor(() => expect(write().plan).not.toBeNull())
     act(() => write().confirm())
     await waitFor(() => expect(toastWith("Couldn't delete the note")).toBeTruthy())
+    await settled(write)
 
     expect(toastWith("Couldn't delete the note")?.getAttribute("data-tone")).toBe("danger")
     expect(toastWith("Couldn't delete the note")?.textContent).toContain(
@@ -202,6 +210,7 @@ describe("useConfirmedWrite: a plan that ran nothing says so", () => {
     const write = await ready(result)
     act(() => write().run({ noteId: "n-1" }))
     await waitFor(() => expect(toastWith("Couldn't delete the note")).toBeTruthy())
+    await settled(write)
 
     const toast = toastWith("Couldn't delete the note")
     expect(toast?.getAttribute("data-tone")).toBe("danger")
@@ -261,9 +270,9 @@ describe("useConfirmedWrite: a plan that ran nothing says so", () => {
     const write = await ready(result)
     act(() => write().run({ noteId: "n-1" }))
     await waitFor(() => expect(toastWith("Couldn't delete the note")).toBeTruthy())
+    await settled(write)
     expect(write().plan).toBeNull()
     expect(write().error).toBeNull()
-    expect(write().pending).toBe(false)
   })
 })
 
@@ -280,6 +289,7 @@ describe("useConfirmedWrite: a write without a plan step", () => {
     await waitFor(() =>
       expect(onSuccess).toHaveBeenCalledWith({ success: true }, { noteId: "n-1" }),
     )
+    await settled(write)
     expect(sent()).toEqual([{ noteId: "n-1" }])
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ["notes:list"] })
     expect(toastWith("Note deleted")).toBeTruthy()

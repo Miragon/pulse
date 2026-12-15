@@ -13,7 +13,7 @@ import {
   type ServerContext,
   type StandardSchemaWithJSON,
 } from "@modelcontextprotocol/server"
-import { Hono, type Context } from "hono"
+import { Hono, type Context, type ErrorHandler } from "hono"
 import {
   isNormalTarget,
   jsonRpcErrorResponse,
@@ -28,6 +28,7 @@ import {
   toolResultChallenge,
   type OAuthDiscovery,
 } from "./oauth-gate.js"
+import { failureText } from "./log-text.js"
 import type { OAuthProvider } from "./oauth-providers.js"
 import { installRequestLog, logRefusedRequest, requestLogLevel } from "./request-log.js"
 import { replayResource } from "./resource-registration.js"
@@ -78,6 +79,23 @@ const ALLOWED: readonly (readonly [string, readonly string[]])[] = [
 const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
 /**
+ * What answers an error a route throws: hono's answer (an error's own response, else a 500), but
+ * the log writes the error by `failureText`, as the listener writes what a route throws that is no
+ * error and the gate a verifier's bug, so no line of its message or stack starts with a caller's
+ * text, where hono's own handler prints it as it is.
+ */
+const routeFailed =
+  (name: string): ErrorHandler =>
+  (error, c) => {
+    if ("getResponse" in error) {
+      const own = error.getResponse()
+      return c.newResponse(own.body, own)
+    }
+    console.error(`[${name}] route failed: ${failureText(error)}`)
+    return c.text("Internal Server Error", 500)
+  }
+
+/**
  * Whether a route's pattern takes `path`, as hono reads it: literal segments, `:name`, `*`, and a
  * trailing `/*` optional, so `/d/*` takes `/d` and `/d/` as well as `/d/x`.
  */
@@ -120,6 +138,7 @@ export class McpHttpApp {
 
   constructor(config: McpHttpAppConfig) {
     this.#config = config
+    this.#http.onError(routeFailed(config.name))
     if (config.oauth) {
       const resource = resolveOAuthResource(config.oauth, config.env?.MCP_URL, BASE_PATH)
       // Validated now: an issuer discovery cannot advertise fails the boot, not each request.
@@ -238,7 +257,9 @@ export class McpHttpApp {
     const gate =
       oauth && this.#oauth
         ? oauthGate(oauth, this.#oauth.resource, (error) =>
-            console.error(`[${this.#config.name}] token verification failed:`, error),
+            console.error(
+              `[${this.#config.name}] token verification failed: ${failureText(error)}`,
+            ),
           )
         : undefined
     if (this.#oauth) {

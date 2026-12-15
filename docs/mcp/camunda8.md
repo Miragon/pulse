@@ -49,7 +49,7 @@ incidents) with its verdict, its incidents page and its jobs page.
 | `engine_process_stats`                                                                            | Running and with incident as the process screen shows them, open incidents as the engine screen counts them; started and ended per day or hour, each the count of its window, an old one missing what the cluster's retention removed; jobs without retries and open user tasks per tenant, the tasks `null` where a Camunda user task runs and the cluster lists none; per end event, durations and the history's time to live `null`, in `unread`                                                                                  |
 | `engine_inspect_process_instance`                                                                 | Where an instance waits and why, by key, business key or BPMN process ID (the match no other match called: a called instance carries its caller's business ID), in Camunda 7's keys: the instance screen's waits, first 10 root incidents, running called instances, first 100 variables and newest 100 steps; the cluster's state and wait words; a user task's key as its task id; element types, job ids and a called instance's root `null` and in `unread`, which also names the instance a step called; a Camunda 7 id refused |
 | `engine_get_process_instance_variables`                                                           | An instance's own variables by key, running or ended, in Camunda 7's keys but `valueInfo`: `type` `null`, each value parsed from its JSON, cut past 2,000 characters, one the cluster cut to its preview marked `truncated`; by `variableName` one whole; a Camunda 7 id refused                                                                                                                                                                                                                                                     |
-| `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's: its business key, Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                                              |
+| `engine_format_incident_issue`                                                                    | A ticket draft of an open incident by its key, as Camunda 7's, business key included: Operate's address where the profile names `cockpitUrl`, the error text's first line as the message, the whole text as the stacktrace where it says more (none for a text of one line, in `unread`); a key the cluster lists no open incident by, or a Camunda 7 incident's id, refused                                                                                                                                                         |
 | `engine_retry_incident`                                                                           | Where the profile writes: an open incident of a job without retries (`*_NO_RETRIES`) by its key, its job's retries set to 1, then the incident resolved, both with the `operationReference` the audit line names; another incident refused before a write, a Camunda 7 id before anything is sent                                                                                                                                                                                                                                    |
 | `engine_change_variable`                                                                          | Where the profile writes: one variable of a running instance by its key, in the instance's own scope, its value JSON text with every digit, with the `operationReference` the audit line names; a type refused, since a cluster keeps none, an unknown or ended instance before a write                                                                                                                                                                                                                                              |
 | `engine_cancel_process_instance`                                                                  | Where the profile writes, in `admin`: a running root instance by its key, after its plan, with the `operationReference` the audit line names beside the reason; a called instance refused, naming its root, an unknown or ended one before a write                                                                                                                                                                                                                                                                                   |
@@ -95,14 +95,14 @@ and verdict the cluster's count of open incidents; named processes it reads alon
 the cluster lists no process to the server, there is no verdict and no total (`null`): it may hold
 none, or the client may not read them. A process counts its jobs without retries, one count a
 process with an instance with incident or an open incident (eight at once, kept 30 s for every
-caller, `null` where one failed). Its open user tasks, job-worker ones among them, are one count of
-the cluster or one a named key, kept alike, of the tasks it lists: without `READ_USER_TASK` none of
-its Camunda user tasks, while `engine_process_stats` says `null` for a process that runs one. The
-job executor's backlog (`jobs`), external tasks and batches stay `null`, named in `unread`; no
-incident lies outside a process (`outsideAnyProcess` 0). The model's task list counts job-worker
-user tasks it cannot list, so there each page says its rows may miss some (`part`). The CLI's
-[`pulse status`](../cli/workflow-commands.md) gives the same status by the same rules and the
-default thresholds.
+caller, `null` where one failed). Its open user tasks, job-worker ones among them, are one count,
+kept alike, of those the cluster lists, without `READ_USER_TASK` no Camunda user task; a named
+process's count `null` in `unread` where one may run unlisted, as in `engine_process_stats`
+(`pulse status`: as listed). The job executor's backlog (`jobs`), external tasks and batches stay
+`null`, named in `unread`; no incident lies outside a process (`outsideAnyProcess` 0). The model's
+task list counts job-worker user tasks it cannot list, so there each page says its rows may miss
+some (`part`). The CLI's [`pulse status`](../cli/workflow-commands.md) gives the same status by the
+same rules and the default thresholds.
 
 ## A profile
 
@@ -191,8 +191,8 @@ different processes, run a server for each group. Tokens renew and wait as in th
 
 ## When a cluster fails
 
-A board shows a cluster that fails in its place, with the reason and what to check, beside the other
-engines. A cluster below 8.9 names its version, one without secondary storage says it has nothing to
+A board shows a cluster that fails in its place, with the reason and what to check. A cluster
+below 8.9 names its version, one without secondary storage says it has nothing to
 read, and a 404 at the root says that `url` must end in `/v2`; the web app's screens say the first
 two with their fix, a refused login (a token endpoint's too) as on Camunda 7. What the model reads
 names the profile's keys and the `ENGINE_SECRET_*` family, never a variable's name, the token
@@ -202,12 +202,13 @@ redirect says whose host it points to; each failure names its engine. A diagram 
 note says (on Camunda 7 too); its elements with an incident, and a container with over 10,000 of its
 own, show their incidents together, running a lower bound. Its open incidents take a search per
 process with an instance with incident, eight at once; one that fails fails the read of its
-processes, as a failed statistics read does. An instance's read looks up by key, eight at once, each
+processes. An instance's read looks up by key, eight at once, each
 scope of its first 1,000 variables it lacks, unless over 20 predate its newest 10,000 steps: those it
 finds among its oldest 10,000 element instances, 500 a request. Past 10,000 processes or
 10,000 versions of one, its lists fail rather than show a part, with
 `The cluster holds more than 10,000 …, more than Pulse reads at once.`, which the model reads after
-`[unexpectedResponse]` and the web app's screens show under Details.
+`[unexpectedResponse]` and the web app's screens show under Details, with no verdict; the
+processes' failure is kept 30 s.
 
 A write sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
 needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the

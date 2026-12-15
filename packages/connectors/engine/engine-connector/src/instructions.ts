@@ -207,8 +207,8 @@ function camunda8Scope(writes: boolean | undefined, toolset: string): string {
  * (the screen and board tools, owner decision 2026-11-24, #666, the triage and the cockpit's
  * views) and what writes it, what its words mean, and that the rest refuse it as the default;
  * their enums offer it nowhere else. Where the toolset registers writes, also what the write of
- * either dialect answers a cluster default the server keeps read-only: ENGINE_READ_ONLY, since it
- * serves the dialect (#842 S5).
+ * either dialect answers a cluster the server keeps read-only, as the default or named (its enum
+ * offers it, owner decision 2026-12-09): ENGINE_READ_ONLY, since it serves the dialect (#842 S5).
  */
 const camunda8Rule = ({ clusterWrites, toolset }: EngineInstructionsInput) =>
   `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Scope(clusterWrites, toolset)}; ` +

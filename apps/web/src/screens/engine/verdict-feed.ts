@@ -1,5 +1,5 @@
 import type { EngineVerdict, OutsideAnyProcessData } from "@miragon/pulse-blocks"
-import { healthFailureOf } from "@miragon/pulse-engine-connector/widgets"
+import { readFailureOf } from "@miragon/pulse-engine-connector/widgets"
 
 /**
  * The verdict feed (the engine module's `SCREEN_FEEDS`): an engine's live verdict, `ok`, `warning`
@@ -50,7 +50,7 @@ interface VerdictQuery {
 /**
  * An engine's live state from its verdict's read: none where the server decides no verdict for
  * the engine, the failure of its last read (a failed read has no verdict, never the one read before:
- * the engine module's words of a failed read, `healthFailureOf`; a page's ended session reads
+ * the engine module's words of a failed read, `readFailureOf`; a page's ended session reads
  * nothing of the engine, quietly), the verdict or that the server could decide none (`unjudged`: a
  * cluster that lists it no process), the failure of its first attempt while the query client
  * retries behind it, else still reading.
@@ -58,9 +58,9 @@ interface VerdictQuery {
 export function verdictOf(query: VerdictQuery | undefined, shown: boolean): EngineVerdict {
   if (!shown) return "none"
   if (query === undefined) return "loading"
-  if (query.error !== null) return healthFailureOf(query.error) ?? "unread"
+  if (query.error !== null) return readFailureOf(query.error) ?? "unread"
   if (query.data !== undefined) return query.data.status ?? "unjudged"
-  if (query.failureReason !== null) return healthFailureOf(query.failureReason) ?? "unread"
+  if (query.failureReason !== null) return readFailureOf(query.failureReason) ?? "unread"
   return "loading"
 }
 

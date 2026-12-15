@@ -105,10 +105,11 @@ export function camunda8Writes(engines: string, toolset: string): string {
 }
 
 /**
- * What the writes of either dialect answer a Camunda 8 default the server keeps read-only, where
- * Camunda 7's writes refuse it as another dialect's: "engine_retry_incident a read-only one:
- * ENGINE_READ_ONLY" (served-engines.ts, `engineServing`).
+ * What the writes of either dialect answer a Camunda 8 engine the server keeps read-only, where
+ * Camunda 7's writes refuse a default as another dialect's: as the default, or named, since a
+ * write's enum offers it too (owner decision 2026-12-09): "engine_retry_incident a read-only one,
+ * named or not: ENGINE_READ_ONLY" (served-engines.ts, `engineServing`).
  */
 export function camunda8WriteRefusal(toolset: string): string {
-  return `${listed(camunda8WritesIn(toolset))} a read-only one: ENGINE_READ_ONLY`
+  return `${listed(camunda8WritesIn(toolset))} a read-only one, named or not: ENGINE_READ_ONLY`
 }

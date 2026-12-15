@@ -672,8 +672,9 @@ const DOCS_BUDGETS = {
   // jobs without retries in its status, #841 J5, and for the retry of an incident by its id on
   // either engine kind, #842 S5, and for the two steps of a destructive write and the elicitation
   // that may ask within the first, #842 S7, and for the three writes a cluster takes, where and
-  // under whose rights, which #842 S9 and S8 left unsaid there).
-  "mcp/usage.md": 1930,
+  // under whose rights, which #842 S9 and S8 left unsaid there, and for the open user tasks of
+  // Camunda 7's process flow, #941).
+  "mcp/usage.md": 1940,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -824,8 +825,9 @@ const DOCS_BUDGETS = {
   "cli/installation.md": 940,
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
   // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
-  // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841).
-  "cli/workflow-commands.md": 650,
+  // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841), and
+  // a named process's open user tasks as listed, where engine_status may say null (#941 call 2).
+  "cli/workflow-commands.md": 660,
   // Raised for how to find a command, with Tab or without it (#494).
   "cli/commands.md": 760,
   "cli/recipes.md": 410,
@@ -899,8 +901,8 @@ const DOCS_BUDGETS = {
   // person's sign-in to a Self-Managed cluster with oauth: what its operator sets up, SaaS on client
   // credentials, the sign-in's tokens and the manual check of 2026-12-12, owner decisions that day,
   // and for the OIDC legs that sign a person in since, the stack's claim `client_id` and the checks
-  // they pass, owner decision that day).
-  "vscode/camunda8.md": 2450,
+  // they pass, owner decision that day, and for the `ref=` a write's line names, #942).
+  "vscode/camunda8.md": 2460,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,
@@ -934,8 +936,9 @@ const DOCS_BUDGETS = {
   // called instance's incident where its caller lists it (#842, S6), 6170 since both change an
   // instance's own variable on a cluster that writes, a row naming how their changes differ (#842,
   // S9), 6220 since the chat cancels a cluster's root instance under admin, the C8 adapter answering
-  // the cancel while the extension offers none there (#842, S8).
-  "vscode/parity.md": 6220,
+  // the cancel while the extension offers none there (#842, S8), 6250 since Camunda 7's process
+  // flow counts each element's open user tasks too, a row of its own beside the cluster's (#941).
+  "vscode/parity.md": 6250,
   // The Orca plugin's pages (docs/orca/).
   // Raised for the variable change a cluster takes beside the retry (#842 S9).
   "orca/index.md": 310,

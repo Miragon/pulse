@@ -130,9 +130,12 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on
   Camunda 7 the overview's scan, with the root incidents outside any process it judged
   (`outsideAnyProcess`, a lower bound where the scan stops), as the overview's health summary
-  carries them, which no process counts; on a Camunda 8 cluster its newest 1,000 incidents, which
-  `engine_status` shares, as exported, none (`null`) where the cluster lists no process to the
-  server. No view of the cockpit reads them; the server's web app renders them.
+  carries them, which no process counts; on a Camunda 8 cluster the processes as `engine_status`
+  lists them, past 10,000 with the cluster's count of its open incidents (no page asks for that
+  verdict: the web app reads one once the engine screen's figures or the cause list answered, and
+  both fail past the cap), and its newest 1,000 incidents, which `engine_status` shares, as
+  exported, none (`null`) where the cluster lists no process to the server. No view of the cockpit
+  reads them; the server's web app renders them.
 - **Engines as profiles.** `ENGINES_FILE` or `ENGINES_JSON` hold a profile file of
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the
@@ -193,8 +196,9 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   overview, incidents, a cause, process, instance list, an instance, an incident at its instance,
   its history, board and landing), the two JSON tools, the XML tool, the triage, the counts per
   element, a process's numbers, an instance's inspection and its variables, an incident's ticket
-  draft and its prompt `draft_incident_ticket`, the retry and the cockpit's gate of it where a
-  cluster takes writes, and the feeds of the board, the XML, the screens and those seven views. The instructions, the refusal
+  draft and its prompt `draft_incident_ticket`, the retry, the variable change and, under admin,
+  the cancel, with the cockpit's gate of them, where a cluster takes writes, and the feeds of the
+  board, the XML, the screens and those seven views. The instructions, the refusal
   and the boot's warning name what reads it (the instructions also what writes it), the cockpit's
   model context the views that show it,
   from one place (`src/lib/shared/camunda8-scope.ts`), held to what such a server lists by
