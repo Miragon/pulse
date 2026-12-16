@@ -39,9 +39,9 @@ export const findText = z.string().trim().min(1).max(256)
  * alike (the whole engine without either), narrowed by an instance, an element, a type and a window
  * of when they were raised in the names `engine_list_incidents` takes them by (#841 M5), and its
  * cursor, as the incident list's feed takes them; a job list alike, every open job or those without
- * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by); a task list alike, at
- * an element (`activityId`) or of an instance (`processInstanceId`), the names the model's other
- * tools give them; the open root incidents by process and cause (#671), narrowed by a process in its
+ * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by), and a task list alike,
+ * each at an element (`activityId`) or of an instance (`processInstanceId`), the names the model's
+ * other tools give them (the job list's since #941); the open root incidents by process and cause (#671), narrowed by a process in its
  * tenant, an element, a type and a time they were raised before as the incident list takes them, and
  * by a message's signature (`messageSignature`, the name the cockpit's cause takes it by), a cause's
  * later page by its cursor.
@@ -70,7 +70,7 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
-    .describe("instance (required), incidents, tasks."),
+    .describe("instance (required), incidents, jobs, tasks."),
   processDefinitionId: z
     .string()
     .min(1)
@@ -88,7 +88,7 @@ export const getScreenInput = z.object({
     .min(1)
     .optional()
     .describe(
-      "instances: active at this element; incidents, causes: raised at it; tasks: waiting at it.",
+      "instances: active at this element; incidents, causes: raised at it; jobs, tasks: waiting at it.",
     ),
   businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
   incidentType: z.string().min(1).optional().describe("incidents, causes."),

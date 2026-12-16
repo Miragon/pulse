@@ -96,11 +96,13 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   or a type its dialect cannot hold refused before any read, 8.10's type on an 8.9 cluster once its
   version is read, before the search;
   `engine_screen_jobs_data`, which no page reads yet and the model's `engine_get_screen` does, a
-  page of 50 of an engine's or a version's open jobs, or with `failedOnly` those without retries,
-  those first, and on every page the count of both (its first page on a floor of its own, dropped
-  by a write), a version's id or cursor its dialect cannot hold refused before any read; the
-  model's list takes a process in its tenant too, and only its jobs in instances, its count on
-  Camunda 7 a lower bound past 5,000 message jobs, where the cockpit's jobs view of a key alone
+  page of 50 of an engine's or a version's open jobs, at an element or of an instance, or with
+  `failedOnly` those without retries, those first, and on every page the count of both (its first
+  page on a floor of its own, dropped by a write), a version's or an instance's id or a cursor its
+  dialect cannot hold refused before any read; a list narrowed to a version, an element or an
+  instance holds only jobs in instances, and so does the model's list of a process in its tenant,
+  which it takes too, its count on Camunda 7 a lower bound past 5,000 message jobs, where the
+  cockpit's jobs view of a key alone
   spans its every tenant and on Camunda 7 holds its jobs outside any instance (a timer start
   event's, a signal start event's asynchronous one) and counts exactly;
   `engine_screen_tasks_data`, which no page reads yet and the model's `engine_get_screen` does, a

@@ -16,8 +16,9 @@ import { instanceIdOf, MediumWorld } from "./medium-world.js"
  * version), the whole engine's instances with an exact business key (each row names its version),
  * what the search finds by that key, the whole engine's open root incidents beside the processes
  * that hold them, and one version's, a process's narrowed to an element and a type, the whole
- * engine's jobs without retries, a process's open jobs across its versions and one version's, the
- * whole engine's open user tasks, a process's at its review, one version's there and those of one
+ * engine's jobs without retries, a process's open jobs across its versions and one version's, a
+ * process's jobs without retries at an element and those of one instance (#941), the whole
+ * engine's open user tasks, a process's at its review, one version's there and those of one
  * instance. The form is one format for every dialect (`ScreenFormat`), held to it on recorded
  * engines of both (engine-connector's screens.lists.numbers.test.ts,
  * screens.incidents.numbers.test.ts, the incident filters', the job list's and the task list's
@@ -144,6 +145,29 @@ describe("the model-facing results of the lists as screens", () => {
     const version = await goldenOf({ screen: "jobs", processDefinitionId: definitionId })
     assertGolden("engine_get_screen-jobs-version", withoutPorts(version.golden), OUTPUT_DIR)
     expect(version.data).toMatchObject({ scope: { definitionId } })
+  })
+
+  it("engine_get_screen of a process's jobs without retries at its charge, and of one instance", async () => {
+    const args = {
+      screen: "jobs",
+      processDefinitionKey: "process-04",
+      activityId: "charge",
+      failedOnly: true,
+    }
+    const element = await goldenOf(args)
+    assertGolden("engine_get_screen-jobs-element", withoutPorts(element.golden), OUTPUT_DIR)
+    const scope = { bpmnProcessId: "process-04", tenantId: null, elementId: "charge" }
+    expect(element.data).toMatchObject({ scope, segment: "withoutRetries" })
+    const [first] = (element.data as { rows: { instanceId: string }[] }).rows
+    const instance = await goldenOf({ screen: "jobs", processInstanceId: first?.instanceId })
+    assertGolden("engine_get_screen-jobs-instance", withoutPorts(instance.golden), OUTPUT_DIR)
+    expect(instance.data).toMatchObject({
+      scope: { instanceId: first?.instanceId },
+      counts: { all: 1, withoutRetries: 1 },
+      rows: [first],
+    })
+    const payload = await feed("engine_screen_jobs_data", { instance: first?.instanceId })
+    expect(instance.data).toEqual(payload)
   })
 
   it("engine_get_screen of a process's incidents at an element by a type, without the processes", async () => {

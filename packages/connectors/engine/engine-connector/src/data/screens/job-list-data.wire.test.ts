@@ -4,7 +4,9 @@
  * (`POST /job` in the order of the cockpit's jobs, `GET /job/count` with and without
  * `noRetriesLeft`), its first page kept 30 s per caller and arguments, and a write tool that
  * answered on the engine drops it for every caller (`dropOnWrite`), so the model that set a job's
- * retries reads it anew, never the row it fixed; a write that failed keeps it.
+ * retries reads it anew, never the row it fixed; a write that failed keeps it. A list at an element
+ * and of an instance (#941) names the instance in every read and the element and its
+ * multi-instance body apart, two searches and two counts per segment.
  */
 
 import type { JobListData } from "@miragon/pulse-screens"
@@ -17,6 +19,7 @@ import { ENGINE_FAILURE, WORLD, worldReply } from "../../tools/test-support/engi
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import {
   type FakeEngine,
+  type FakeReply,
   type RecordedRequest,
   startFakeEngine,
 } from "../../tools/test-support/fake-engine.js"
@@ -51,8 +54,11 @@ function retriableWorld(options: { failing: boolean }) {
 }
 
 /** The module on one engine, each call made by `user` as the MCP request info carries it. */
-async function boot(options = { failing: false }) {
-  const engine = await startFakeEngine({}, retriableWorld(options))
+async function boot(
+  options = { failing: false },
+  reply: (request: RecordedRequest) => FakeReply = retriableWorld(options),
+) {
+  const engine = await startFakeEngine({}, reply)
   engines.push(engine)
   const recording = recordingModuleServer()
   createPlugin({
@@ -133,5 +139,53 @@ describe("the job list on a Camunda 7 engine's wire", () => {
     expect(reads(RETRIES)).toHaveLength(1)
     expect(await jobs("ada")).toEqual(first)
     expect(reads("/job")).toHaveLength(1)
+  })
+})
+
+describe("the job list at an element and of an instance on a Camunda 7 engine's wire (#941)", () => {
+  const BODY = `${WORLD.activityId}#multiInstanceBody`
+
+  /** The world, whose one job runs at the charge: the charge's multi-instance body holds none. */
+  const atTheCharge = (request: RecordedRequest): FakeReply => {
+    const asked = request.method === "POST" ? (request.body as Record<string, unknown>) : {}
+    if ((asked.activityId ?? request.query.activityId) === BODY) {
+      return { body: request.path === "/job/count" ? { count: 0 } : [] }
+    }
+    return request.path === "/job/count" ? { body: { count: 1 } } : worldReply(request)
+  }
+
+  it("names the instance in every read, the element and its body apart, and the scope", async () => {
+    const { call, reads } = await boot({ failing: false }, atTheCharge)
+    const args = { processInstanceId: WORLD.instanceId, activityId: WORLD.activityId }
+
+    const result = await call("ada", ENGINE_GET_SCREEN, { screen: "jobs", ...args })
+    const { data } = feedPayload<{ data: JobListData }>(result)
+
+    const sorting = [
+      { sortBy: "jobRetries", sortOrder: "asc" },
+      { sortBy: "jobId", sortOrder: "asc" },
+    ]
+    const at = (activityId: string) => ({ processInstanceId: WORLD.instanceId, activityId })
+    expect(reads("/job").map(({ method, body }) => [method, body])).toEqual([
+      ["POST", { ...at(WORLD.activityId), sorting }],
+      ["POST", { ...at(BODY), sorting }],
+    ])
+    const counted = reads("/job/count").map(({ query }) => JSON.stringify(query))
+    expect(counted.sort()).toEqual(
+      [
+        at(WORLD.activityId),
+        at(BODY),
+        { ...at(WORLD.activityId), noRetriesLeft: "true" },
+        { ...at(BODY), noRetriesLeft: "true" },
+      ]
+        .map((query) => JSON.stringify(query))
+        .sort(),
+    )
+    expect(data).toMatchObject({
+      scope: { instanceId: WORLD.instanceId, elementId: WORLD.activityId },
+      counts: { all: 1, withoutRetries: 1 },
+      next: null,
+    })
+    expect(data.rows.map(({ id }) => id)).toEqual([WORLD.jobId])
   })
 })

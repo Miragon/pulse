@@ -10,14 +10,18 @@
  * (owner decision Q5 of #767, 2026-11-30): an instance list, a search and an incident list, in the
  * names the model's other tools give a version, an element, a business key, while the
  * `engine_list_*` tools stay Camunda 7's; and its open jobs, every one or those without retries
- * (#841, slice M6), in the name the cockpit's jobs view takes them by (`failedOnly`); and its open
- * user tasks, the oldest first (slice U6), at an element or of an instance in the names the model's
- * other tools give them (`activityId`, `processInstanceId`). A list of a process across its
- * versions takes its key and its tenant as the process screen does, in a version's place (#767 B7),
- * each a filter of the engine contract. A version's id or a list's cursor the engine's dialect
- * cannot hold is refused before anything is read (`dialect-arguments.ts`): a BPMN process id, which
- * Camunda 8's own API calls processDefinitionId, would list nothing and count exact zeros, and a
- * cursor no search of the list handed out would read its first page again on a cluster.
+ * (#841, slice M6), in the name the cockpit's jobs view takes them by (`failedOnly`), and its open
+ * user tasks, the oldest first (slice U6), each at an element or of an instance in the names the
+ * model's other tools give them (`activityId`, `processInstanceId`; the jobs' since #941). A job
+ * list narrowed to a process, a version, an element or an instance holds only jobs in an instance,
+ * so on Camunda 7 no timer start event's job and no signal start event's asynchronous one, which
+ * the whole engine's list alone holds and the description says in one clause (#941). A list of a
+ * process across its versions takes its key and its tenant as the process screen does, in a
+ * version's place (#767 B7), each a filter of the engine contract. A version's id or a list's
+ * cursor the engine's dialect cannot hold is refused before anything is read
+ * (`dialect-arguments.ts`): a BPMN process id, which Camunda 8's own API calls processDefinitionId,
+ * would list nothing and count exact zeros, and a cursor no search of the list handed out would
+ * read its first page again on a cluster.
  *
  * The incident list narrows by an instance, an element, a type and a window of when they were
  * raised, in the names `engine_list_incidents` takes them by (#841, slice M5), its processes'
@@ -104,7 +108,15 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
     "incidentTimestampBefore",
     "after",
   ],
-  jobs: ["processDefinitionId", "processDefinitionKey", "tenantId", "failedOnly", "after"],
+  jobs: [
+    "processDefinitionId",
+    "processDefinitionKey",
+    "tenantId",
+    "processInstanceId",
+    "activityId",
+    "failedOnly",
+    "after",
+  ],
   tasks: [
     "processDefinitionId",
     "processDefinitionKey",
@@ -195,6 +207,8 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
     screen: "jobs",
     list: {
       definitionId: args.processDefinitionId,
+      element: args.activityId,
+      instance: args.processInstanceId,
       failedOnly: args.failedOnly,
       after: args.after,
       process: args.processDefinitionKey,
@@ -256,14 +270,20 @@ function targetOf(args: ScreenArgs): ScreenFormTarget {
   return TARGETS[args.screen](args)
 }
 
+/** The element a list `target` names, whose cursor on Camunda 7 pages the element's two lists. */
+function elementOf(target: ScreenFormTarget): string | undefined {
+  if (target.screen === "incidents") return target.list.activityId
+  return target.screen === "jobs" ? target.list.element : undefined
+}
+
 /**
  * `target` when `engine`'s dialect can hold the version's id, the instance's id and the cursor it
  * names; otherwise the refusal that says what the call takes, before anything is read. The incident,
  * job and task lists take a version's id by the same rule and a cursor by their own search's
- * (Camunda 7's incident cursor names a place within incidents raised at once, at an element the
- * places of the element's list and its body's, its job cursor a row of its job search's total
- * order, each by `TiedPages`, its task cursor an offset), the task list an instance's id by the
- * rule every tool takes one by (`refuseForeignId`).
+ * (Camunda 7's incident cursor names a place within incidents raised at once, its job cursor a row
+ * of its job search's total order, each by `TiedPages` and at an element the places of the
+ * element's list and its body's, its task cursor an offset), the job and task lists an instance's
+ * id by the rule every tool takes one by (`refuseForeignId`).
  */
 function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarget {
   if (!("list" in target)) return target
@@ -274,12 +294,13 @@ function heldBy(engine: RuntimeEngine, target: ScreenFormTarget): ScreenFormTarg
       `processDefinitionId "${definitionId}" is no version on engine "${engine.engineId}": it takes ${dialect.versionIdIs}, the process screen's data.selected.id.`,
     )
   }
-  if (target.screen === "tasks") refuseForeignId(engine, "instance", target.list.instance)
-  const element = target.screen === "incidents" ? target.list.activityId : undefined
+  if (target.screen === "jobs" || target.screen === "tasks") {
+    refuseForeignId(engine, "instance", target.list.instance)
+  }
   const cursorHeld = {
     instances: dialect.cursor,
-    incidents: (value: string) => dialect.incidentCursor(value, element),
-    jobs: dialect.jobCursor,
+    incidents: (value: string) => dialect.incidentCursor(value, elementOf(target)),
+    jobs: (value: string) => dialect.jobCursor(value, elementOf(target)),
     tasks: dialect.taskCursor,
   }[target.screen]
   if (after !== undefined && !cursorHeld(after)) {
@@ -302,7 +323,7 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
       "each scope's count on the first), find (the instance with an id, 20 with a business " +
       "key), incidents (open root incidents, 50 a page, their processes' counts on the whole " +
       "engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, " +
-      "both counts on every page), tasks (open user tasks, oldest first, 50 a page, their " +
+      "both counts on every page; a start event's job only in the whole engine's), tasks (open user tasks, oldest first, 50 a page, their " +
       "count on every page; part: the rows may miss some) or causes (open root incidents by " +
       "process and cause from the newest, lower bounds where read.complete is false; a cause " +
       "named: its incidents, 50 a page). Check formatVersion.",

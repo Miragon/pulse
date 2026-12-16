@@ -442,12 +442,12 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page), tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some) or causes (open root incidents by process and cause from the newest, lower bounds where read.complete is false; a cause named: its incidents, 50 a page). Check formatVersion.",
+    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page; a start event's job only in the whole engine's), tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some) or causes (open root incidents by process and cause from the newest, lower bounds where read.complete is false; a cause named: its incidents, 50 a page). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "activityId": {
-          "description": "instances: active at this element; incidents, causes: raised at it; tasks: waiting at it.",
+          "description": "instances: active at this element; incidents, causes: raised at it; jobs, tasks: waiting at it.",
           "minLength": 1,
           "type": "string"
         },
@@ -500,7 +500,7 @@
           "type": "string"
         },
         "processInstanceId": {
-          "description": "instance (required), incidents, tasks.",
+          "description": "instance (required), incidents, jobs, tasks.",
           "minLength": 1,
           "type": "string"
         },
@@ -1515,7 +1515,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Internal JSON feed (no UI) for a page's job list: a page of 50 open jobs of one engine or one version, those without retries first, and on every page the count of every open job and of those without retries.",
+    "description": "Internal JSON feed (no UI) for a page's job list: a page of 50 open jobs of one engine or one version, at one element or of one instance, those without retries first, and on every page the count of every open job and of those without retries.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -1529,6 +1529,11 @@
           "minLength": 1,
           "type": "string"
         },
+        "element": {
+          "description": "An element the jobs run at.",
+          "minLength": 1,
+          "type": "string"
+        },
         "engine": {
           "enum": [
             "c8"
@@ -1538,6 +1543,11 @@
         "failedOnly": {
           "description": "Only the jobs without retries.",
           "type": "boolean"
+        },
+        "instance": {
+          "description": "A process instance's id.",
+          "minLength": 1,
+          "type": "string"
         }
       },
       "type": "object"
