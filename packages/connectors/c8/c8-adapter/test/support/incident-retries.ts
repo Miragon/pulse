@@ -41,6 +41,7 @@ function retriesOf(
 export async function retryHarnessOf(
   adapter: C8Adapter,
   { cluster, runtime, world }: Prepared,
+  login = cluster.writer,
 ): Promise<RetryHarness> {
   const seeded = await C8RetrySeed.seed(new ClusterCalls(cluster.url, cluster.seed), {
     definitionId: world.definitionIds["order@2"],
@@ -48,7 +49,7 @@ export async function retryHarnessOf(
   })
   return {
     runtime,
-    commands: retriesOf(adapter, cluster),
+    commands: retriesOf(adapter, cluster, login),
     world: {
       instanceIds: {
         "CMD-RETRY": InstanceId(seeded.instanceIds["CMD-RETRY"]),

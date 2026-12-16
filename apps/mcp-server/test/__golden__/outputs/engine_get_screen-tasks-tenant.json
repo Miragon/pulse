@@ -1,0 +1,96 @@
+{
+  "arguments": {
+    "processDefinitionKey": "shipping",
+    "processInstanceId": "2251830813685248",
+    "screen": "tasks",
+    "tenantId": "eu"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"tasks\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"scope\": {",
+          "      \"bpmnProcessId\": \"shipping\",",
+          "      \"tenantId\": \"eu\",",
+          "      \"instanceId\": \"2251830813685248\"",
+          "    },",
+          "    \"totals\": {",
+          "      \"openTasks\": 1",
+          "    },",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"2251830813685258\",",
+          "        \"instanceId\": \"2251830813685248\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1",
+          "        },",
+          "        \"elementId\": \"review\",",
+          "        \"elementName\": \"Review\",",
+          "        \"assignee\": \"demo\",",
+          "        \"createdAt\": \"2026-10-09T13:55:11.000Z\",",
+          "        \"priority\": 50",
+          "      }",
+          "    ],",
+          "    \"next\": null",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "engine": "prod-1",
+        "next": null,
+        "rows": [
+          {
+            "assignee": "demo",
+            "createdAt": "2026-10-09T13:55:11.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "review",
+            "elementName": "Review",
+            "id": "2251830813685258",
+            "instanceId": "2251830813685248",
+            "priority": 50
+          }
+        ],
+        "scope": {
+          "bpmnProcessId": "shipping",
+          "instanceId": "2251830813685248",
+          "tenantId": "eu"
+        },
+        "totals": {
+          "openTasks": 1
+        }
+      },
+      "formatVersion": 2,
+      "screen": "tasks"
+    }
+  },
+  "sent": [
+    "GET /v2/topology [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_screen"
+}
