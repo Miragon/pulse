@@ -37,6 +37,8 @@ describe("the runtime a Camunda 8 cluster's routes and feeds read through", () =
   it.each([
     ["the cockpit's overview", ENGINE_COCKPIT_OVERVIEW_DATA, {}],
     ["the cockpit's health", ENGINE_HEALTH_DATA, {}],
+    // Its start reads the health and the processes beside each other, through one (#941).
+    ["engine_open_cockpit's overview", ENGINE_OPEN_COCKPIT, { view: "overview" }],
     ["the cockpit's incidents", ENGINE_INCIDENTS_DATA, {}],
     ["the cockpit's incidents of a key", ENGINE_INCIDENTS_DATA, { processDefinitionKey: ORDER }],
     [

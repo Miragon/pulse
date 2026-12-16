@@ -9,6 +9,7 @@ import {
   type ProcessInstancesData,
 } from "../view-models.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
+import { callRuntimeOf } from "../lib/engine/runtime-parts.js"
 import { outsideFacts } from "../lib/shared/outside-facts.js"
 import { boardFacts } from "./board-facts.js"
 import { boardFeed, type NamedReadContext, type ReadContext } from "./feeds.js"
@@ -149,9 +150,13 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
     needs: [],
     takes: [],
     start: async (_, engine, ctx) => {
+      // The health and the processes read a cluster through one runtime of the call, so it reads
+      // the cluster's version once for both.
+      const runtime = callRuntimeOf(engine, ctx.runtime)
+      const call: ReadContext = runtime === undefined ? ctx : { ...ctx, runtime }
       const [health, definitions] = await Promise.all([
-        healthFeed.read({}, engine, ctx),
-        overviewFeed.read({}, engine, ctx),
+        healthFeed.read({}, engine, call),
+        overviewFeed.read({}, engine, call),
       ])
       return { health, definitions }
     },
