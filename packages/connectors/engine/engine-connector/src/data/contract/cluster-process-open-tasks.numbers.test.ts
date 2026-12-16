@@ -12,8 +12,9 @@
  * of its key says null too, named in `unread` (#941 call 2), and its rule says so: decision 13
  * guards an element, a process and a status of named keys, not the whole cluster's total, which
  * the issue leaves to the documented grant. The CLI's `pulse status` of the same keys over the same
- * answers keeps counting what the cluster lists, 0 there (its
- * src/cli/status-world-c8.unlisted-tasks.numbers.test.ts), where the two part. Where the cluster's
+ * answers says null too, named in `unread` (its
+ * src/cli/status-world-c8.unlisted-tasks.numbers.test.ts), by the one guard both run, c8-core's
+ * `ProcessTasks` (#941). Where the cluster's
  * statistics read no instance of pulse-order (a client without the READ_PROCESS_INSTANCE grant)
  * while it lists both reviews, `engine_process_stats` counts the 2 listed, as `engine_status` of
  * its key does (#941, owner decision of 2026-12-15), never 0 without a read;

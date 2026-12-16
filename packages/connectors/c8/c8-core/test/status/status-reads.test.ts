@@ -1,4 +1,4 @@
-import { BpmnProcessId, TenantId } from "@miragon/pulse-engine-core"
+import { BpmnProcessId, type DefinitionId, TenantId } from "@miragon/pulse-engine-core"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { C8Runtime } from "../../src/c8-runtime.js"
 import { ClusterStatus } from "../../src/status/cluster-status.js"
@@ -8,6 +8,8 @@ import { incident, OPTIONS, THRESHOLDS, worldRuntime } from "../support/status-r
 
 const ASKED = { keys: [], thresholds: THRESHOLDS }
 const PROCESSES = { definitions: [], cut: true, listed: true }
+const REVIEW = '<bpmn:userTask id="Activity_ReviewOrder" name="Review order">'
+const CAMUNDA_TASK = "<bpmn:extensionElements><zeebe:userTask/></bpmn:extensionElements>"
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-30T12:00:00Z") })
@@ -92,6 +94,27 @@ describe("a cluster's status read over one runtime, without floors", () => {
 
     await expect(reads.countTasks(filter)).resolves.toEqual({ count: 3 })
     expect(countOpenTasks.mock.calls).toEqual([[filter]])
+  })
+
+  test("counts a named process's open user tasks with decision 13's guard, null where a Camunda user task runs unlisted", async () => {
+    const world = worldRuntime()
+    const countOpenTasks = vi.fn(() => Promise.resolve({ count: 0 }))
+    const getDiagramXml = vi.fn(async (id: DefinitionId) =>
+      (await world.getDiagramXml(id))?.replace(REVIEW, `${REVIEW}${CAMUNDA_TASK}`),
+    )
+    const reads = StatusReads.over(worldRuntime({ countOpenTasks, getDiagramXml }))
+
+    const status = await ClusterStatus.read(reads, { ...ASKED, keys: ["pulse-order"] }, OPTIONS)
+    const whole = await ClusterStatus.read(reads, ASKED, OPTIONS)
+
+    expect(status.tasks).toBeNull()
+    expect(status.unread).toContain("tasks")
+    expect(getDiagramXml).toHaveBeenCalledOnce()
+    expect(whole.tasks).toStrictEqual({ open: 0 })
+    expect(countOpenTasks.mock.calls).toEqual([
+      [{ bpmnProcessId: BpmnProcessId("pulse-order"), tenantId: null }],
+      [{}],
+    ])
   })
 
   test("asks the runtime for each count as it is filtered", async () => {

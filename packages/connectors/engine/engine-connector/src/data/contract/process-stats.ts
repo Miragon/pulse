@@ -79,7 +79,8 @@ import type { BucketRange, BucketSpan } from "../stats-buckets.js"
 import { countedVersionsOf } from "./counted-versions.js"
 import { enrichment, type Missed } from "./enrichment.js"
 import { failedJobsOfVersions, type StatsRows } from "./job-counts.js"
-import { type ProcessTasks, readProcessOpenTasks, troubledTenantsOf } from "./process-open-tasks.js"
+import { processOpenTasks, troubledTenantsOf } from "../../lib/engine/cluster-tasks.js"
+import type { ProcessTasks } from "./process-open-tasks.js"
 
 /** What a cluster's answer leaves null, each by its path. */
 const UNREAD: readonly ProcessStatsUnread[] = [
@@ -288,8 +289,7 @@ async function readCounts(
     perBucket(count, query.range, totals.ended, endedIn),
     failedJobsOfVersions({ engine, runtime }, rows),
     diagram.then((read) =>
-      readProcessOpenTasks({
-        runtime,
+      processOpenTasks(runtime, {
         key: processDefinitionKey,
         summaries: counted.summaries,
         diagram: { id: counted.diagram.id, xml: read },

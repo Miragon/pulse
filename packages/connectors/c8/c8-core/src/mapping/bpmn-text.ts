@@ -23,6 +23,8 @@ const CONTAINERS: ReadonlySet<string> = new Set([
 const CATCHING: ReadonlySet<string> = new Set(["intermediateCatchEvent", "boundaryEvent"])
 const CALLING_CONTAINER = "callActivity"
 const CALLING: ReadonlySet<string> = new Set([CALLING_CONTAINER])
+const USER_TASK = "userTask"
+const USER_TASKS: ReadonlySet<string> = new Set([USER_TASK])
 const ATTRIBUTE = /(?<![\w.:-])([\w.:-]+)\s*=\s*("[^"]*"|'[^']*')/g
 const REFERENCE = /&(#x[\da-fA-F]+|#\d+|amp|lt|gt|quot|apos);/g
 const LITERAL_WHITE_SPACE = /\r\n|[\t\n\r]/g
@@ -49,6 +51,24 @@ export class BpmnText {
       return elementId === undefined
         ? []
         : [{ elementId, callsProcess: tag.name === CALLING_CONTAINER }]
+    })
+  }
+
+  static tagsById(xml: string): ReadonlyMap<string, string> {
+    const tags = new Map<string, string>()
+    for (const tag of XmlTags.of(xml)) {
+      const elementId = tag.closing ? undefined : BpmnText.attribute(tag.text, "id")
+      if (elementId !== undefined && !tags.has(elementId)) {
+        tags.set(elementId, tag.name)
+      }
+    }
+    return tags
+  }
+
+  static camundaUserTaskIds(xml: string): readonly string[] {
+    return XmlTags.elements(xml, USER_TASKS).flatMap(({ tag, body }) => {
+      const elementId = BpmnText.attribute(tag.text, "id")
+      return elementId !== undefined && BpmnText.holds(body, USER_TASK) ? [elementId] : []
     })
   }
 

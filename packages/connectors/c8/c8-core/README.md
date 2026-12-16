@@ -304,7 +304,8 @@ reads and gives one failure the same kind.
   process's versions its tenant's, a call resolved in its caller's tenant as Zeebe resolves it,
   the incident count of a process by its tenant only where its key is deployed in more than one,
   so a cluster without tenants is asked as before), keys that are Java longs, page cursors, the
-  BPMN text a reader needs
+  BPMN text a reader needs, a diagram's elements by id with their tags and its Camunda user tasks
+  (`zeebe:userTask`) among them
   (read in one pass over the tags and their attributes, in time that grows with the text, no tag
   of a text over 4 Mi characters; the tag reader is a copy of the board builder's, held equal by
   `scripts/xml-tag-readers.test.mjs`), and the root cause by engine-core's `RootCauses`.
@@ -353,13 +354,21 @@ reads and gives one failure the same kind.
   `null` at an element and a process, whose running versions the whole cluster's status does not
   read. A surface that counts a named process so passes its count of each named key
   (`countProcessTasks`, #941 call 2), which c8-core hands the key's rows and whether the status
-  scanned an open incident of it (`NamedProcess`) and which may say `null`: the MCP server's is
-  `engine_process_stats`' count, with decision 13's guard, a tenant whose versions run nothing
-  counting what the cluster lists of the key there, and of a key without a row what the cluster
-  lists of it in every tenant, `null` where none of its Camunda user tasks is listed while an open
-  incident, that one or its row's, or a task listed, shows its instances run. One `null` makes the status's tasks
-  `null`, named in `unread`, never a count that leaves them out. The CLI passes none, so its named
-  keys keep the count of what the cluster lists. The
+  scanned an open incident of it (`NamedProcess`) and which may say `null`: decision 13's guard,
+  whose one home is `ProcessTasks` (#941, owner decision of 2026-12-15). `ProcessTasks.ofNamed`
+  counts the key in each tenant of its rows over its versions there and, where one runs, the
+  newest one's diagram, read through the surface's reads or the runtime's own; `ProcessTasks.of`
+  counts a process so over versions and a diagram a surface read. A tenant where a version runs
+  counts 0 without a read where the diagram draws no user task and only its version runs, else
+  what the cluster lists, `null` where it lists none of the tenant's tasks while a Camunda user
+  task (one the diagram draws with `zeebe:userTask`, or an element it cannot tell, `kinds`) holds
+  a running token in a version's element statistics; a tenant whose versions run nothing counts
+  what the cluster lists of the key there, and a key without a row what the cluster lists of it in
+  every tenant, `null` where none of its Camunda user tasks is listed while an open incident, that
+  one or its row's (`troubledTenants`), or a task listed, shows its instances run. The MCP server
+  counts `engine_status`' keys, `engine_process_stats` and `engine_activity_counts`' elements by
+  it; the CLI counts its named keys by it over `StatusReads.over`. One `null` makes the status's
+  tasks `null`, named in `unread`, never a count that leaves them out. The
   scan is `IncidentScans.walk`: the contract's incident search, newest first, 100 a page (the
   largest page the incident search's skip cap fills), 1,000 at most, the cut named in `truncated`,
   what it counts then a lower bound. Its options (`IncidentScanOptions`) set another `limit` and
@@ -371,9 +380,10 @@ reads and gives one failure the same kind.
   `IncidentScans.incidentsOf` hands both newest first, and the status groups and counts them alike
   (owner decision 25 of #841): the groups sum to the total again. A surface that keeps no floor
   reads through `StatusReads.over(runtime)`: the runtime's processes (on c8-core's runtime also
-  apart, `processes`), that walk of the whole cluster or of a named process in every tenant, and
-  its counts as they are filtered (the CLI, on one runtime whose reads share one call for its run,
-  slice L4).
+  apart, `processes`), that walk of the whole cluster or of a named process in every tenant, its
+  counts as they are filtered and a named process's open user tasks by `ProcessTasks.ofNamed`
+  over the runtime's own reads (the CLI, on one runtime whose reads share one call for its run,
+  slice L4, so it reads the guard's versions, diagram, row and statistics on every run).
 
 ## Rules
 

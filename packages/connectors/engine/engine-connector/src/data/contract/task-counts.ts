@@ -7,7 +7,8 @@
  *   tasks it lists to the server, with no guard: decision 13 would read every running process's
  *   versions to tell;
  * - of each named key (#941 call 2), the key's open user tasks as `engine_process_stats` counts
- *   them (`readKeyOpenTasks`, process-open-tasks.ts, decision 13's guard), in the tenants the
+ *   them (`readKeyOpenTasks`, process-open-tasks.ts, c8-core's guard of decision 13, which the
+ *   CLI's `pulse status` runs over its own reads, #941), in the tenants the
  *   status's rows name it in: null where a Camunda user task runs and the cluster lists none of
  *   the tenant's tasks (a client without the READ_USER_TASK grant, or an exporter that lags), never
  *   a count that leaves them out, which c8-core names in `unread`; a tenant whose versions run
@@ -36,12 +37,8 @@ import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
 import { byTenant } from "../counted-process.js"
-import {
-  type KeyTasks,
-  type ProcessTasks,
-  readKeyOpenTasks,
-  troubledTenantsOf,
-} from "./process-open-tasks.js"
+import { troubledTenantsOf } from "../../lib/engine/cluster-tasks.js"
+import { type KeyTasks, type ProcessTasks, readKeyOpenTasks } from "./process-open-tasks.js"
 
 /**
  * Counts an engine keeps, the whole cluster's and one per key a status named; past it the least
@@ -106,7 +103,7 @@ export async function countKeyOpenTasks(
   const tenants = [...new Set(rows.map(({ latest }) => latest.tenantId))].sort(byTenant)
   const scope = { key, tenants, troubled: troubledTenantsOf(rows), incidents }
   const { tasks } = await keyFloor(runtimeEngineKey(engine), JSON.stringify(scope), () =>
-    readKeyOpenTasks(engine, partOf(engine, runtime), scope),
+    readKeyOpenTasks(engine, partOf(engine, runtime), { key, rows, incidents }),
   )
   return tasks
 }
