@@ -52,6 +52,16 @@ const ofOrder = (recorded: RecordedAnswer) =>
   recorded.path === "/v2/user-tasks/search" &&
   filterOf(recorded).processDefinitionId === "pulse-order"
 
+/**
+ * Whether `recorded` is a search that finds pulse-order's user tasks: a cluster stops counting
+ * only where it found some, never at an element that holds none (the charge, read for order@1's
+ * token there).
+ */
+const findsOrder = (recorded: RecordedAnswer) =>
+  ofOrder(recorded) &&
+  "answer" in recorded &&
+  (recorded.answer as { readonly page: { readonly totalItems: number } }).page.totalItems > 0
+
 /** Whether `recorded` is a search of user tasks, the whole cluster's among them. */
 const ofAny = (recorded: RecordedAnswer) => recorded.path === "/v2/user-tasks/search"
 
@@ -105,7 +115,7 @@ async function orderTasks(read: Read) {
 
 describe("a process's open user tasks on the recorded cluster", () => {
   it("are a lower bound on every surface where the cluster stopped counting them", async () => {
-    const { engine, read } = await bootRecordedCluster(capped(ofOrder))
+    const { engine, read } = await bootRecordedCluster(capped(findsOrder))
 
     const { process, review } = await orderTasks(read)
     const status = await read<{ tasks: unknown }>(ENGINE_STATUS, {

@@ -5,8 +5,10 @@
  * scope's is, null where one scope's could not be read (decision 13); which elements are read, and
  * which must find a task, by the diagram: a Camunda user task (`zeebe:userTask`), a job-worker one,
  * an element the diagram does not draw, a diagram unread, or an element of a kind that holds no
- * user task (an ad-hoc subprocess, a plain task, a `bpmn2:` diagram's service task). `engine_activity_counts` over the
- * kit's fake engine is tools/activity-counts.cluster-tasks.test.ts's.
+ * user task (an ad-hoc subprocess, a plain task, a `bpmn2:` diagram's service task); and an element
+ * where a version other than the diagram's holds a token, read whatever the diagram draws there
+ * (#941). `engine_activity_counts` over the kit's fake engine is
+ * tools/activity-counts.cluster-tasks.test.ts's.
  */
 
 import { describe, expect, it } from "vitest"
@@ -25,10 +27,13 @@ import {
 import { readElementOpenTasks } from "./element-open-tasks.js"
 import type { ElementScope } from "./element-scopes.js"
 
-const DIAGRAM =
+const XML =
   '<bpmn:process id="claims"><bpmn:userTask id="check"><bpmn:extensionElements><zeebe:userTask/>' +
   '</bpmn:extensionElements></bpmn:userTask><bpmn:userTask id="approve"/>' +
   '<bpmn:serviceTask id="pay"/></bpmn:process>'
+
+/** The diagram the counts are summed onto: the version of no tenant's, `xml` its XML. */
+const onDiagram = (xml: string | null = XML) => ({ id: "claims:none", xml })
 
 /** An element's statistics in a version: its running tokens and the incidents raised there. */
 const at = (elementId: string, active: number, incidents = 0): ElementStatistics => ({
@@ -90,7 +95,7 @@ describe("a cluster's open user tasks per element", () => {
       scopeOf("north", [at("check", 1), at("approve", 1)]),
     ]
 
-    const tasks = await readElementOpenTasks(runtime, scopes, DIAGRAM)
+    const tasks = await readElementOpenTasks(runtime, scopes, onDiagram())
 
     expect(Object.fromEntries(tasks)).toStrictEqual({
       check: { count: 3, oldest: "2026-11-30T10:00:00.000Z" },
@@ -110,7 +115,7 @@ describe("a cluster's open user tasks per element", () => {
       scopeOf("north", [at("check", 0, 1), at("approve", 0)]),
     ]
 
-    const tasks = await readElementOpenTasks(runtime, scopes, DIAGRAM)
+    const tasks = await readElementOpenTasks(runtime, scopes, onDiagram())
 
     // The service task is never read, a user task without a token neither; an element only
     // another version draws may be a Camunda user task, so it must find one too.
@@ -137,12 +142,12 @@ describe("a cluster's open user tasks per element", () => {
     const inAgent = await readElementOpenTasks(
       runtime,
       [scopeOf(null, [at("agent", 3), at("search", 3), at("note", 1)])],
-      agent,
+      onDiagram(agent),
     )
     const inPrefixed = await readElementOpenTasks(
       runtime,
       [scopeOf(null, [at("pay", 5), at("check", 2), at("approve", 1)])],
-      prefixed,
+      onDiagram(prefixed),
     )
 
     // Each counts 0 without a read, never null: the diagram tells it holds no user task.
@@ -155,6 +160,55 @@ describe("a cluster's open user tasks per element", () => {
     expect([...asked].sort()).toEqual(["none/approve", "none/check", "none/check"])
   })
 
+  it("reads an element where another version holds a token, whatever the diagram draws there", async () => {
+    const { runtime, asked } = runtimeOf({
+      "none/pay": { count: { count: 2 }, oldest: "2026-11-30T10:00:00.000Z" },
+    })
+    // The older version drew the pay as a user task: a redeploy kept its id, made it a service
+    // task, and the diagram tells only its own version's tokens. The north's version is the
+    // diagram's number in another tenant, a version of its own.
+    const scope: ElementScope = {
+      filter: { bpmnProcessId: BpmnProcessId("claims"), tenantId: null },
+      versions: [
+        { id: "claims:none", statistics: [at("pay", 3)] },
+        { id: "claims:older", statistics: [at("pay", 2)] },
+      ],
+    }
+
+    const tasks = await readElementOpenTasks(
+      runtime,
+      [scope, scopeOf("north", [at("pay", 0, 1)]), scopeOf("south", [at("pay", 0)])],
+      { id: "claims:none", xml: XML },
+    )
+
+    expect(Object.fromEntries(tasks)).toStrictEqual({
+      pay: { count: 2, oldest: "2026-11-30T10:00:00.000Z" },
+    })
+    // The count and its oldest, and the north's incident; the south's version holds no token.
+    expect([...asked].sort()).toEqual(["none/pay", "none/pay", "north/pay"])
+  })
+
+  it("judges such an element by the diagram where it counts none, as the process does: 0, never null", async () => {
+    const { runtime } = runtimeOf({})
+    const scope: ElementScope = {
+      filter: { bpmnProcessId: BpmnProcessId("claims"), tenantId: null },
+      versions: [
+        { id: "claims:none", statistics: [at("approve", 1)] },
+        { id: "claims:older", statistics: [at("pay", 2), at("check", 1)] },
+      ],
+    }
+
+    const tasks = await readElementOpenTasks(runtime, [scope], onDiagram())
+
+    // The diagram draws the pay no Camunda user task, so a count of none stands; the check it
+    // draws one, so a running token there must find a task.
+    expect(Object.fromEntries(tasks)).toStrictEqual({
+      approve: { count: 0, oldest: null },
+      pay: { count: 0, oldest: null },
+      check: null,
+    })
+  })
+
   it("reads every element holding a token where the diagram is unread, each a Camunda user task", async () => {
     const { runtime } = runtimeOf({
       "none/pay": { count: { count: 1 }, oldest: "2026-12-01T10:00:00.000Z" },
@@ -163,7 +217,7 @@ describe("a cluster's open user tasks per element", () => {
     const tasks = await readElementOpenTasks(
       runtime,
       [scopeOf(null, [at("pay", 1), at("check", 1)])],
-      null,
+      onDiagram(null),
     )
 
     expect(Object.fromEntries(tasks)).toStrictEqual({

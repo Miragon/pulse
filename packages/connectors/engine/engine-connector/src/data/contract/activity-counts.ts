@@ -255,7 +255,7 @@ async function diagramAndCounts(
   const scopes = elementScopesOf(args, counted.summaries, versions)
   const [failed, tasks] = await Promise.all([
     settled(readElementFailedJobs(runtime, scopes)),
-    settled(readElementOpenTasks(runtime, scopes, xml)),
+    settled(readElementOpenTasks(runtime, scopes, { id: counted.diagram.id, xml })),
   ])
   const failure = [failed, tasks].find((read): read is CountsFailure => !(read instanceof Map))
   const counts: Counted = { failed: readOrNull(failed), tasks: readOrNull(tasks) }
