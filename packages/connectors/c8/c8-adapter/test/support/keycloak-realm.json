@@ -96,6 +96,48 @@
           "config": { "included.custom.audience": "camunda", "access.token.claim": "true" }
         }
       ]
+    },
+    {
+      "clientId": "pulse-person",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://127.0.0.1/callback"],
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "protocolMappers": [
+        {
+          "name": "aud",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": { "included.custom.audience": "camunda", "access.token.claim": "true" }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "alice@example.com",
+      "firstName": "Alice",
+      "lastName": "Person",
+      "credentials": [{ "type": "password", "value": "alice-password", "temporary": false }],
+      "requiredActions": [],
+      "realmRoles": ["default-roles-pulse"]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "bob@example.com",
+      "firstName": "Bob",
+      "lastName": "Person",
+      "credentials": [{ "type": "password", "value": "bob-password", "temporary": false }],
+      "requiredActions": [],
+      "realmRoles": ["default-roles-pulse"]
     }
   ]
 }

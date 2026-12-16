@@ -5,7 +5,9 @@
  * the Zeebe diagrams of c8-core's world/, as the MCP server's Camunda 8 suite and the recording of
  * c8-core's status engine seed it. Once the cluster exported the world's jobs without retries and
  * open user tasks that the recording counts, camunda8/reads.ts runs `pulse ping`, `pulse status`
- * held to the recording and a refused command, signed in as the reader of the leg.
+ * held to the recording and a refused command, signed in as the reader of the leg. With OIDC a
+ * person, alice, first logs in with `pulse auth login` (camunda8/person.ts), so the reads run as
+ * her too, and then her session renews and ends.
  *
  * It runs where `PULSE_CLI_IT_ENGINES` selects `camunda8` (support/selection.ts), one cluster per
  * run; CI's Camunda 8 legs run it without security and with Basic on a pull request and with OIDC
@@ -29,6 +31,7 @@ import {
   seedEngineOf,
   startC8Cluster,
 } from "./camunda8/cluster.js"
+import { registerPersonLogin, registerPersonSession } from "./camunda8/person.js"
 import { registerClusterReads } from "./camunda8/reads.js"
 import {
   cliLoginsOf,
@@ -38,10 +41,13 @@ import {
   signInProfilesOf,
 } from "./camunda8/suite.js"
 import { type Tripwire, tripwireBefore } from "./camunda8/tripwire.js"
-import { assertCliBuilt, bindCli, type Cli } from "./support/cli.js"
+import { assertCliBuilt, bindCli, bindStartCli, type Cli } from "./support/cli.js"
 import { required } from "./support/expect.js"
+import { killRunningLogins } from "./support/login.js"
+import { SecretLedger } from "./support/secrets.js"
 import { isSelected } from "./support/selection.js"
 import { makeTempDir, removeTempDir } from "./support/temp.js"
+import { tokenDirectory } from "./support/token-cache.js"
 
 const leg = isSelected("camunda8") ? c8Leg() : undefined
 /** Keycloak with OIDC, then the cluster, each within 240 s, the seed and its export. */
@@ -138,27 +144,47 @@ describe.skipIf(leg === undefined)(
       const signIns = cliLoginsOf(cluster, tripwire.url, token)
       const configFile = join(workdir, "config.json")
       await writeFile(configFile, `${JSON.stringify({ profiles: signIns.profiles })}\n`)
-      // the client credentials' token store and every other file of the CLI under the workdir
+      // the client credentials' token store, the person's login and every other file of the CLI
+      // under the workdir
       const env = { ...signIns.env, XDG_CONFIG_HOME: workdir, APPDATA: workdir }
-      const run = bindCli({ configFile, env, timeoutMs: RUN_TIMEOUT_MS })
+      const defaults = { configFile, env, timeoutMs: RUN_TIMEOUT_MS }
+      const run = bindCli(defaults)
+      const ledger = new SecretLedger(tokenDirectory(workdir))
+      ledger.add(...signIns.secrets)
       const cli: Cli = async (args, options) => {
         const result = await run(args, options)
         expect(secretsShownIn(result, signIns.secrets), result.diagnostics).toEqual([])
+        await ledger.expectHidden(result)
         return result
       }
-      suite = { leg: theLeg, cluster, tripwire, logins: signIns.logins, since, cli }
+      const start = bindStartCli(defaults)
+      suite = {
+        leg: theLeg,
+        cluster,
+        tripwire,
+        logins: signIns.logins,
+        since,
+        cli,
+        start,
+        workdir,
+        configFile,
+        ledger,
+      }
     }, START_TIMEOUT_MS)
 
     afterAll(async () => {
+      killRunningLogins()
       await tripwire?.close()
       const started = await starting?.catch(() => undefined)
       await started?.stop()
       await removeTempDir(workdir)
     })
 
-    registerClusterReads(
-      () => required(suite, "the cluster"),
-      signInProfilesOf(leg?.security ?? "none"),
-    )
+    const suiteOf = () => required(suite, "the cluster")
+    const person = leg?.security === "oidc"
+    // the person's login first, so the reads run as her too, and her session's end last
+    if (person) registerPersonLogin(suiteOf)
+    registerClusterReads(suiteOf, signInProfilesOf(leg?.security ?? "none"))
+    if (person) registerPersonSession(suiteOf)
   },
 )

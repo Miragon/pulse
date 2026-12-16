@@ -62,6 +62,7 @@ export {
   WORLD_PROCESS,
   WORLD_RETRY_INSTANCES,
   WORLD_SECOND_TOKEN,
+  WORLD_TASK_ASSIGNEE,
   WORLD_VARIABLE_INSTANCES,
 } from "./world/world.js"
 export type {

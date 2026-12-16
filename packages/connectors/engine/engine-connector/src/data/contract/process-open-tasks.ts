@@ -48,11 +48,11 @@ import {
   type TaskCount,
   type TaskFilter,
   type TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { bpmnCamundaUserTaskIds, bpmnTagsById } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import { byTenant } from "../counted-process.js"
 import { countedVersionsIn } from "./counted-versions.js"
 import { readVersionStatistics } from "./element-counts.js"
@@ -171,19 +171,21 @@ async function tenantTasks(
 
 /**
  * The tenants `summaries` span, each with its versions that run something and whether its versions
- * or `troubled` show an open incident or an instance with incident there.
+ * run an instance with incident there or `troubled` shows an open incident or one there. A version's
+ * runs carry no open incidents (`VersionRuns`), and none needs them: an open incident of a version
+ * makes an instance of it one with incident.
  */
 function tenantsOf(
   key: string,
-  summaries: readonly VersionSummary[],
+  summaries: readonly VersionRuns[],
   troubled: readonly Tenant[],
 ): TenantScope[] {
   const tenants = new Map<Tenant, { held: string[]; troubled: boolean }>()
-  for (const { definition, running, withIncident, incidents } of summaries) {
+  for (const { definition, running, withIncident } of summaries) {
     const known = tenants.get(definition.tenantId) ?? { held: [], troubled: false }
     tenants.set(definition.tenantId, {
       held: running > 0 ? [...known.held, definition.id] : known.held,
-      troubled: known.troubled || withIncident > 0 || incidents > 0,
+      troubled: known.troubled || withIncident > 0,
     })
   }
   const shown = new Set(troubled)
@@ -226,7 +228,7 @@ export function troubledTenantsOf(rows: readonly DefinitionSummary[]): Tenant[] 
 export interface ProcessTasksRead {
   readonly runtime: ProcessRuntime
   readonly key: string
-  readonly summaries: readonly VersionSummary[]
+  readonly summaries: readonly VersionRuns[]
   readonly diagram: CountedDiagram
   readonly troubled: readonly Tenant[]
 }

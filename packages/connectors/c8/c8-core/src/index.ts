@@ -4,6 +4,7 @@ export { IncidentTypes } from "./mapping/incident-types.js"
 export { Keys } from "./mapping/keys.js"
 export type { ClusterProcesses } from "./model/cluster-processes.js"
 export type { JobFilter } from "./model/jobs.js"
+export type { VersionRuns } from "./model/version-runs.js"
 export type {
   GoneVersionIncident,
   ScannedIncident,

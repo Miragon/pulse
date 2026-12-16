@@ -150,7 +150,10 @@ export function MoreActions({ label, children }: { label: string; children: Reac
     next.focus({ preventScroll: true })
   }
 
+  // The panel is a portal, whose click React bubbles to the row that holds the button, outside the
+  // row in the document: a row opens nothing on its menu's entries (`ListRow`), so it ends here.
   const onMenuClick = (event: MouseEvent<HTMLDivElement>) => {
+    event.stopPropagation()
     if ((event.target as Element).closest('[role="menuitem"]')) close(true)
   }
 
