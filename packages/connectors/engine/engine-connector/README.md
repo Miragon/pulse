@@ -133,9 +133,10 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   Camunda 7 the overview's scan, with the root incidents outside any process it judged
   (`outsideAnyProcess`, a lower bound where the scan stops), as the overview's health summary
   carries them, which no process counts; on a Camunda 8 cluster the processes as `engine_status`
-  lists them, past 10,000 with the cluster's count of its open incidents (no page asks for that
-  verdict: the web app reads one once the engine screen's figures or the cause list answered, and
-  both fail past the cap), and its newest 1,000 incidents, which `engine_status` shares, as
+  lists them, past 10,000 with the cluster's count of its open incidents (the web app's start page
+  and engine screen read that verdict once the engine screen's figures failed there, a failure its
+  feed leads with `[PAST_THE_CAP]`, where `engine_get_screen` keeps the contract's code), and its
+  newest 1,000 incidents, which `engine_status` shares, as
   exported, none (`null`) where the cluster lists no process to the server. No view of the cockpit
   reads them; the server's web app renders them.
 - **Engines as profiles.** `ENGINES_FILE` or `ENGINES_JSON` hold a profile file of

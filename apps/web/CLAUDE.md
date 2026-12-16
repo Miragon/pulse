@@ -102,7 +102,10 @@ page and the image holds it, `docs/web/architecture.md`.
   (`test/incidents-screen.test.tsx`).
 - The start page reads an engine's verdict only once its engine screen's read answered, never
   beside it nor after it failed, so the verdict reads the root incidents on the floor that read
-  filled, never a second statistics (`test/start-verdicts.test.tsx`).
+  filled, never a second statistics (`test/start-verdicts.test.tsx`); past a Camunda 8 cluster's
+  cap the feed's own code (`isPastTheCap`) lets the start page and the engine's bar read it after
+  that failure, since the server judges the cluster all the same (owner decision B of #941,
+  `test/cap-verdict.test.tsx`).
 - The page never decides a verdict and never sums a rate: it shows the server's verdict feed
   (`src/screens/engine/verdict-feed.ts`) and sums counts alone (the blocks' `useFleetSums`; the
   root's Contracts, "Never aggregate a RATE across engines").

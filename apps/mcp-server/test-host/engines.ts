@@ -91,6 +91,12 @@ export const C8_ENGINE = "c8-orders"
 export const C8_UNBOARDED_ENGINE = "c8-billing"
 /** The C8 engine's web app, as its profile's cockpitUrl names it. */
 export const C8_OPERATE = "https://operate.example.com/operate"
+/**
+ * test:web's `pastCap` deployment's Camunda 8 engine: a cluster past its cap of 10,000 processes
+ * with running instances (`c8-past-the-cap.ts`), whose engine screen fails and whose verdict the
+ * server judges all the same (owner decision B of #941).
+ */
+export const C8_PAST_CAP_ENGINE = "c8-past-cap"
 /** The board over the stub and the C8 engine. */
 export const ORDERS_BOARD = "orders"
 /**

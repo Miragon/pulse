@@ -167,6 +167,41 @@ describe("the engines' live state in the table's column State", () => {
   })
 })
 
+describe("the live state of an engine whose figures failed", () => {
+  /** A failed row, judged by the server all the same where `verdict` says so. */
+  const failed = (engine: string, verdict?: EngineVerdict): EngineRowData => ({
+    engine,
+    state: "failed",
+    ...(verdict === undefined ? {} : { verdict }),
+  })
+
+  it("shows the verdict the server judged it by, never Empty, its figures a dash each", () => {
+    const container = table("en", [
+      failed("past-the-cap", "warning"),
+      failed("calm", "ok"),
+      failed("judging", "loading"),
+      failed("down"),
+    ])
+
+    expect(states(container)).toEqual([
+      ["Degraded", "warning"],
+      ["Stable", "ok"],
+      ["—loading…", null],
+      ["—not read", null],
+    ])
+    const [row] = container.querySelectorAll("tbody tr")
+    expect([...row!.querySelectorAll("td")].map((cell) => cell.textContent)).toEqual([
+      "past-the-capnot read",
+      "Degraded",
+      "—not read",
+      "—not read",
+      "—not read",
+      "—not read",
+      "—not read",
+    ])
+  })
+})
+
 describe("the engine's live state in its screen's bar", () => {
   function badge(verdict: EngineVerdict, locale = "en", figures = { processes: 3, incidents: 2 }) {
     return render(

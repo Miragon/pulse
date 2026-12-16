@@ -6,6 +6,23 @@ import type { EngineScreenData } from "@miragon/pulse-screens"
  */
 export const ENGINE_SCREEN_FEED = "engine_screen_processes_data"
 
+/**
+ * The feed's failure past a Camunda 8 cluster's cap of 10,000 processes with running instances,
+ * whose figures Pulse does not read at once: its code leads the server's text, where any other
+ * failure leads with the engine contract's.
+ */
+const PAST_THE_CAP = /^\[PAST_THE_CAP\]/
+
+/**
+ * Whether the screen's read failed past a cluster's cap: the verdict feed still judges the cluster
+ * there, as its status tool does (owner decision B of #941), so the start page and the engine
+ * screen's bar ask it after that failure and show its verdict beside it, which no other failure
+ * of the figures gets.
+ */
+export function isPastTheCap(error: unknown): boolean {
+  return error instanceof Error && PAST_THE_CAP.test(error.message)
+}
+
 /** The engine screen's cache key, per engine: one read the screen and its Refresh share. */
 export const engineScreenKey = (engine: string): readonly unknown[] => ["web:engine-screen", engine]
 

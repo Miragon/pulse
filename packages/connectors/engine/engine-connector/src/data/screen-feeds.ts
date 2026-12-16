@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { VariableConditionTypes } from "@miragon/pulse-screens"
+import { pastTheCapToolError } from "../lib/engine/runtime-errors.js"
 import { findText, INSTANCE_SCOPES } from "../schemas/index.js"
 import { engineDateParam } from "../schemas/shared.js"
 import {
@@ -52,6 +53,13 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * build does, a cluster's per engine and arguments for every caller (`screens/screen-floor.ts`);
  * an instance and an incident's text run none of them.
  *
+ * The engine screen's feed fails past a cluster's cap of 10,000 processes with running instances
+ * under a code of its own (`PAST_THE_CAP`, `pastTheCapToolError`), where the contract says
+ * `unexpectedResponse`: the web app then shows the verdict feed's verdict beside that failure on
+ * its start page and in the engine screen's bar, since the verdict judges past the cap as
+ * `engine_status` does (owner decision B of #941); the model's `engine_get_screen` keeps the
+ * contract's failure.
+ *
  * The incident list's feed narrows by instance, element, type and time in the names
  * `engine_list_incidents` takes them by (#841 M5), its processes' counts on the engine's unfiltered
  * first page alone.
@@ -72,7 +80,10 @@ const engineScreenFeed = contractFeed({
   dialects: EVERY_DIALECT,
   shape: {},
   engines: "contract",
-  read: (_, engine) => buildEngineScreenData(engine),
+  read: (_, engine) =>
+    buildEngineScreenData(engine).catch((error: unknown) => {
+      throw pastTheCapToolError(error)
+    }),
 })
 
 /** A date as an instant: its wall clock and its offset, which the builder needs (no zone of the server's). */

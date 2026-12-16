@@ -11,9 +11,10 @@ import { type EngineVerdict, EngineVerdictCell } from "./engine-verdict.js"
 /**
  * An engine's row across engines: its engine screen summed (`FleetSums`' engine, once read) and,
  * on a surface that shows one, its live state (`verdict`), or where its read stands without
- * figures: still reading, failed, or refused by the server, whose words the surface says beside
- * the table, or not read for a reason that is not the engine's (a page's ended session, which its
- * frame says once: `unread`, without a tone).
+ * figures: still reading, failed (with its live state where the server judges the engine all the
+ * same: a Camunda 8 cluster past its cap of 10,000 processes), or refused by the server, whose
+ * words the surface says beside the table, or not read for a reason that is not the engine's (a
+ * page's ended session, which its frame says once: `unread`, without a tone).
  */
 export type EngineRowData =
   | {
@@ -25,7 +26,16 @@ export type EngineRowData =
       /** The root incidents outside any process its verdict judged, where the surface shows it. */
       readonly outside?: OutsideAnyProcessData
     }
-  | { readonly engine: string; readonly state: "loading" | "failed" | "refused" | "unread" }
+  | {
+      readonly engine: string
+      readonly state: "failed"
+      /**
+       * Its live state where the server judges the engine though its figures failed (a cluster
+       * past its cap) and the surface shows one; none, a dash that says the read failed, without.
+       */
+      readonly verdict?: EngineVerdict
+    }
+  | { readonly engine: string; readonly state: "loading" | "refused" | "unread" }
 
 export interface EngineTableProps {
   /** The engines in the surface's order, as the server lists them. */
@@ -90,17 +100,35 @@ function product(sums: FleetEngineData, t: Words): ReactNode {
 
 /**
  * The engine's live state: its verdict, a failed read of it or none for an engine of a read row
- * (a dash that says why: none decided, or none the server could decide), a dash that says why for a
- * row without figures.
+ * (a dash that says why: none decided, or none the server could decide) and of a failed row the
+ * server judges all the same (no figures, so never Empty), a dash that says why for any other row
+ * without figures.
  */
 function verdictCell(row: EngineRowData, t: Words): ReactNode {
-  if (row.state !== "read") return <Missing why={t(`engines.state.${row.state}`)} />
-  const verdict = row.verdict ?? "none"
+  if (row.state === "read") return stateCell(row.verdict ?? "none", row.sums, t)
+  if (row.state === "failed" && row.verdict !== undefined) {
+    return stateCell(row.verdict, undefined, t)
+  }
+  return <Missing why={t(`engines.state.${row.state}`)} />
+}
+
+/** A live state's cell, beside the figures its engine screen read where it read some. */
+function stateCell(
+  verdict: EngineVerdict,
+  figures: FleetEngineData | undefined,
+  t: Words,
+): ReactNode {
   const why =
     verdict === "loading" || verdict === "unread"
       ? t(`engines.state.${verdict}`)
       : t(verdict === "unjudged" ? "engines.verdict.unjudged" : "engines.verdict.none")
-  return <EngineVerdictCell verdict={verdict} figures={row.sums} why={why} />
+  return (
+    <EngineVerdictCell
+      verdict={verdict}
+      {...(figures === undefined ? {} : { figures })}
+      why={why}
+    />
+  )
 }
 
 /**
@@ -185,7 +213,8 @@ function columnsOf(
  * only, never a rate, since engines run different processes), the last named in processes where an
  * engine holds some outside any process too. An engine still read, one whose read failed, a refused
  * profile and one not read for a reason that is not the engine's keep their row, the state in words
- * beside the id and a dash for each figure. A row opens its engine and copies its id; the product,
+ * beside the id and a dash for each figure; a failed row's live state where the server judged the
+ * engine all the same. A row opens its engine and copies its id; the product,
  * the processes and the running instances drop in a narrow region, the state's word under 28rem,
  * where its mark's shape still says it.
  */

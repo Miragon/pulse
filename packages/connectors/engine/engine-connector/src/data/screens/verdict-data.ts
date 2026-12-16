@@ -26,8 +26,9 @@
  * `judgeCluster` of lib/engine/cluster-judgement.ts), its findings in the verdict's input as there,
  * so the two judge alike whichever read is the newer, past the cap too: as exported, none (`status`
  * null) where the cluster lists no process to the server. A cluster holds no incident outside a
- * process, so it answers the verdict alone. Past the cap no page asks for it: the web app reads a
- * verdict once the engine screen's figures or the cause list answered, and both fail there.
+ * process, so it answers the verdict alone. Past the cap the web app's start page and engine screen
+ * ask for it once the engine screen's figures failed there, a failure the screen's feed leads with
+ * its own code (`PAST_THE_CAP`, lib/engine/runtime-errors.ts).
  *
  * The verdict stands on a floor of 30 s of its own (`screen-floor.ts`), per caller on Camunda 7
  * and for every caller on a cluster, so a page's Refresh within it reads nothing again. A failed

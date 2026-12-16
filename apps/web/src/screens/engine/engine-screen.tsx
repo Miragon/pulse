@@ -17,7 +17,12 @@ import { READ_AGAIN_AFTER_MS, useReadOnReturn } from "../read-on-return.js"
 import { RefreshNotice, ScreenActions } from "../screen-chrome.js"
 import { useWide } from "../use-wide.js"
 import { usePageSlots } from "../slots.js"
-import { ENGINE_SCREEN_FEED, engineScreenKey, type EngineScreenFeed } from "./engine-feed.js"
+import {
+  ENGINE_SCREEN_FEED,
+  engineScreenKey,
+  type EngineScreenFeed,
+  isPastTheCap,
+} from "./engine-feed.js"
 import {
   ENGINE_VERDICT_FEED,
   engineVerdictKey,
@@ -90,20 +95,23 @@ function EngineBar({
 
 /**
  * The engine's live state where the server decides one (`shown`), read from the verdict
- * feed apart from the screen once the screen reads (`ready`) and shows its figures (`figures`), so
- * the verdict judges the numbers on screen, a first load that fails says so once (the screen's
- * state, never a second failure in the bar) and the server takes the root incidents from the
- * screen's own read; again when the reader comes back after 60 s and with the screen's Refresh
- * (`refetch`); none where the server decides none. Beside it the root incidents outside any
- * process that verdict judged (`outside`), which the screen shows as a line of their own.
+ * feed apart from the screen once the screen reads (`ready`) and shows its figures (`screen`'s
+ * data), so the verdict judges the numbers on screen, a first load that fails says so once (the
+ * screen's state, never a second failure in the bar) and the server takes the root incidents from
+ * the screen's own read; or once that load failed past a Camunda 8 cluster's cap (`screen`'s
+ * error, `isPastTheCap`), where the server still judges the cluster as its status tool does (owner
+ * decision B of #941), so the bar shows its verdict over the screen's failure; again when the
+ * reader comes back after 60 s and with the screen's Refresh (`refetch`); none where the server
+ * decides none. Beside it the root incidents outside any process that verdict judged (`outside`),
+ * which the screen shows as a line of their own.
  */
 function useVerdict(
   engine: string,
   ready: boolean,
-  figures: EngineScreenFeed | undefined,
+  screen: { readonly data: EngineScreenFeed | undefined; readonly error: Error | null },
   shown: boolean,
 ) {
-  const judged = ready && figures !== undefined
+  const judged = ready && (screen.data !== undefined || isPastTheCap(screen.error))
   const enabled = judged && shown
   const query = useToolQuery<EngineVerdictFeed>(
     engineVerdictKey(engine),
@@ -137,7 +145,8 @@ function useVerdict(
  * height and its list scrolls in its own region under its sticky head. An engine's bar
  * shows its live state (`verdict`: the server's verdict over its open root incidents, read from the
  * verdict feed apart once the figures show, so its failure never hides them and a failed first load
- * shows no state, and with the screen's Refresh and on the reader's return), and under its bar the
+ * shows no state but past a Camunda 8 cluster's cap, where the server judges the cluster all the
+ * same, and with the screen's Refresh and on the reader's return), and under its bar the
  * root incidents outside any process that verdict judged, which no process row counts; it writes
  * nothing.
  * A Camunda 8 cluster it cannot read as set up (below the version Pulse reads, without secondary
@@ -171,7 +180,7 @@ export function EngineScreen({
     { staleTime: READ_AGAIN_AFTER_MS, enabled: ready },
   )
   const { data, error, isFetching } = query
-  const judged = useVerdict(engine, ready, data, verdict)
+  const judged = useVerdict(engine, ready, { data, error }, verdict)
   useReadOnReturn(query, ready)
   const refetch = () => {
     void query.refetch()
