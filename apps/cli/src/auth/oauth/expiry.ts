@@ -5,10 +5,25 @@
  * a token is renewed is the package's shared policy (`EXPIRY`), not this module's, and so are
  * whether a token expired (`isExpired`) and whether its refresh token can renew it
  * (`canRefresh`); this module asks those two of the cache's fields, where null stands for none.
+ * The package takes any finite lifetime, so an expiry past the times a date holds reads as the
+ * latest one (`expiryOf`), in the login cache as in a client's file, and every view words it.
  */
 
 import { canRefresh as refreshable, isExpired as expired } from "@miragon/pulse-http/oauth"
 import type { CachedLogin } from "./types.js"
+
+/** The latest time a date holds (ECMAScript's time range); a later expiry reads as this one. */
+export const LATEST_MS = 8.64e15
+
+/** `time` within the times a date holds. */
+export function bounded(time: number): number {
+  return Math.min(Math.max(time, -LATEST_MS), LATEST_MS)
+}
+
+/** An expiry as the login cache keeps it: within the times a date holds, null when unknown. */
+export function expiryOf(at: number | null | undefined): number | null {
+  return at === null || at === undefined ? null : bounded(at)
+}
 
 /** When the current access token was received: the last refresh, else the login. */
 export function receivedAt(login: Pick<CachedLogin, "loggedInAt" | "refreshedAt">): number {

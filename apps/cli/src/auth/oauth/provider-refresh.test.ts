@@ -44,6 +44,14 @@ describe("OAuth provider: proactive refresh", () => {
     expect(test.runtime.files.get(TOKEN_FILE)?.mode).toBe(0o600)
   })
 
+  it("stores expiries past every date as the latest a date holds", async () => {
+    const lifetime = 99_999_999_999_999
+    const test = setup(undefined, { idp: { expiresIn: lifetime, refreshExpiresIn: lifetime } })
+    test.clock = T0 + 280_000
+    await headersOf(test.provider())
+    expect(test.stored()).toMatchObject({ expiresAt: 8.64e15, refreshExpiresAt: 8.64e15 })
+  })
+
   it("keeps the old refresh token and its expiry when the server returns none", async () => {
     const test = setup(undefined, { idp: { rotate: false, refreshExpiresIn: null } })
     test.clock = T0 + 280_000
