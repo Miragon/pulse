@@ -56,6 +56,7 @@ const READERS = {
   "scripts/docs-sidebar.test.mjs": ["docs/kit/charts.md", "docs/mcp/boards.md"],
   "scripts/engine-core-admission.test.mjs": ["packages/connectors/engine/engine-core/README.md"],
   "scripts/ci-scopes.camunda8.test.mjs": [C8_ADAPTER_README, "docs/vscode/camunda8.md"],
+  "scripts/ci-scopes.cli-camunda8.test.mjs": ["apps/cli/README.md"],
   "scripts/ci-scopes.vscode-camunda7.test.mjs": [
     "apps/vscode/README.md",
     "docs/vscode/installation.md",

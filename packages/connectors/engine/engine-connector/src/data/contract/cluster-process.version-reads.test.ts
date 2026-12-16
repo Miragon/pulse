@@ -6,7 +6,8 @@
  * in a search of its own, as each was before (by key where they named eight or fewer, else in a
  * search of their own). The engine's list of every process's latest version still answers the
  * latest version beside the process's own search: a different question, read once. Each version's
- * jobs without retries at charge (#841 J6) are counts, which name no version.
+ * jobs without retries at charge (#841 J6) are counts, which name no version, and so are the open
+ * user tasks there, read where a version other than the diagram's holds a token (#941).
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -99,14 +100,17 @@ function clusterOf(count: number) {
       return page(found.slice(0, asked?.limit ?? found.length), found.length)
     },
     "POST /process-instances/search": () => page([]),
-    // Counted only: each incident's job, out of retries at charge; none names no element.
+    // Counted only: each incident's job, out of retries at charge; none names no element, and
+    // none is a job-worker user task's.
     "POST /jobs/search": ({ filter, page: asked }) => {
       const found = incidents
         .map((row) => ({ ...row, elementId: "charge" }))
-        .filter((row) => matches(row, filter))
+        .filter((row) => filter?.type !== "io.camunda.zeebe:userTask" && matches(row, filter))
       expect(asked?.limit).toBe(0)
       return page([], found.length)
     },
+    // The charge's open user tasks, read for the older versions' tokens there: none.
+    "POST /user-tasks/search": () => page([]),
   }
   const sent: string[] = []
   const answer = (route: string, body: Search = {}) => {

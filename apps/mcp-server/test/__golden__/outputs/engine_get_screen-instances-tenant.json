@@ -1,0 +1,112 @@
+{
+  "arguments": {
+    "businessKey": "bk-2251830813685344",
+    "processDefinitionKey": "shipping",
+    "scope": "all",
+    "screen": "instances",
+    "tenantId": "eu"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"instances\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"2251830813685344\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"state\": \"running\",",
+          "        \"hasIncident\": true,",
+          "        \"businessKey\": \"bk-2251830813685344\",",
+          "        \"startedAt\": \"2026-10-09T12:48:41.000Z\"",
+          "      }",
+          "    ],",
+          "    \"next\": null,",
+          "    \"counts\": {",
+          "      \"running\": 1,",
+          "      \"withIncident\": 1,",
+          "      \"ended\": 0,",
+          "      \"all\": 1",
+          "    },",
+          "    \"refusedVariableConditions\": [",
+          "      \"ordering\",",
+          "      \"date\"",
+          "    ],",
+          "    \"process\": {",
+          "      \"bpmnProcessId\": \"shipping\",",
+          "      \"tenantId\": \"eu\"",
+          "    }",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "counts": {
+          "all": 1,
+          "ended": 0,
+          "running": 1,
+          "withIncident": 1
+        },
+        "engine": "prod-1",
+        "next": null,
+        "process": {
+          "bpmnProcessId": "shipping",
+          "tenantId": "eu"
+        },
+        "refusedVariableConditions": [
+          "ordering",
+          "date"
+        ],
+        "rows": [
+          {
+            "businessKey": "bk-2251830813685344",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "hasIncident": true,
+            "id": "2251830813685344",
+            "startedAt": "2026-10-09T12:48:41.000Z",
+            "state": "running"
+          }
+        ]
+      },
+      "formatVersion": 2,
+      "screen": "instances"
+    }
+  },
+  "sent": [
+    "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
+    "GET /v2/topology [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/statistics/process-instances-by-version [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]",
+    "POST /v2/process-instances/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_screen"
+}

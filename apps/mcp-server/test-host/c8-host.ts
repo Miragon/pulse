@@ -27,6 +27,8 @@ export interface Scenario {
 export interface HostLog {
   originalResult: { content?: { type: string; text?: string }[] } | null
   toolCalls: { name: string; arguments: Record<string, unknown> }[]
+  /** Every other method the view sent, in order (a hand-off's `ui/message`). */
+  methods: string[]
 }
 
 export const BOARD_ARGS = { view: "board", board: ORDERS_BOARD }

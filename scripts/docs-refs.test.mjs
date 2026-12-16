@@ -761,8 +761,9 @@ const DOCS_BUDGETS = {
   // Cancel, its grant, its read first and the laws its legs prove; raised for a number past 2^53,
   // #919: the JSON the model's reads give beside its value, written back as it was read; raised
   // for a person's login (oauth) the server refuses by name while the editors and the CLI take it,
-  // owner decisions 2026-12-12, and for the CLI's nightly leg that logs a person in that day).
-  "mcp/camunda8.md": 3920,
+  // owner decisions 2026-12-12, and for the CLI's nightly leg that logs a person in that day;
+  // raised for the ticket draft a cluster's job row hands off, #941).
+  "mcp/camunda8.md": 3930,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -827,7 +828,8 @@ const DOCS_BUDGETS = {
   // Raised for pulse status on a Camunda 8 cluster: what it gives as engine_status does, its lower
   // bounds and nulls, --fail-on without a status, and its options there (#841 L4), and its
   // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841), and
-  // a named process's open user tasks as listed, where engine_status may say null (#941 call 2).
+  // a named process's open user tasks, null where engine_status says so (#941 call 2 and the
+  // owner decision of 2026-12-15).
   "cli/workflow-commands.md": 660,
   // Raised for how to find a command, with Tab or without it (#494).
   "cli/commands.md": 760,

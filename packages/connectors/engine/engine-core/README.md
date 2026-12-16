@@ -61,8 +61,9 @@ kit.registerJobLaws(async () => ({
 ```
 
 The kit binds every law to any `(name, fn)` runner and throws an `Error` naming the law and what
-it found when one fails. Your harness deploys diagrams with the world's element ids into your engine and seeds the
-world's instances; the fake seeds it in memory. An engine whose reads lag behind its writes
+it found when one fails. Your harness deploys diagrams with the world's element ids into your engine,
+the review assigned to `WORLD_TASK_ASSIGNEE`, and seeds the world's instances; the fake seeds it in
+memory. An engine whose reads lag behind its writes
 declares `writeVisibility`, one whose bulk work runs in the background `asyncWork`. The tenant
 laws read the tenant world beside the read world: the world's keys deployed in two tenants
 (`WORLD_TENANT_DEPLOYMENTS`) beside a process of its own in `pulse-north`, `pulse-claim`, whose
@@ -104,7 +105,7 @@ port calls its port, so a harness that answers no `VariableChanges`, or register
 it, reads no ended instance's Long. `registerVariableChangeLaws` takes a subset of
 its laws as a second argument, as `registerRuntimeLaws` does; a subset admits nothing by the
 admission rule, which counts a set only where a dialect registers it whole. The kit proves itself:
-249 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
+253 saboteurs, each the fake with one flaw, fail exactly their laws, a write port's saboteur only
 its port's and those it holds with another port (the package's `test/`).
 
 ## What it provides
@@ -156,7 +157,7 @@ its port's and those it holds with another port (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 81 read laws, 17 command laws, a
+- **`./testing`:** the conformance kit (`ConformanceKit` with 82 read laws, 17 command laws, a
   set per write port, 2 incident retry, 4 variable change, 3 token move, 4 bulk cancellation and 3
   instance migration laws, and 1 migration stop law the migration and the bulk port hold together,
   4 instance cancellation laws beside them over `WORLD_CANCEL_INSTANCES`,
@@ -282,19 +283,23 @@ holds a part (`part`, below). Camunda 7 reads its task query sorted by creation 
 counts by its task count, an element alone by a walk of its tasks, a lower bound past 5,000;
 Camunda 8 searches its user tasks in the six states of a task not yet ended, by creation, and
 counts by the search's total, a lower bound past 10,000, with its open job-worker user tasks,
-which its search cannot list (below). Four read laws hold both dialects to them over the world: the
+which its search cannot list (below). Five read laws hold both dialects to them over the world: the
 open tasks are ORD-1001's on order@1 and ORD-2001's on order@2, both at the review, in every
 scope (the engine, a process with and without its tenant, a version, an element, a process or a
 version with the element, and an instance), none of ended ORD-1003, of failing ORD-1002 or of
 pulse-dispatch; each names its instance, its version and the element of the user task wait
-`getInstanceDetail` names for the instance; a count equals a walk of the search in every scope,
+`getInstanceDetail` names for the instance; each names the assignee its user task assigns it,
+`WORLD_TASK_ASSIGNEE` (`demo`, which each dialect's copy of the order diagram assigns the review,
+the neutral diagram none), as the instance's user task wait does; a count equals a walk of the
+search in every scope,
 exactly, oldest first, every page of one but the last full and the pages in the order of one page;
 and a listing the engine reads whole names no page a part, the world holding no job-worker user
 task. A tenant law holds a filter with a tenant to that tenant's open tasks over the tenant world,
 whose claim waits at its check in `pulse-north`, and no tenant to those of none. Their saboteurs
 count or list a task of the ended instance, ignore the element, the version, the instance or the
 tenant in the search or the count, read no tenant as every tenant, count a version's process for
-the version, name no element or another version, list the newest first or a page in reverse,
+the version, name no element or another version, no assignee or another one on the task or its
+wait, list the newest first or a page in reverse,
 count past the search, call an exact count a lower bound, leave a page short of its limit, ignore
 the cursor, or name every page or a page after the first a part.
 

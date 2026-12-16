@@ -54,18 +54,21 @@
       ],
       "exitCode": 0,
       "sent": [
+        "GET /v2/process-definitions/2251799813685330/xml",
         "GET /v2/topology",
         "POST /v2/incidents/search",
         "POST /v2/jobs/search",
+        "POST /v2/process-definitions/2251799813685330/statistics/element-instances",
         "POST /v2/process-definitions/search",
         "POST /v2/process-definitions/statistics/process-instances-by-version",
+        "POST /v2/user-tasks/search",
         "POST /v2/user-tasks/search"
       ],
       "stderrLines": [
         ""
       ],
       "stdoutLines": [
-        "{\"engine\":{\"url\":\"http://127.0.0.1:<port>/v2\",\"version\":\"8.9.28\",\"latencyMs\":0},\"status\":\"ok\",\"findings\":[],\"definitions\":[{\"key\":\"pulse-process-7\",\"name\":\"Process 7\",\"latestVersion\":1,\"versions\":null,\"instances\":1,\"failedJobs\":0,\"incidents\":0}],\"incidents\":[],\"rootIncidentsTotal\":0,\"incidentsTotal\":null,\"propagated\":null,\"externalTasks\":null,\"jobs\":null,\"tasks\":{\"open\":1},\"batches\":null,\"unread\":[\"incidentsTotal\",\"propagated\",\"externalTasks\",\"jobs\",\"batches\",\"definitions.versions\"]}",
+        "{\"engine\":{\"url\":\"http://127.0.0.1:<port>/v2\",\"version\":\"8.9.28\",\"latencyMs\":0},\"status\":\"ok\",\"findings\":[],\"definitions\":[{\"key\":\"pulse-process-7\",\"name\":\"Process 7\",\"latestVersion\":1,\"versions\":null,\"instances\":1,\"failedJobs\":0,\"incidents\":0}],\"incidents\":[],\"rootIncidentsTotal\":0,\"incidentsTotal\":null,\"propagated\":null,\"externalTasks\":null,\"jobs\":null,\"tasks\":null,\"batches\":null,\"unread\":[\"incidentsTotal\",\"propagated\",\"externalTasks\",\"jobs\",\"batches\",\"definitions.versions\"]}",
         ""
       ]
     }

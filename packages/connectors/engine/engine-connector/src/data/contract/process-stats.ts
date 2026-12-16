@@ -7,10 +7,12 @@
  * name it in, folded and listed in `tenants`.
  *
  * - Now: running and instances with an incident, each version's as the cluster's statistics give
- *   them (`listVersions`, what the process screen shows), summed; the open root incidents as the
- *   engine screen's list of processes counts them (`readEngineProcesses`, what `engine_status` and
- *   `engine_get_screen` show, D2), `incidentsAtLeast` where its search stopped counting; the last
- *   24 hours' starts and ends as below.
+ *   them (what the process screen shows, read without the versions' open incidents,
+ *   `listVersionRuns`), summed; the open root incidents as the engine screen's list of processes
+ *   counts them (`readEngineProcesses`, what `engine_status` and `engine_get_screen` show, D2),
+ *   `incidentsAtLeast` where its search stopped counting, the counted versions' own
+ *   (`listVersions`) only where the list has no row of the key yet; the last 24 hours' starts and
+ *   ends as below.
  * - Over the range: per bucket the instances that started in it and those that ended in it, the
  *   contract's counts in a time window (`countInstances` with `startedAfter`/`startedBefore`,
  *   `endedAfter`/`endedBefore`, from the bucket's start inclusive to its end exclusive), passed
@@ -28,10 +30,13 @@
  *   the versions its numbers come from show an instance with incident or an open incident, summed,
  *   `failedJobsAtLeast` where the cluster stopped counting; primary, as on Camunda 7.
  * - Its open user tasks (#841 U4): the key's process in each tenant its counted versions span, one
- *   count of the contract's open user tasks a tenant (process-open-tasks.ts), summed, 0 without a
- *   read where no version of a tenant runs something, `openTasksAtLeast` where the cluster stopped
- *   counting, null where a Camunda user task runs a token while the cluster lists none of the
- *   tenant's tasks (decision 13); primary, as on Camunda 7.
+ *   count of the contract's open user tasks a tenant (process-open-tasks.ts), summed,
+ *   `openTasksAtLeast` where the cluster stopped counting, null where a Camunda user task runs a
+ *   token while the cluster lists none of the tenant's tasks (decision 13); a tenant where no
+ *   version runs something is counted as `engine_status` counts a key without a running version
+ *   (#941, 2026-12-15), null where the cluster lists none of its Camunda user tasks while the
+ *   list's row or the versions show an open incident or an instance with incident, or a task
+ *   listed shows its instances run; primary, as on Camunda 7.
  * - `null` for what the contract does not hold, each named in `unread`: the counts and durations
  *   per end event, the median and P90 (8.9's search sorts by no
  *   duration), the history's time to live and where it keeps from (not in `/v2`). Every count of a
@@ -54,13 +59,13 @@ import {
   IsoTimestamp,
   type ProcessRuntime,
   TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnProcessEndEventIds } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import type { WatchedAnswer } from "../answer-parts.js"
 import { DAY_MS } from "../engine-reads.js"
 import type {
@@ -74,7 +79,8 @@ import type { BucketRange, BucketSpan } from "../stats-buckets.js"
 import { countedVersionsOf } from "./counted-versions.js"
 import { enrichment, type Missed } from "./enrichment.js"
 import { failedJobsOfVersions, type StatsRows } from "./job-counts.js"
-import { type ProcessTasks, readProcessOpenTasks } from "./process-open-tasks.js"
+import { processOpenTasks, troubledTenantsOf } from "../../lib/engine/cluster-tasks.js"
+import type { ProcessTasks } from "./process-open-tasks.js"
 
 /** What a cluster's answer leaves null, each by its path. */
 const UNREAD: readonly ProcessStatsUnread[] = [
@@ -187,15 +193,26 @@ function rowsOf(
 /**
  * The open root incidents of what `query` counts as the engine screen's list of processes counts
  * them (D2): the key's row in each tenant, or in the tenant named, summed. Where the list, read on
- * its floor, has no row of it yet (a process deployed since), the counted versions' counts.
+ * its floor, has no row of it yet (a process deployed since), the counted versions' counts, as the
+ * contract's versions count them (`listVersions`), read only then: the counted versions were read
+ * with their runs alone, and the call shares their search and statistics with this read (#941).
  */
-function openIncidentsOf({ listed, versions }: StatsRows): OpenIncidents {
-  return summed(listed.length > 0 ? listed : versions)
+async function openIncidentsOf(
+  runtime: ProcessRuntime,
+  { processDefinitionKey }: StatsQuery,
+  { listed, versions }: StatsRows,
+): Promise<OpenIncidents> {
+  if (listed.length > 0) return summed(listed)
+  const counted = new Set(versions.map(({ definition }) => definition.id))
+  const tenants = [...new Set(versions.map(({ definition }) => definition.tenantId))]
+  const key = BpmnProcessId(processDefinitionKey)
+  const lists = await Promise.all(tenants.map((tenant) => runtime.listVersions(key, tenant)))
+  return summed(lists.flat().filter(({ definition }) => counted.has(definition.id)))
 }
 
 /** What holds now: the counted versions' running summed, the open incidents as `incidents` says. */
-function nowOf(summaries: readonly VersionSummary[], incidents: OpenIncidents) {
-  const sum = (count: (summary: VersionSummary) => number) =>
+function nowOf(summaries: readonly VersionRuns[], incidents: OpenIncidents) {
+  const sum = (count: (summary: VersionRuns) => number) =>
     summaries.reduce((total, summary) => total + count(summary), 0)
   return {
     running: sum(({ running }) => running),
@@ -266,21 +283,21 @@ async function readCounts(
   const missed: Missed = { part: false }
   const rows: StatsRows = { listed: rowsOf(listed.definitions, query), versions: counted.summaries }
   const diagram = enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed)
-  const [xml, started, ended, failedJobs, openTasks] = await Promise.all([
+  const [xml, started, ended, failedJobs, openTasks, incidents] = await Promise.all([
     diagram,
     perBucket(count, query.range, totals.started, startedIn),
     perBucket(count, query.range, totals.ended, endedIn),
     failedJobsOfVersions({ engine, runtime }, rows),
     diagram.then((read) =>
-      readProcessOpenTasks({
-        runtime,
+      processOpenTasks(runtime, {
         key: processDefinitionKey,
         summaries: counted.summaries,
         diagram: { id: counted.diagram.id, xml: read },
+        troubled: troubledTenantsOf(rows.listed),
       }),
     ),
+    openIncidentsOf(runtime, query, rows),
   ])
-  const incidents = openIncidentsOf(rows)
   return {
     counted,
     listedAt: Math.min(listed.asOf.getTime(), failedJobs.readAt ?? Infinity),

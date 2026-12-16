@@ -170,8 +170,8 @@
     "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/incidents/search [Bearer c8-access-token]",
     "POST /v2/incidents/search [Bearer c8-access-token]",
-    "POST /v2/incidents/search [Bearer c8-access-token]",
-    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
+    "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/2251799813689375/statistics/element-instances [Bearer c8-access-token]",
@@ -179,7 +179,9 @@
     "POST /v2/process-definitions/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/search [Bearer c8-access-token]",
     "POST /v2/process-definitions/statistics/process-instances [Bearer c8-access-token]",
-    "POST /v2/process-definitions/statistics/process-instances-by-version [Bearer c8-access-token]"
+    "POST /v2/process-definitions/statistics/process-instances-by-version [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]",
+    "POST /v2/user-tasks/search [Bearer c8-access-token]"
   ],
   "tool": "engine_activity_counts"
 }

@@ -10,7 +10,7 @@ import type { TokenRecord, TokenStore } from "@miragon/pulse-http/oauth"
 import type { OAuthConfig } from "../../config/types.js"
 import { readCache, withCacheLock, writeCache } from "./cache.js"
 import { notLoggedIn, otherIdentity, removedWhileRunning } from "./errors.js"
-import { receivedAt } from "./expiry.js"
+import { expiryOf, receivedAt } from "./expiry.js"
 import { sanitize } from "./http.js"
 import { identityOf, sameIdentity } from "./identity.js"
 import { idTokenClaims } from "./token.js"
@@ -47,9 +47,10 @@ function rejectionOf(record: TokenRecord): CachedLogin["refreshRejected"] {
 }
 
 /**
- * The login after the package wrote `record` over `base`: its tokens and expiries, the display
- * values of a new ID token (else the old ones), a refresh time when the token is new, and a
- * recorded refusal. Endpoints, identity and the login time stay.
+ * The login after the package wrote `record` over `base`: its tokens and expiries (within the
+ * times a date holds, `expiryOf`), the display values of a new ID token (else the old ones), a
+ * refresh time when the token is new, and a recorded refusal. Endpoints, identity and the login
+ * time stay.
  */
 function mergedLogin(base: CachedLogin, record: TokenRecord): CachedLogin {
   const claims = idTokenClaims(record.idToken)
@@ -61,9 +62,9 @@ function mergedLogin(base: CachedLogin, record: TokenRecord): CachedLogin {
     endpoints: base.endpoints,
     tokenType: "Bearer",
     accessToken: record.accessToken,
-    expiresAt: record.expiresAt ?? null,
+    expiresAt: expiryOf(record.expiresAt),
     refreshToken: record.refreshToken ?? null,
-    refreshExpiresAt: record.refreshExpiresAt ?? null,
+    refreshExpiresAt: expiryOf(record.refreshExpiresAt),
     scope: record.scope ?? null,
     subject: claims.subject ?? base.subject,
     user: claims.user ?? base.user,
