@@ -9,12 +9,8 @@
  * name the elements read in it.
  */
 
-import {
-  BpmnProcessId,
-  DefinitionId,
-  type TenantId,
-  type VersionSummary,
-} from "@miragon/pulse-engine-core"
+import { BpmnProcessId, DefinitionId, type TenantId } from "@miragon/pulse-engine-core"
+import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import type { ActivityCountsArgs } from "../activity-counts-data.js"
 import type { VersionStatistics } from "./element-counts.js"
 
@@ -36,7 +32,7 @@ export interface ElementScope {
  */
 export function elementScopesOf(
   args: ActivityCountsArgs,
-  summaries: readonly VersionSummary[],
+  summaries: readonly VersionRuns[],
   versions: readonly VersionStatistics[],
 ): ElementScope[] {
   if (args.version !== undefined) {

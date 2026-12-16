@@ -79,9 +79,10 @@ tasks, or a board reads `engine_get_screen` (`screen` `engine`, `instance`, `ins
 the whole engine, `find` with its `text`, `incidents`, one version's or the whole engine's beside
 the processes that hold them, narrowed by `processInstanceId`, `activityId`, `incidentType`,
 `incidentTimestampAfter` and `incidentTimestampBefore` (a filtered page counts no process), `jobs`,
-its open jobs or with `failedOnly` those without retries, beside the counts of both, or `tasks`, its
-open user tasks, the oldest first, of a version, a process, an element (`activityId`) or an
-instance (`processInstanceId`), beside their count (`totals`, a lower bound named in
+its open jobs or with `failedOnly` those without retries, of an element (`activityId`) or an
+instance (`processInstanceId`) too, beside the counts of both, or `tasks`, its open user tasks, the
+oldest first, of a version, a process, an element (`activityId`) or an instance
+(`processInstanceId`), beside their count (`totals`, a lower bound named in
 `openTasksAtLeast`; `part: true` where its rows may miss some), which a page shows and never counts
 from the rows) or `engine_get_board` the same way, and every version's counts per element of a
 process read `engine_activity_counts`: the tool joins its variant's list in `VARIANT_TOOLS` and

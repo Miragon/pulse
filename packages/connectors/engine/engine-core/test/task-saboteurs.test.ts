@@ -39,6 +39,25 @@ function eachTask(rewrite: (task: OpenTask) => OpenTask): WorldSabotage {
   return listedThrough((found) => ({ ...found, items: found.items.map(rewrite) }))
 }
 
+function eachUserTaskWait(rewrite: (assignee: string | undefined) => string | undefined) {
+  const sabotage: WorldSabotage = (runtime) => ({
+    getInstanceDetail: async (instanceId) => {
+      const detail = await runtime.getInstanceDetail(instanceId)
+      const waitStates = detail?.waitStates.map((wait) =>
+        wait.kind === "userTask"
+          ? { ...without(wait, ["assignee"]), ...named(rewrite(wait.assignee)) }
+          : wait,
+      )
+      return detail && waitStates && { ...detail, waitStates }
+    },
+  })
+  return sabotage
+}
+
+function named(assignee: string | undefined) {
+  return assignee === undefined ? {} : { assignee }
+}
+
 function pagedInOrder(compare: (left: OpenTask, right: OpenTask) => number): WorldSabotage {
   return (runtime) => ({
     searchOpenTasks: async (filter, page) => {
@@ -154,6 +173,26 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
           : task,
       )(runtime, worlds),
     [CASE.tasksNameTheirPlace],
+  ],
+  [
+    "a task names no assignee",
+    eachTask((task) => without(task, ["assignee"])),
+    [CASE.tasksNameTheirAssignee],
+  ],
+  [
+    "a task names an assignee its user task does not assign",
+    eachTask((task) => ({ ...task, assignee: "someone-else" })),
+    [CASE.tasksNameTheirAssignee],
+  ],
+  [
+    "a user task wait names no assignee",
+    eachUserTaskWait(() => undefined),
+    [CASE.tasksNameTheirAssignee],
+  ],
+  [
+    "a user task wait names another assignee than its task",
+    eachUserTaskWait((assignee) => `${assignee ?? ""}-else`),
+    [CASE.tasksNameTheirAssignee],
   ],
   [
     "the newest task comes first",

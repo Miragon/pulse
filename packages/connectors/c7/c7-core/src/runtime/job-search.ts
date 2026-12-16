@@ -54,13 +54,19 @@ const MOST_WALKED = 10 * PAGE_SIZE
 /** The order of that walk: by id alone, which no run of a job moves. */
 const BY_ID = { sortBy: "jobId", sortOrder: "asc" } as const
 
+/** The lists of an element's jobs: its own and its multi-instance body's (`activitiesOf`). */
+const ELEMENT_LISTS = 2
+
 /**
- * Whether `after` is a cursor of the job search without an element, a row's place in its order
- * without ties (`TiedPages`), which a surface checks a cursor a caller typed by before it reads:
- * the search fails any other with a `RangeError`.
+ * Whether `after` is a cursor of the job search of `filter`, which a surface checks a cursor a
+ * caller typed by before it reads: without an element a row's place in its order without ties
+ * (`TiedPages`), at an element the places of its list and its body's (`ElementLists`). The search
+ * fails any other with a `RangeError`.
  */
-export function isJobCursor(after: string): boolean {
-  return TiedPages.isCursor(after)
+export function isJobCursor(after: string, filter: Pick<JobFilter, "elementId"> = {}): boolean {
+  return filter.elementId === undefined
+    ? TiedPages.isCursor(after)
+    : ElementLists.isCursor(after, ELEMENT_LISTS)
 }
 
 /** Whether `row` runs in a process instance. */

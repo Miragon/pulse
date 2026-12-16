@@ -58,7 +58,7 @@ describe("what the screen tool refuses of its task list, before it reads", () =>
       { screen: "tasks", tenantId: "pulse-north" },
       "Screen tasks takes tenantId with processDefinitionKey alone.",
     ],
-    [{ screen: "jobs", activityId: "Task" }, "Screen jobs takes no activityId."],
+    [{ screen: "causes", processInstanceId: "pi-1" }, "Screen causes takes no processInstanceId."],
   ])("%j: %s", async (args, message) => {
     expect(await refusalOf(RECORDED_C7, "engine_get_screen", args)).toBe(
       `[INVALID_SELECTION] ${message}`,

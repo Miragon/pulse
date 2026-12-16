@@ -189,6 +189,8 @@ describe("a job's row", () => {
     fireEvent.click(within(row).getByText("Card declined"))
     fireEvent.keyDown(row, { key: "Enter" })
     fireEvent.click(within(row).getByRole("button", { name: /^More actions \(Job at / }))
+    // Its menu is a portal outside the row: an entry's click hands off and opens nothing.
+    fireEvent.click(screen.getByRole("menuitem", { name: "Draft ticket in chat" }))
     expect(go.mock.calls.map(([intent]) => intent)).toEqual([
       { type: "instance-detail", processInstanceId: "pi-j1" },
       { type: "instance-detail", processInstanceId: "pi-j1" },

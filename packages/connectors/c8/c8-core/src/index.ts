@@ -4,6 +4,7 @@ export { IncidentTypes } from "./mapping/incident-types.js"
 export { Keys } from "./mapping/keys.js"
 export type { ClusterProcesses } from "./model/cluster-processes.js"
 export type { JobFilter } from "./model/jobs.js"
+export type { VersionRuns } from "./model/version-runs.js"
 export type {
   GoneVersionIncident,
   ScannedIncident,
@@ -48,6 +49,16 @@ export {
   type IncidentScanOptions,
   IncidentScans,
 } from "./status/incident-scans.js"
+export {
+  type CountedDiagram,
+  type ProcessTaskCount,
+  type ProcessTaskReads,
+  ProcessTasks,
+  type ProcessTasksAsk,
+  type ReadDiagram,
+  type ReadVersions,
+  type TaskKinds,
+} from "./status/process-tasks.js"
 export type { ClusterFinding } from "./status/status-findings.js"
 export { StatusReads } from "./status/status-reads.js"
 export type {

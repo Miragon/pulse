@@ -144,6 +144,49 @@ describe("a runtime", () => {
   })
 })
 
+const TASK_COUNTS: readonly RestRoute[] = [
+  TOPOLOGY,
+  { route: "POST /user-tasks/search", answer: page([], { totalItems: 2 }) },
+  { route: "POST /jobs/search", answer: page([], { totalItems: 1 }) },
+]
+
+describe("a runtime's counts of jobs and open user tasks", () => {
+  test("for one call send the job-worker tasks' count once for a count and its first page", async () => {
+    const { camunda, runtime } = runtimeWith(TASK_COUNTS, IN_ONE_CALL)
+    const order = { bpmnProcessId: BpmnProcessId("order") }
+
+    expect(await runtime.countOpenTasks(order)).toStrictEqual({ count: 3 })
+    expect(await runtime.searchOpenTasks(order, { limit: 1 })).toStrictEqual({
+      items: [],
+      part: true,
+    })
+    expect(await runtime.countOpenTasks(order)).toStrictEqual({ count: 3 })
+    expect(await runtime.countJobs({ ...order, withoutRetries: true })).toStrictEqual({ count: 1 })
+    expect(await runtime.countJobs({ ...order, withoutRetries: true })).toStrictEqual({ count: 1 })
+
+    expect(routesOf(camunda)).toEqual([
+      "GET /topology",
+      "POST /user-tasks/search",
+      "POST /jobs/search",
+      "POST /user-tasks/search",
+      "POST /jobs/search",
+    ])
+  })
+
+  test("without a call send each count anew", async () => {
+    const { camunda, runtime } = runtimeWith(TASK_COUNTS)
+    const order = { bpmnProcessId: BpmnProcessId("order") }
+
+    await runtime.countOpenTasks(order)
+    await runtime.searchOpenTasks(order, { limit: 1 })
+    await runtime.countJobs({ ...order, withoutRetries: true })
+    await runtime.countJobs({ ...order, withoutRetries: true })
+
+    expect(routesOf(camunda).filter((route) => route === "POST /jobs/search")).toHaveLength(4)
+    expect(routesOf(camunda).filter((route) => route === "POST /user-tasks/search")).toHaveLength(2)
+  })
+})
+
 describe("a part of a runtime for one call", () => {
   const wordsOf = () => ({ message: "failed" })
 

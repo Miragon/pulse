@@ -227,7 +227,7 @@ const jobsFeed = contractFeed({
   name: ENGINE_SCREEN_JOBS_DATA,
   title: "Job list data (internal)",
   description:
-    "Internal JSON feed (no UI) for a page's job list: a page of 50 open jobs of one engine or one version, those without retries first, and on every page the count of every open job and of those without retries.",
+    "Internal JSON feed (no UI) for a page's job list: a page of 50 open jobs of one engine or one version, at one element or of one instance, those without retries first, and on every page the count of every open job and of those without retries.",
   dialects: EVERY_DIALECT,
   shape: {
     definitionId: z
@@ -235,12 +235,14 @@ const jobsFeed = contractFeed({
       .min(1)
       .optional()
       .describe("One version's id; the whole engine without it."),
+    element: z.string().min(1).optional().describe("An element the jobs run at."),
+    instance: z.string().min(1).optional().describe("A process instance's id."),
     failedOnly: z.boolean().optional().describe("Only the jobs without retries."),
     after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
   },
   engines: "contract",
-  read: ({ definitionId, failedOnly, after }, engine) =>
-    buildJobListData(engine, { definitionId, failedOnly, after }),
+  read: ({ definitionId, element, instance, failedOnly, after }, engine) =>
+    buildJobListData(engine, { definitionId, element, instance, failedOnly, after }),
 })
 
 const tasksFeed = contractFeed({
