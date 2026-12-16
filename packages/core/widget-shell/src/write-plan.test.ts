@@ -128,6 +128,7 @@ describe("a destructive write's first call", () => {
     const { call, sent } = registered()
     const before = Date.now()
     const answer = json(await call({ processInstanceId: "pi-1", engine: "test-a" }))
+    const after = Date.now()
     expect(sent).toEqual([])
     expect(answer).toMatchObject({
       status: "planned",
@@ -140,9 +141,12 @@ describe("a destructive write's first call", () => {
       },
     })
     expect(answer.planToken).toMatch(/^v1\.[\w-]+\.[\w-]+$/)
+    // Five minutes from the signing's whole second, which lies between before and after: a second
+    // that turned between them put it 13 ms past before's five minutes (main, 2026-12-16).
     const expires = Date.parse(String(answer.expiresAt))
-    expect(expires - before).toBeGreaterThan(4 * 60 * 1000)
-    expect(expires - before).toBeLessThanOrEqual(5 * 60 * 1000)
+    const lifetime = 5 * 60 * 1000
+    expect(expires).toBeGreaterThanOrEqual(Math.floor(before / 1000) * 1000 + lifetime)
+    expect(expires).toBeLessThanOrEqual(Math.floor(after / 1000) * 1000 + lifetime)
   })
 
   it("refuses as the call would, before any plan: its target's refusal", async () => {
