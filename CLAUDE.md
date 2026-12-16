@@ -621,7 +621,12 @@ for every workspace package.
      statistics, never a capped page or scan. The named exceptions are c7-core's
      `ElementStatisticsReader`, which reads the incidents at a version's call activities whole to
      tell root incidents from copies
-     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`), and the
+     (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`), its
+     `JobSearch` and `TaskReader`, which walk by id, 500 a request, to count a process's or a
+     version's message jobs and an element's tasks in an instance, since the engine's count holds
+     those outside one, each a lower bound (`atLeast`) past 5,000
+     (`packages/connectors/c7/c7-core/src/runtime/job-search.count.test.ts`,
+     `packages/connectors/c7/c7-core/src/runtime/task-reader.outside.test.ts`), and the
      screens' cause list (`CauseList`, D10's point 11 of `apps/vscode/docs/adr/ui-foundation.md`),
      which groups each engine's newest open root incidents by process and cause, a group `≥ n`
      where the read stopped; its process heads are the statistics' counts, raised to the read
@@ -918,7 +923,8 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   Xvfb on `engine:up`'s engine, for a pull request in the vscode-camunda7 scope, forks included);
   the Camunda 8 suites in `Engines (Camunda 8)`
   (`.github/workflows/engines-camunda8.yml`: H2 for a pull request in the camunda8 scope of
-  `scripts/ci-scopes.mjs`, never one from a fork, Elasticsearch and OIDC nightly), with Pulse for
+  `scripts/ci-scopes.mjs`, the CLI's cluster suite in its own job in the cli-camunda8 scope, never
+  one from a fork, Elasticsearch and OIDC nightly), with Pulse for
   VS Code's e2e on a cluster (`test:e2e:c8` under Xvfb: OIDC on 8.10 for a pull request in the
   vscode-camunda8 scope, the other logins nightly). The check `Engines` reads them all and fails
   on a leg that neither passed nor skipped (`scripts/check-github-config-engines.mjs`).

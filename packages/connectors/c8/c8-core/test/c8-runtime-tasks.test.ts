@@ -1,4 +1,4 @@
-import { InstanceId } from "@miragon/pulse-engine-core"
+import { BpmnProcessId, InstanceId } from "@miragon/pulse-engine-core"
 import { describe, expect, test } from "vitest"
 import type { C8WordsOf } from "../src/c8-failures.js"
 import { C8Runtime } from "../src/c8-runtime.js"
@@ -35,6 +35,21 @@ describe("the open user tasks of the C8 runtime", () => {
     expect(camunda.requests.map(({ route }) => route).toSorted()).toEqual(
       ["GET /topology", TASKS, JOBS, TASKS, JOBS].toSorted(),
     )
+  })
+
+  test("count a job-worker task whose job ran out of retries, as its process's jobs without retries count it", async () => {
+    const outOfRetries = jobRow("9", { ...JOB_WORKER_TASK, state: "FAILED", retries: 0 })
+    const { runtime } = runtimeWith([
+      TOPOLOGY,
+      { route: TASKS, answer: taskSearchOver([]) },
+      { route: JOBS, answer: jobSearchOver([outOfRetries, jobRow("10")]) },
+    ])
+    const order = BpmnProcessId("order")
+
+    expect(await runtime.countOpenTasks({ bpmnProcessId: order })).toStrictEqual({ count: 1 })
+    expect(await runtime.countJobs({ bpmnProcessId: order, withoutRetries: true })).toStrictEqual({
+      count: 1,
+    })
   })
 
   test.each([

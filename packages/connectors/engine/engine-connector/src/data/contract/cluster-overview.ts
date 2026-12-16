@@ -21,9 +21,14 @@
  * none (cluster-health.ts).
  */
 
-import type { DefinitionSummary, JobCount, VerdictThresholds } from "@miragon/pulse-engine-core"
+import type {
+  DefinitionSummary,
+  JobCount,
+  ProcessRuntime,
+  VerdictThresholds,
+} from "@miragon/pulse-engine-core"
 import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
@@ -73,16 +78,24 @@ function failedTotalOf(
     : { totalFailedJobs: count }
 }
 
+/** How the overview is read: when it began, and the runtime of the call where it holds one. */
+interface OverviewRead {
+  readonly now?: () => Date
+  /** The call's runtime, which its other reads share (the cockpit's start, the health beside it). */
+  readonly runtime?: ProcessRuntime
+}
+
 /**
  * The overview's processes of the cluster `engine`, counted as the health judges by `thresholds`,
- * read at `now` on the engine screen's and the scan's floors, through one runtime a call.
+ * read at `now` on the engine screen's and the scan's floors, through a part of the call's
+ * `runtime` where it names one, else through one runtime of its own.
  */
 export async function buildClusterOverviewData(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
-  now: () => Date = () => new Date(),
+  { now = () => new Date(), runtime: call }: OverviewRead = {},
 ): Promise<CockpitDashboardData> {
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine, call)
   const [{ definitions }, scan] = await Promise.all([
     readEngineProcesses(engine, { now, runtime }),
     scanClusterIncidents(engine, { runtime }),

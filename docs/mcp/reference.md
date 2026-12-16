@@ -91,9 +91,10 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   root incidents, narrowed by `processInstanceId`, `activityId`, `incidentType`,
   `incidentTimestampAfter` and `incidentTimestampBefore` as `engine_list_incidents` takes them,
   the processes' counts on the whole engine's unfiltered first page alone; `jobs`, open jobs
-  (`failedOnly`: those without retries) with both counts; `tasks`, open user tasks, the oldest
-  first, with their count, `activityId` and `processInstanceId` (`part`: the rows may miss some),
-  each with a version or a process as `instances` takes them and `after`; and `causes`, open root
+  (`failedOnly`: those without retries) with both counts, `activityId` and `processInstanceId` (a
+  narrowed list holds no start event's job); `tasks`, open user tasks, the oldest first, with their
+  count, `activityId` and `processInstanceId` (`part`: the rows may miss some), each with a version
+  or a process as `instances` takes them and `after`; and `causes`, open root
   incidents by process and cause from the newest 2,000 (a cluster's 1,000), lower bounds past
   them, by `processDefinitionKey`, `tenantId`, `activityId`, `incidentType`,
   `incidentTimestampBefore` and `messageSignature`, a cause's incidents by `after`) and

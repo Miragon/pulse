@@ -71,6 +71,8 @@ describe("the process of a Camunda 8 cluster whose count of an element's open us
       Activity_ReviewOrder: [2, 0],
       Activity_ChargePayment: [0, 1],
     })
-    expect(counted).toHaveLength(3)
+    // Each read counts the review and the charge, whose token ORD-1002's incident holds on
+    // order@1, a version other than the diagram's (#941): the view, the tool, the view again.
+    expect(counted).toHaveLength(6)
   })
 })

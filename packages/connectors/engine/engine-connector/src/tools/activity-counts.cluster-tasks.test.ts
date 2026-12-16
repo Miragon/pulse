@@ -2,14 +2,15 @@
  * `engine_activity_counts` counts a Camunda 8 cluster's open user tasks per element (#841, slice
  * U3), over the kit's fake engine on a camunda8 profile, the runtime handed in as the engine
  * contract's: one count of the contract's open user tasks (`countOpenTasks`) per element the
- * diagram draws as a user task that holds a token in a version that runs something, in the key's
- * process of each tenant where every version is counted, else in the version asked, and where it
- * counts any the oldest (`searchOpenTasks`, one row); every other element 0 without a read; null
- * where a Camunda user task runs a token while the cluster lists none (decision 13), 0 at a
- * job-worker user task's or at one whose token an incident holds; a lower bound where the cluster
- * stopped counting, the oldest unknown where it counts tasks its search cannot list; primary, so a
- * failed count fails the call by the contract's failure; read with the answer, on its floor of
- * 30 s. The sums over a process's tenants are element-open-tasks.test.ts's.
+ * diagram draws as a user task that holds a token in a version that runs something, or that holds
+ * one in a version other than the diagram's (the diagram tells its own version's alone, #941), in
+ * the key's process of each tenant where every version is counted, else in the version asked, and
+ * where it counts any the oldest (`searchOpenTasks`, one row); every other element 0 without a
+ * read; null where a Camunda user task runs a token while the cluster lists none (decision 13), 0
+ * at a job-worker user task's or at one whose token an incident holds; a lower bound where the
+ * cluster stopped counting, the oldest unknown where it counts tasks its search cannot list;
+ * primary, so a failed count fails the call by the contract's failure; read with the answer, on its
+ * floor of 30 s. The sums over a process's tenants are element-open-tasks.test.ts's.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -46,6 +47,8 @@ const AT_REVIEW: TaskFilter = {
   tenantId: null,
   elementId: REVIEW,
 }
+/** The charge, a service task where ORD-1002's incident on order@1 holds a token. */
+const AT_CHARGE: TaskFilter = { ...AT_REVIEW, elementId: ElementId("Activity_ChargePayment") }
 /** ORD-1001's review task, the world's oldest. */
 const OLDEST_TASK = "2026-10-21T08:00:01.000Z"
 const REVIEW_TAG = '<bpmn:userTask id="Activity_ReviewOrder" name="Review order">'
@@ -92,12 +95,14 @@ describe("engine_activity_counts counts a cluster's open user tasks per element"
 
     const order = await counts({ processDefinitionKey: "pulse-order" })
 
-    // ORD-1001 on order@1 and ORD-2001 on order@2 wait at the review; the charge is no user task.
+    // ORD-1001 on order@1 and ORD-2001 on order@2 wait at the review. The charge is no user task
+    // on order@2's diagram, but ORD-1002's incident holds its token on order@1, which that diagram
+    // cannot tell of: its count, not the diagram, says none waits there.
     expect(tasksOf(order.activities)).toEqual({
       Activity_ReviewOrder: [2, false, OLDEST_TASK],
       Activity_ChargePayment: [0, false, null],
     })
-    expect(counted).toEqual([AT_REVIEW])
+    expect(counted).toEqual([AT_REVIEW, AT_CHARGE])
     expect(searched).toEqual([AT_REVIEW])
   })
 
@@ -150,7 +155,7 @@ describe("engine_activity_counts counts a cluster's open user tasks per element"
 
     // A task listener's incident holds its task open; one at its input does not create it.
     expect(tasksOf(order.activities)).toMatchObject({ Activity_ReviewOrder: [0, false, null] })
-    expect(counted).toEqual([AT_REVIEW])
+    expect(counted).toEqual([AT_REVIEW, AT_CHARGE])
   })
 
   it("counts a lower bound where the cluster stopped counting, the oldest unknown where its search lists not every task", async () => {
@@ -191,7 +196,7 @@ describe("engine_activity_counts counts a cluster's open user tasks per element"
     expect(tasksOf(order.activities)).toMatchObject({
       Activity_ReviewOrder: [2, false, OLDEST_TASK],
     })
-    expect(counted).toHaveLength(2)
+    expect(counted).toHaveLength(4)
   })
 
   it("reads its counts with the answer, once in 30 s for every caller", async () => {
@@ -204,6 +209,6 @@ describe("engine_activity_counts counts a cluster's open user tasks per element"
     vi.setSystemTime(Date.parse("2026-12-07T12:00:31Z"))
     await counts({ processDefinitionKey: "pulse-order" })
 
-    expect(counted).toEqual([AT_REVIEW, AT_REVIEW])
+    expect(counted).toEqual([AT_REVIEW, AT_CHARGE, AT_REVIEW, AT_CHARGE])
   })
 })

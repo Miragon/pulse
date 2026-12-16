@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
 import { listedOf } from "./artifact-arguments.mjs"
+import { OUTPUT_GOLDENS } from "./artifact-kinds.mjs"
 import { ownServerListing } from "./artifact-connector.mjs"
 import { LACKS } from "./artifact-shapes.mjs"
 import {
@@ -10,7 +11,6 @@ import {
   callRemedyOf,
   FIXTURES,
   OTHER_FIXTURES,
-  OUTPUT_GOLDENS,
   pageConfigOf,
   pageToolFindings,
   recordedFindings,

@@ -1,0 +1,91 @@
+{
+  "arguments": {
+    "processInstanceId": "pi-03-01-000006",
+    "screen": "jobs"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"jobs\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"scope\": {",
+          "      \"instanceId\": \"pi-03-01-000006\"",
+          "    },",
+          "    \"segment\": \"all\",",
+          "    \"counts\": {",
+          "      \"all\": 1,",
+          "      \"withoutRetries\": 1",
+          "    },",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"job-pi-03-01-000006\",",
+          "        \"instanceId\": \"pi-03-01-000006\",",
+          "        \"definition\": {",
+          "          \"id\": \"process-04:1:d04v1\",",
+          "          \"bpmnProcessId\": \"process-04\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Process 04\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"retriesLeft\": 0,",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T12:49:50.000Z\"",
+          "      }",
+          "    ],",
+          "    \"next\": null",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "counts": {
+          "all": 1,
+          "withoutRetries": 1
+        },
+        "engine": "prod-1",
+        "next": null,
+        "rows": [
+          {
+            "createdAt": "2026-10-09T12:49:50.000Z",
+            "definition": {
+              "bpmnProcessId": "process-04",
+              "id": "process-04:1:d04v1",
+              "name": "Process 04",
+              "version": 1
+            },
+            "elementId": "charge",
+            "id": "job-pi-03-01-000006",
+            "instanceId": "pi-03-01-000006",
+            "message": "Card declined: insufficient funds",
+            "retriesLeft": 0
+          }
+        ],
+        "scope": {
+          "instanceId": "pi-03-01-000006"
+        },
+        "segment": "all"
+      },
+      "formatVersion": 2,
+      "screen": "jobs"
+    }
+  },
+  "sent": [
+    "GET /job/count",
+    "GET /job/count",
+    "GET /process-definition",
+    "POST /job"
+  ],
+  "tool": "engine_get_screen"
+}

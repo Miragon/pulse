@@ -78,11 +78,11 @@ const CLUSTER_FINDING_CODES: readonly string[] = ["INCIDENTS_CRITICAL", "INCIDEN
  * and nulls mean, `outsideAnyProcess` none since a cluster raises every incident in a process
  * instance. Its open user tasks are those the cluster lists to the server (#841 U4): decision 13's
  * `null`, where a Camunda user task runs and none is listed, guards an element, a process and so a
- * status of named keys (#941 call 2), each key counted as `engine_process_stats` counts it, a key
- * without a row or a running version as the cluster lists it, `null` where its instances run and
- * none of its Camunda user tasks is listed; not the whole cluster's total, which would read every
- * running process's versions to tell, so the rule says what a client without the READ_USER_TASK
- * grant counts there, as the issue's totals rely on that grant.
+ * status of named keys (#941 call 2), each key counted as `engine_process_stats` counts it, a
+ * tenant whose versions run nothing and a key without a row as the cluster lists them, `null`
+ * where its instances run and none of its Camunda user tasks is listed; not the whole cluster's
+ * total, which would read every running process's versions to tell, so the rule says what a client
+ * without the READ_USER_TASK grant counts there, as the issue's totals rely on that grant.
  */
 export function clusterStatusRule(thresholds: VerdictThresholds): string {
   const says = (severity: "critical" | "warning") =>

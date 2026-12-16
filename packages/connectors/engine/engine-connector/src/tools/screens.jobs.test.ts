@@ -7,7 +7,11 @@
  * left beside the read world's two without retries) on a Camunda 8 profile, the runtime handed in
  * as the engine contract's (the recorded wires of both dialects are the numbers tests'); a
  * version's page and a later page on a Camunda 7 profile, whose version ids the kit's world names
- * and whose cursors it hands out (an offset, which a cluster's rule refuses before it reads).
+ * and whose cursors it hands out (an offset, which a cluster's rule refuses before it reads). Since
+ * #941 a list narrows to an element (`activityId`) and an instance (`processInstanceId`), each read
+ * scoped by both, the feed's `element` and `instance` on the same floor (on a Camunda 7 profile,
+ * whose instance ids the kit's world names), and a later page at an element on Camunda 7 reads by
+ * the cursor of the element's two lists, its own and its body's.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -182,5 +186,60 @@ describe("engine_get_screen's job list of a process, of a version and of a later
     expect(asked.counts).toStrictEqual([...BOTH_COUNTS, ...BOTH_COUNTS])
     expect(later).toMatchObject({ counts: { all: 3, withoutRetries: 2 }, next: null })
     expect(later.rows.map(({ retriesLeft }) => retriesLeft)).toEqual([2])
+  })
+})
+
+describe("engine_get_screen's job list at an element and of an instance (#941)", () => {
+  const CHARGE = "Activity_ChargePayment"
+
+  it("narrows a process's jobs to an element, every read scoped, and names it", async () => {
+    const { asked, list } = server()
+    const scope = { bpmnProcessId: "pulse-order", tenantId: null, elementId: CHARGE }
+
+    const data = await list({ processDefinitionKey: "pulse-order", activityId: CHARGE })
+
+    expect(asked.searches).toStrictEqual([[scope, { limit: 50 }]])
+    expect(asked.counts).toStrictEqual([scope, { ...scope, withoutRetries: true }])
+    expect(data.scope).toStrictEqual(scope)
+    expect(data.counts).toStrictEqual({ all: 1, withoutRetries: 1 })
+    expect(data.rows.map(({ elementId }) => elementId)).toEqual([CHARGE])
+  })
+
+  it("reads an instance's jobs by its id, and the feed's of the same instance on the same floor", async () => {
+    const { asked, call, list } = server("c7")
+    const instanceIds = (await list({})).rows.map(({ instanceId }) => instanceId)
+    const instance = instanceIds[2] ?? expect.fail("no third job")
+
+    const data = await list({ processInstanceId: instance, failedOnly: true })
+    const feed = feedPayload(await call(ENGINE_SCREEN_JOBS_DATA, { instance, failedOnly: true }))
+
+    expect(asked.searches.slice(1)).toStrictEqual([
+      [{ instanceId: instance, withoutRetries: true }, { limit: 50 }],
+    ])
+    expect(data.scope).toStrictEqual({ instanceId: instance })
+    expect(data).toMatchObject({ segment: "withoutRetries", counts: { all: 1, withoutRetries: 0 } })
+    expect(data.rows).toEqual([])
+    expect(feed).toEqual(data)
+  })
+
+  it("narrows the whole engine to an element and an instance at once", async () => {
+    const { asked, list } = server("c7")
+    const [first] = (await list({})).rows
+    const instance = first?.instanceId ?? expect.fail("no job")
+    const scope = { instanceId: instance, elementId: first.elementId }
+
+    const data = await list({ processInstanceId: instance, activityId: first.elementId })
+
+    expect(asked.searches.slice(1)).toStrictEqual([[scope, { limit: 50 }]])
+    expect(data.scope).toStrictEqual(scope)
+    expect(data.rows.map(({ id }) => id)).toEqual([first.id])
+  })
+
+  it("reads a later page at an element on Camunda 7 by the cursor of its two lists", async () => {
+    const { asked, list } = server("c7")
+
+    await list({ activityId: CHARGE, after: "1,-" })
+
+    expect(asked.searches).toStrictEqual([[{ elementId: CHARGE }, { limit: 50, after: "1,-" }]])
   })
 })

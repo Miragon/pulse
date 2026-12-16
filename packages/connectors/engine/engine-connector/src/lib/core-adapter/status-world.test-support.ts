@@ -2,7 +2,8 @@
  * c7-core's status world (`seedC7StatusWorld`) on two engines of an image, one at history level
  * FULL and one at NONE, each in a container of its own. The recording script of c7-core's recorded
  * status engine (status-world.record.test.ts) reads the server's surfaces of them through a
- * recording proxy; the engine suite (status-world.engine.test.ts) holds a world seeded on CIB
+ * recording proxy, and that of its recorded screen engine starts its engine as this file starts one
+ * (`startC7Engine`); the engine suite (status-world.engine.test.ts) holds a world seeded on CIB
  * seven or Operaton to the recorded figures.
  */
 
@@ -29,9 +30,10 @@ export interface StatusEngine {
 
 /**
  * The engine at `historyLevel` without its bundled invoice example, which sets the engine's clock
- * back while it seeds itself, after the REST API already answers.
+ * back while it seeds itself, after the REST API already answers; the recording script of c7-core's
+ * recorded screen engine starts one at FULL (c7-screen-engine.record.test.ts).
  */
-async function startOne(
+export async function startC7Engine(
   image: string,
   historyLevel: StatusEngine["engine"],
 ): Promise<StatusEngine> {
@@ -58,7 +60,7 @@ export async function stopAll(engines: readonly StatusEngine[]): Promise<void> {
 /** Both engines of `image`, FULL then NONE, started at once; one that fails stops the other. */
 export async function startStatusEngines(image: string): Promise<StatusEngine[]> {
   const started = await Promise.allSettled(
-    STATUS_HISTORY_LEVELS.map((level) => startOne(image, level)),
+    STATUS_HISTORY_LEVELS.map((level) => startC7Engine(image, level)),
   )
   const engines = started.flatMap((result) => (result.status === "fulfilled" ? [result.value] : []))
   const failed = started.find((result) => result.status === "rejected")

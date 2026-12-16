@@ -14,7 +14,10 @@
  * (status-world.engine.test.ts). Last it reads the cockpit's jobs view beside the model's jobs
  * screen of the same jobs (`STATUS_JOB_LISTS`, job-lists.test-support.ts), whose answers the
  * recording keeps without an expected form, for the job list's numbers test
- * (data/screens/job-list-data.numbers.test.ts, #841 M6), then the model's incident list of the
+ * (data/screens/job-list-data.numbers.test.ts, #841 M6), and the model's jobs of the approval and
+ * of the label in pulse-north at each element and of each instance beside their counts per element
+ * (`STATUS_JOB_SCOPES`, job-scopes.test-support.ts), alike for the narrowed lists' numbers test
+ * (data/screens/job-list-data.scopes.numbers.test.ts, #941), then the model's incident list of the
  * whole engine narrowed by each of its filters (incident-filters.test-support.ts), whose answers it
  * keeps alike for the filters' numbers test (data/screens/incident-list-data.filters.numbers.test.ts,
  * #841 M5), and the model's open user tasks of the engine, of pulse-status-approval, at its
@@ -42,6 +45,7 @@ import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import { readElementTasks } from "./element-tasks.test-support.js"
 import { readIncidentFilters, screenCallOf } from "./incident-filters.test-support.js"
 import { type JobsAsked, readEachJobList } from "./job-lists.test-support.js"
+import { type JobScopesAsked, readJobScopes } from "./job-scopes.test-support.js"
 import { readTaskLists, type TasksAsked } from "./task-lists.test-support.js"
 
 /**
@@ -57,6 +61,19 @@ export const STATUS_JOB_LISTS: readonly JobsAsked[] = [
     tenantId: C7_STATUS_WORLD.tenants.north,
   },
   { processDefinitionKey: C7_STATUS_WORLD.processes.approval, failedOnly: true },
+]
+
+/**
+ * The processes of the status world whose jobs the model's lists narrow to an element and to an
+ * instance (#941): the approval, whose one job without retries fails at its multi-instance body,
+ * and the label in pulse-north, which holds the chain's root incident.
+ */
+export const STATUS_JOB_SCOPES: readonly JobScopesAsked[] = [
+  { processDefinitionKey: C7_STATUS_WORLD.processes.approval },
+  {
+    processDefinitionKey: C7_STATUS_WORLD.processes.label,
+    tenantId: C7_STATUS_WORLD.tenants.north,
+  },
 ]
 
 /**
@@ -150,6 +167,7 @@ export async function readStatusScreens(
     const read = async <Data>(name: string, args: Record<string, unknown>) =>
       (await call(name, { engine, ...args })) as Data
     await readEachJobList(read, STATUS_JOB_LISTS)
+    await readJobScopes(read, STATUS_JOB_SCOPES)
     await readIncidentFilters(screenCallOf(read))
     await readTaskLists(read, STATUS_TASK_LISTS)
     await readElementTasks(read, STATUS_TASK_LISTS)

@@ -1,0 +1,173 @@
+{
+  "arguments": {
+    "processDefinitionKey": "shipping",
+    "screen": "causes",
+    "tenantId": "eu"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"causes\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"filter\": {",
+          "      \"bpmnProcessId\": \"shipping\",",
+          "      \"tenantId\": \"eu\"",
+          "    },",
+          "    \"read\": {",
+          "      \"limit\": 1000,",
+          "      \"incidents\": 1000,",
+          "      \"complete\": false,",
+          "      \"olderBefore\": \"2026-10-09T13:19:42.001Z\"",
+          "    },",
+          "    \"totals\": {",
+          "      \"processes\": 1,",
+          "      \"incidents\": 10000,",
+          "      \"incidentsAtLeast\": true,",
+          "      \"lastHour\": 1000,",
+          "      \"lastHourAtLeast\": true",
+          "    },",
+          "    \"processes\": [",
+          "      {",
+          "        \"bpmnProcessId\": \"shipping\",",
+          "        \"tenantId\": \"eu\",",
+          "        \"name\": \"Shipping\",",
+          "        \"running\": 12040,",
+          "        \"withIncident\": 10805,",
+          "        \"incidents\": 10000,",
+          "        \"incidentsAtLeast\": true,",
+          "        \"read\": 1000,",
+          "        \"lastHour\": 1000,",
+          "        \"lastHourAtLeast\": true,",
+          "        \"moreCauses\": 0",
+          "      }",
+          "    ],",
+          "    \"groups\": [",
+          "      {",
+          "        \"bpmnProcessId\": \"shipping\",",
+          "        \"tenantId\": \"eu\",",
+          "        \"elementId\": \"callBilling\",",
+          "        \"type\": \"CALLED_ELEMENT_ERROR\",",
+          "        \"signature\": \"expected to call process '<v>' with version tag '<v>', but no such process found\",",
+          "        \"key\": \"callBilling::CALLED_ELEMENT_ERROR::expected to call process '<v>' with version tag '<v>', but no such process found\",",
+          "        \"message\": \"Expected to call process 'billing' with version tag '2026.11-eu', but no such process found\",",
+          "        \"count\": 1000,",
+          "        \"countAtLeast\": true,",
+          "        \"lastHour\": 1000,",
+          "        \"lastHourAtLeast\": true,",
+          "        \"newest\": {",
+          "          \"incidentId\": \"2251831813685257\",",
+          "          \"instanceId\": \"2251831813685248\",",
+          "          \"definitionId\": \"2251799813689375\",",
+          "          \"version\": 2,",
+          "          \"createdAt\": \"2026-10-09T13:56:40.000Z\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"types\": [",
+          "      \"CALLED_ELEMENT_ERROR\"",
+          "    ]",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "engine": "prod-1",
+        "filter": {
+          "bpmnProcessId": "shipping",
+          "tenantId": "eu"
+        },
+        "groups": [
+          {
+            "bpmnProcessId": "shipping",
+            "count": 1000,
+            "countAtLeast": true,
+            "elementId": "callBilling",
+            "key": "callBilling::CALLED_ELEMENT_ERROR::expected to call process '<v>' with version tag '<v>', but no such process found",
+            "lastHour": 1000,
+            "lastHourAtLeast": true,
+            "message": "Expected to call process 'billing' with version tag '2026.11-eu', but no such process found",
+            "newest": {
+              "createdAt": "2026-10-09T13:56:40.000Z",
+              "definitionId": "2251799813689375",
+              "incidentId": "2251831813685257",
+              "instanceId": "2251831813685248",
+              "version": 2
+            },
+            "signature": "expected to call process '<v>' with version tag '<v>', but no such process found",
+            "tenantId": "eu",
+            "type": "CALLED_ELEMENT_ERROR"
+          }
+        ],
+        "processes": [
+          {
+            "bpmnProcessId": "shipping",
+            "incidents": 10000,
+            "incidentsAtLeast": true,
+            "lastHour": 1000,
+            "lastHourAtLeast": true,
+            "moreCauses": 0,
+            "name": "Shipping",
+            "read": 1000,
+            "running": 12040,
+            "tenantId": "eu",
+            "withIncident": 10805
+          }
+        ],
+        "read": {
+          "complete": false,
+          "incidents": 1000,
+          "limit": 1000,
+          "olderBefore": "2026-10-09T13:19:42.001Z"
+        },
+        "totals": {
+          "incidents": 10000,
+          "incidentsAtLeast": true,
+          "lastHour": 1000,
+          "lastHourAtLeast": true,
+          "processes": 1
+        },
+        "types": [
+          "CALLED_ELEMENT_ERROR"
+        ]
+      },
+      "formatVersion": 2,
+      "screen": "causes"
+    }
+  },
+  "sent": [
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689375 [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/search [Bearer c8-access-token]",
+    "POST /v2/process-definitions/statistics/process-instances [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_screen"
+}

@@ -91,13 +91,17 @@ function JobSubject({ job, showProcess }: { job: Job; showProcess: boolean }) {
   )
 }
 
-/** A failed job's actions: its retry, then the hand-offs about it in its menu. */
+/**
+ * A failed job's actions: its retry, then the hand-offs about it in its menu, its explanation where
+ * the engine reads its stack trace (`explain`) and its ticket draft.
+ */
 function JobActions({
   job,
   row,
   retry,
   engineId,
   handOffs,
+  explain,
 }: {
   job: Job
   /** The row's name: each action is named by it, its own words first (F112). */
@@ -105,6 +109,7 @@ function JobActions({
   retry: EngineAction<RetryArgs, unknown>
   engineId: string
   handOffs: boolean
+  explain: boolean
 }) {
   const t = useT()
   const { ask } = useHandOff()
@@ -132,11 +137,13 @@ function JobActions({
       {/* Its entries are hand-offs only: a host that shows none gets no menu. */}
       {handOffs && (
         <MoreActions label={t("rowAction.of", { action: t("rowAction.more"), row })}>
-          <HandOffButton
-            action="explainError"
-            variant="menuitem"
-            prompt={ask(explainJobHandOff(job, engineId))}
-          />
+          {explain && (
+            <HandOffButton
+              action="explainError"
+              variant="menuitem"
+              prompt={ask(explainJobHandOff(job, engineId))}
+            />
+          )}
           <HandOffButton
             action="draftTicket"
             variant="menuitem"
@@ -186,6 +193,8 @@ export interface JobRowProps {
   showRetries: boolean
   /** Whether the host shows hand-offs; with no retry either, the row has no actions cell. */
   handOffs: boolean
+  /** Whether its menu explains the failure: a job's stack trace is a Camunda 7 read. */
+  explain: boolean
   onOpen: (job: Job) => void
 }
 
@@ -200,6 +209,7 @@ export function JobRow({
   showProcess,
   showRetries,
   handOffs,
+  explain,
   onOpen,
 }: JobRowProps) {
   const t = useT()
@@ -231,7 +241,14 @@ export function JobRow({
       </Td>
       {(retry.allowed || handOffs) && (
         <Td align="right">
-          <JobActions job={job} row={label} retry={retry} engineId={engineId} handOffs={handOffs} />
+          <JobActions
+            job={job}
+            row={label}
+            retry={retry}
+            engineId={engineId}
+            handOffs={handOffs}
+            explain={explain}
+          />
         </Td>
       )}
     </ListRow>

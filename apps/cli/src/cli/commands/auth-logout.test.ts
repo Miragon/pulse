@@ -50,6 +50,33 @@ describe("pulse auth status", () => {
     expect(result.stdout).not.toContain("cached-refresh")
   })
 
+  it("shows lifetimes past every date as the latest a date holds, as client credentials do", async () => {
+    const lifetime = 99_999_999_999_999
+    const { cli, runtime } = setup({ idp: { expiresIn: lifetime, refreshExpiresIn: lifetime } })
+    const latest = {
+      accessTokenExpiresAt: "+275760-09-13T00:00:00.000Z",
+      accessTokenValid: true,
+      refreshTokenExpiresAt: "+275760-09-13T00:00:00.000Z",
+      canRefresh: true,
+    }
+    const login = await cli(["auth", "login"])
+    expect([login.code, JSON.parse(login.stdout)]).toEqual([0, expect.objectContaining(latest)])
+    runtime.stdout.chunks.length = 0
+    const status = await cli(["auth", "status"])
+    expect([status.code, JSON.parse(status.stdout)]).toEqual([0, expect.objectContaining(latest)])
+  })
+
+  it("reads an edited cache's expiries past every date as the latest a date holds", async () => {
+    const edited = cachedLogin(T0, { expiresAt: 1e300, refreshExpiresAt: 1e300 })
+    const { cli } = setup({ files: { [TOKEN_FILE]: cacheText(edited) } })
+    const status = await cli(["auth", "status"])
+    expect(status.code).toBe(0)
+    expect(JSON.parse(status.stdout)).toMatchObject({
+      accessTokenExpiresAt: "+275760-09-13T00:00:00.000Z",
+      refreshTokenExpiresAt: "+275760-09-13T00:00:00.000Z",
+    })
+  })
+
   it("exits 0 for an expired access token that can be refreshed", async () => {
     const { cli } = setup({ files: { [TOKEN_FILE]: cacheText(cachedLogin(T0 - 400_000)) } })
     const result = await cli(["auth", "status", "-o", "table"])

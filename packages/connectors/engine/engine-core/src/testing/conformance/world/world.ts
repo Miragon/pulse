@@ -102,6 +102,8 @@ export const WORLD_LOCAL_VARIABLE = {
   value: "Check the delivery address",
 } as const satisfies { readonly instance: InstanceAlias } & Record<string, string>
 
+export const WORLD_TASK_ASSIGNEE = "demo"
+
 const FAILING_ORDER = { route: "charge", amount: 42 } as const
 
 export const WORLD_RETRY_INSTANCES: readonly WorldInstance<IncidentRetryAlias>[] = [

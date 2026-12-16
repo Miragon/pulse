@@ -27,8 +27,9 @@
  * adds than the cluster runs (8.10's on 8.9) it answers with 400 too, so that one is refused once
  * the cluster's version is read and before the search, in the words of that version
  * (`refuseIncidentTypeOfLaterVersion`): a cluster reads its version before any other read
- * (c8-core's version floor), so this asks nothing more. Camunda 7's incident search pages an
- * element's list by a cursor of its own (`isIncidentCursor` with the element).
+ * (c8-core's version floor), so this asks nothing more. Camunda 7's incident and job searches page
+ * an element's list by a cursor of their own (`isIncidentCursor` and `isJobCursor` with the
+ * element).
  */
 
 import {
@@ -61,8 +62,8 @@ export interface DialectArguments {
   readonly incidentId: (value: string) => boolean
   /** An incident's id in the dialect, for a refusal to say what the call takes. */
   readonly incidentIdIs: string
-  /** True for a cursor the dialect's job search hands out. */
-  readonly jobCursor: (value: string) => boolean
+  /** True for a cursor the dialect's job search hands out, at the element where one is asked. */
+  readonly jobCursor: (value: string, elementId?: string) => boolean
   /** True for an incident type the dialect can hold. */
   readonly incidentType: (value: string) => boolean
   /** An incident type in the dialect, for a refusal to say what the call takes. */
@@ -86,7 +87,8 @@ const DIALECT_ARGUMENTS: Readonly<Record<EngineDialect, DialectArguments>> = {
     instanceIdIs: "the engine's id of an instance",
     incidentId: (value) => isEngineId(value),
     incidentIdIs: "the engine's id of an incident",
-    jobCursor: (value) => isJobCursor(value),
+    jobCursor: (value, elementId) =>
+      isJobCursor(value, elementId === undefined ? {} : { elementId: ElementId(elementId) }),
     incidentType: () => true,
     incidentTypeIs: "failedJob, failedExternalTask or a custom type",
     taskCursor: (value) => isOffsetCursor(value),

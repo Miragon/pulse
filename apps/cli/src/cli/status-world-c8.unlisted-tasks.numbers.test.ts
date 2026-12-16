@@ -1,13 +1,13 @@
 /**
- * Where `pulse status` and the server's `engine_status` part on a Camunda 8 cluster (#941 call 2),
- * the CLI's half: of named processes `pulse status` counts the open user tasks the cluster lists,
- * the documented rule (docs/cli/workflow-commands.md), while `engine_status` applies decision 13's
- * guard, whose reading of a diagram's user tasks lives in the engine module, which the CLI does not
- * bundle. Over c8-core's recorded status engine (`C8_STATUS_ENGINE`) with every search of
- * pulse-order's user tasks answered as listing none (a login without the READ_USER_TASK grant, or
- * an exporter that lags) while its review runs two tokens, `pulse status` of the processes the
- * recording names prints the 0 the cluster lists, not named in `unread`; the server's half, null
- * named in `unread` over the same answers, is the engine module's
+ * Where `pulse status` and the server's `engine_status` once parted on a Camunda 8 cluster (#941
+ * call 2), the CLI's half: of named processes both count the open user tasks by decision 13's
+ * guard, whose one home is c8-core's `ProcessTasks` (#941, owner decision of 2026-12-15), which the
+ * CLI runs over the runtime's own reads (c8-core's `StatusReads.over`), no floor between. Over
+ * c8-core's recorded status engine (`C8_STATUS_ENGINE`) with every search of pulse-order's user
+ * tasks answered as listing none (a login without the READ_USER_TASK grant, or an exporter that
+ * lags) while its review runs two tokens, `pulse status` of the processes the recording names
+ * prints null named in `unread`, never the 0 the cluster lists; the server's half, null named in
+ * `unread` over the same answers, is the engine module's
  * src/data/contract/cluster-process-open-tasks.numbers.test.ts.
  */
 
@@ -47,7 +47,7 @@ afterEach(() => {
 })
 
 describe("pulse status of named processes whose tasks the cluster lists none of", () => {
-  it("prints the count of what the cluster lists, where engine_status says null", async () => {
+  it("prints null named in unread, as engine_status does, never the 0 the cluster lists", async () => {
     const served = await startRecordedEngine(noneListed)
     try {
       const runtime = fakeRuntime({
@@ -62,8 +62,8 @@ describe("pulse status of named processes whose tasks the cluster lists none of"
       expect(outcome.stderr, outcome.stderr).toBe("")
       const printed = JSON.parse(outcome.stdout) as PrintedTasks
       expect(C8_STATUS_ENGINE.expected.cliStatusByKey).toMatchObject({ tasks: { open: 2 } })
-      expect(printed.tasks).toStrictEqual({ open: 0 })
-      expect(printed.unread).not.toContain("tasks")
+      expect(printed.tasks).toBeNull()
+      expect(printed.unread).toContain("tasks")
       expect(served.unanswered).toEqual([])
     } finally {
       await served.close()

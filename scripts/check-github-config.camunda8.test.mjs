@@ -19,8 +19,9 @@ import {
  * checkCamunda8Legs over the repository's workflows and the plants that break each rule: a trigger
  * past ci.yml's guard, a caller without the fork guard or a suite's scope, an image only one side
  * names, the "Engines" check without the legs, a wider permission, a kept token, a job without a
- * timeout; and for Pulse for VS Code's e2e a pull request leg without OIDC, a security no leg runs,
- * a cluster started past its leg and a job that runs outside its scope.
+ * timeout, the CLI's legs outside their own job and scope, a step of a suite no entry names; and
+ * for Pulse for VS Code's e2e a pull request leg without OIDC, a security no leg runs, a cluster
+ * started past its leg and a job that runs outside its scope.
  */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -87,9 +88,10 @@ describe("checkCamunda8Legs", () => {
         camunda: [...SETTINGS.images.camunda, "camunda/camunda:8.11.0"],
       },
     }
-    // Both jobs miss it, the conformance legs and the e2e, whose pull request leg runs the newest.
+    // Every job misses it, the conformance legs, the CLI's and the e2e, whose pull request leg runs
+    // the newest.
     const missed = checkCamunda8Legs(workflows(), settingsAlone)
-    assert.equal(missed.filter((error) => /: bump them together$/.test(error)).length, 2)
+    assert.equal(missed.filter((error) => /: bump them together$/.test(error)).length, 3)
     assert.match(missed.join("\n"), /pull request runs one leg, on camunda\/camunda:8\.11\.0 with/)
   })
 
@@ -130,8 +132,17 @@ describe("checkCamunda8Legs", () => {
       )
     })
     assert.match(checkCamunda8Legs(conformanceOnly, SETTINGS)[0] ?? "", /scopes of the Camunda 8/)
+    const withoutCli = workflows((_legs, ci) => {
+      ci.jobs["engines-camunda8"].if = CAMUNDA8_CALL_CONDITION.replace(
+        " || needs.changes.outputs.cli-camunda8 == 'true'",
+        "",
+      )
+    })
+    assert.match(checkCamunda8Legs(withoutCli, SETTINGS)[0] ?? "", /scopes of the Camunda 8/)
     for (const edit of [
       (/** @type {any} */ call) => delete call.with["vscode-e2e"],
+      (/** @type {any} */ call) => delete call.with.cli,
+      (/** @type {any} */ call) => (call.with.cli = "${{ needs.changes.outputs.camunda8 }}"),
       (/** @type {any} */ call) => (call.with["vscode-e2e"] = "true"),
       (/** @type {any} */ call) => (call.with.conformance = "${{ needs.changes.outputs.vscode }}"),
       (/** @type {any} */ call) => (call.with.legs = "nightly"),
@@ -146,8 +157,46 @@ describe("checkCamunda8Legs", () => {
     assert.deepEqual(CAMUNDA8_CALL_WITH, {
       legs: "pull-request",
       conformance: "${{ needs.changes.outputs.camunda8 }}",
+      cli: "${{ needs.changes.outputs.cli-camunda8 }}",
       "vscode-e2e": "${{ needs.changes.outputs.vscode-camunda8 }}",
     })
+  })
+
+  it("runs the CLI's legs in their own job in the cli-camunda8 scope, and every suite step as a suite's", () => {
+    const cliJob = (/** @type {any} */ doc) => doc.jobs.cli
+    const unguarded = workflows((doc) => {
+      delete cliJob(doc).if
+    })
+    assert.match(
+      checkCamunda8Legs(unguarded, SETTINGS)[0] ?? "",
+      /job cli runs .*pulse-cli run test:engines, so it runs in the cli-camunda8 scope: if: inputs\.cli != 'false'/,
+    )
+    // A CLI step back in the conformance legs would run them for the CLI alone, or the CLI's for
+    // a change of the adapter: that job cannot skip on both inputs.
+    const merged = workflows((doc) => {
+      jobOf(doc).steps.push(cliJob(doc).steps.at(-1))
+    })
+    assert.match(
+      checkCamunda8Legs(merged, SETTINGS).join("\n"),
+      /job legs runs .*pulse-cli run test:engines, so it runs in the cli-camunda8 scope/,
+    )
+    const gone = workflows((doc) => {
+      delete doc.jobs.cli
+    })
+    assert.match(
+      checkCamunda8Legs(gone, SETTINGS)[0] ?? "",
+      /no job runs .*pulse-cli run test:engines/,
+    )
+    const unknown = workflows((doc) => {
+      jobOf(doc).steps.push({
+        name: "C7 adapter",
+        run: "pnpm --fail-if-no-match --filter @miragon/pulse-c7-adapter run test:engines",
+      })
+    })
+    assert.match(
+      checkCamunda8Legs(unknown, SETTINGS)[0] ?? "",
+      /step "C7 adapter" runs a suite no entry of CAMUNDA8_SUITES names/,
+    )
   })
 
   it("has the one requirable Engines check read the legs", () => {
@@ -253,7 +302,10 @@ describe("checkCamunda8Legs on Pulse for VS Code's e2e", () => {
     const crossed = workflows((doc) => {
       jobOf(doc).if = "inputs.vscode-e2e != 'false'"
     })
-    assert.match(checkCamunda8Legs(crossed, SETTINGS)[0] ?? "", /job legs runs run test:engines/)
+    assert.match(
+      checkCamunda8Legs(crossed, SETTINGS)[0] ?? "",
+      /job legs runs .*pulse-c8-adapter run test:engines, so it runs in the camunda8 scope/,
+    )
     const gone = workflows((doc) => {
       delete doc.jobs["vscode-e2e"]
     })

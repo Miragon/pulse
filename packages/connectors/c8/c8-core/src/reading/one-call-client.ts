@@ -5,11 +5,13 @@ import {
   type ElementStatisticsView,
   type IncidentView,
   type InstanceView,
+  type JobRowView,
   type ProcessStatisticsView,
   RestCamundaClient,
   type Rows,
   type SearchFilter,
   type SearchPage,
+  type UserTaskRowView,
   type VersionStatisticsView,
   type Window,
 } from "../rest/index.js"
@@ -95,6 +97,24 @@ export class OneCallClient extends RestCamundaClient {
     }
     return this.readOnce(this.shared.counts.incidents, JSON.stringify(filter), () =>
       super.incidents(filter, window),
+    )
+  }
+
+  override jobs(filter: SearchFilter, window: Window): Promise<SearchPage<JobRowView>> {
+    if (!OneCallClient.counted(window)) {
+      return super.jobs(filter, window)
+    }
+    return this.readOnce(this.shared.counts.jobs, JSON.stringify(filter), () =>
+      super.jobs(filter, window),
+    )
+  }
+
+  override openTasks(filter: SearchFilter, window: Window): Promise<SearchPage<UserTaskRowView>> {
+    if (!OneCallClient.counted(window)) {
+      return super.openTasks(filter, window)
+    }
+    return this.readOnce(this.shared.counts.tasks, JSON.stringify(filter), () =>
+      super.openTasks(filter, window),
     )
   }
 
