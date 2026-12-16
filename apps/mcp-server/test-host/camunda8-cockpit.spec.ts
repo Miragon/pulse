@@ -224,7 +224,7 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
   }
 
   for (const theme of ["light", "dark"] as const) {
-    test(`its jobs, kept by an engine switch: those without retries first, each counted, no write, the triage alone (${theme})`, async ({
+    test(`its jobs, kept by an engine switch: those without retries first, each counted, no write, the triage and a failed job's ticket draft (${theme})`, async ({
       page,
     }) => {
       await asked(true)
@@ -238,12 +238,24 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
       // The order failed for good comes first, its error in its row.
       await expect(rows.first()).toContainText("the card gateway is unreachable")
       // A cluster is read-only: no retry. The model lists its jobs (#841 M6), so the triage hands
-      // off, while a row's hand-offs stay Camunda 7's (useJobHandOffs).
-      for (const name of [/^Retry job/, /^More actions/]) {
-        await expect(app.getByRole("button", { name })).toHaveCount(0)
-      }
+      // off, and drafts the incident of a job without retries by its key (#941), so that row's
+      // menu holds its ticket draft, never the explanation of a stack trace only Camunda 7 reads.
+      await expect(app.getByRole("button", { name: /^Retry job/ })).toHaveCount(0)
       await expect(app.getByRole("button", { name: /^Assess/ })).toHaveCount(1)
-      await expect(app.getByRole("columnheader", { name: "Actions" })).toHaveCount(0)
+      const more = app.getByRole("button", { name: /^More actions/ })
+      await expect(more).toHaveCount(1)
+      await expect(rows.first().getByRole("button", { name: /^More actions/ })).toHaveCount(1)
+      await more.click()
+      const menu = app.getByRole("menu")
+      await expect(menu.getByRole("menuitem")).toHaveText(["Draft ticket in chat"])
+      await menu.getByRole("menuitem", { name: "Draft ticket in chat" }).click()
+      await expect(menu).toHaveCount(0)
+      expect((await hostLog(page)).methods).toContain("ui/message")
+      // The entry hands off and opens nothing: the jobs stay on screen.
+      await expect(
+        app.getByRole("heading", { level: 1, name: `${C8_ENGINE} · Jobs` }),
+      ).toBeVisible()
+      await expect(rows).toHaveCount(3)
       // The cluster's job search (its $exists and $neq): the floor answers the second theme's run.
       if (theme === "light") {
         expect(await asked()).toEqual(expect.arrayContaining(["POST /v2/jobs/search"]))
