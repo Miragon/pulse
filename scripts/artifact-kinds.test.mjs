@@ -1,15 +1,9 @@
 // @ts-check
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
+import { goldenNamesOf, kindGoldenFindings, OUTPUT_GOLDENS } from "./artifact-kinds.mjs"
 import { LACKS } from "./artifact-shapes.mjs"
-import {
-  answerRemedyOf,
-  goldenNamesOf,
-  kindGoldenFindings,
-  OUTPUT_GOLDENS,
-  recordedFindings,
-  repoSide,
-} from "./artifact-tools.mjs"
+import { answerRemedyOf, recordedFindings, repoSide } from "./artifact-tools.mjs"
 
 /**
  * A Claude artifact's answer held to the output golden of its kind (#767, slices A3 and A4):
@@ -21,14 +15,18 @@ import {
  * whole engine's, a process's at an element, a version's at an element, one instance's and a
  * cluster's with a lower bound, a part and a row's due and follow-up dates, joined, #841 U6), its
  * cause list to the cause lists' (the whole Camunda 7 engine's, a cause's and a cluster's, joined,
- * #671 S5), and its process screen to the tool's own golden, as before; a kind
- * without a golden fails as a tool without one does (scripts/artifact-tools.mjs, KIND_GOLDENS).
+ * #671 S5), each list beside a list of its kind in a named tenant (#941), and its process screen to
+ * the tool's own golden, as before; a kind without a golden fails as a tool without one does
+ * (KIND_GOLDENS of scripts/artifact-kinds.mjs).
  */
 
 const FILE = "p.json"
 
 /** A screen's answer: its kind, the form's version, the form `data`. */
 const form = (screen, data) => ({ screen, formatVersion: 1, data })
+
+/** A process in a named tenant, as a list of it names it. */
+const IN_EU = { bpmnProcessId: "p", tenantId: "eu" }
 
 /** A server's side whose goldens are the screen tool's kinds' alone, with no data-keyed map. */
 const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
@@ -95,6 +93,31 @@ const SIDE = /** @type {ReturnType<typeof repoSide>} */ ({
       "engine_get_screen-causes-c8": form("causes", {
         processes: [{ bpmnProcessId: "p", incidents: 10_000, incidentsAtLeast: true }],
       }),
+      // A list of each kind in a named tenant: its process and each row's version name it.
+      "engine_get_screen-instances-tenant": form("instances", {
+        process: IN_EU,
+        rows: [{ id: "i", definition: { id: "v", ...IN_EU } }],
+      }),
+      "engine_get_screen-find-tenant": form("find", {
+        hits: [{ id: "i", definition: { id: "v", ...IN_EU } }],
+      }),
+      "engine_get_screen-incidents-tenant": form("incidents", {
+        process: IN_EU,
+        rows: [{ id: "n", definition: { id: "v", ...IN_EU } }],
+      }),
+      "engine_get_screen-jobs-tenant": form("jobs", {
+        scope: IN_EU,
+        rows: [{ id: "j", definition: { id: "v", ...IN_EU } }],
+      }),
+      "engine_get_screen-tasks-tenant": form("tasks", {
+        scope: IN_EU,
+        rows: [{ id: "t", definition: { id: "v", ...IN_EU } }],
+      }),
+      "engine_get_screen-causes-tenant": form("causes", {
+        filter: IN_EU,
+        processes: [IN_EU],
+        groups: [{ key: "k", tenantId: "eu" }],
+      }),
     }),
   ),
   tools: new Map(),
@@ -113,20 +136,23 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
   it("names a call's goldens by its kind: the tool's own for a process screen", () => {
     const screen = (kind) => goldenNamesOf("engine_get_screen", { screen: kind })
     assert.deepEqual(screen("process"), ["engine_get_screen"])
-    assert.deepEqual(screen("find"), ["engine_get_screen-find"])
+    assert.deepEqual(screen("find"), ["engine_get_screen-find", "engine_get_screen-find-tenant"])
     assert.deepEqual(screen("instances"), [
       "engine_get_screen-instances",
       "engine_get_screen-instances-engine",
+      "engine_get_screen-instances-tenant",
     ])
     assert.deepEqual(screen("incidents"), [
       "engine_get_screen-incidents",
       "engine_get_screen-incidents-version",
       "engine_get_screen-incidents-filtered",
+      "engine_get_screen-incidents-tenant",
     ])
     assert.deepEqual(screen("jobs"), [
       "engine_get_screen-jobs",
       "engine_get_screen-jobs-process",
       "engine_get_screen-jobs-version",
+      "engine_get_screen-jobs-tenant",
     ])
     assert.deepEqual(screen("tasks"), [
       "engine_get_screen-tasks",
@@ -134,6 +160,7 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       "engine_get_screen-tasks-version",
       "engine_get_screen-tasks-instance",
       "engine_get_screen-tasks-c8",
+      "engine_get_screen-tasks-tenant",
     ])
     assert.deepEqual(screen("instance"), [
       "engine_get_screen-instance",
@@ -143,6 +170,7 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
       "engine_get_screen-causes",
       "engine_get_screen-causes-cause",
       "engine_get_screen-causes-c8",
+      "engine_get_screen-causes-tenant",
     ])
     assert.deepEqual(screen("engine"), ["engine_get_screen-engine"])
     assert.deepEqual(goldenNamesOf("engine_status", { screen: "find" }), ["engine_status"])
@@ -174,23 +202,29 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
     assert.deepEqual(kindGoldenFindings(new Map()), [
       `KIND_GOLDENS names engine_get_screen-instances, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instances-engine, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-instances-tenant, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-find, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-find-tenant, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-incidents, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-incidents-version, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-incidents-filtered, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-incidents-tenant, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs-process, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-jobs-version, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-jobs-tenant, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-tasks, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-tasks-process, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-tasks-version, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-tasks-instance, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-tasks-c8, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-tasks-tenant, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instance, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-instance-c8, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-causes, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-causes-cause, which ${OUTPUT_GOLDENS} lacks`,
       `KIND_GOLDENS names engine_get_screen-causes-c8, which ${OUTPUT_GOLDENS} lacks`,
+      `KIND_GOLDENS names engine_get_screen-causes-tenant, which ${OUTPUT_GOLDENS} lacks`,
     ])
   })
 
@@ -286,6 +320,28 @@ describe("artifact-tools: an answer held to the golden of its kind", () => {
     const recorded = [{ file: FILE, calls: [call({ screen: "tasks" }, data)] }]
     assert.deepEqual(recordedFindings(recorded, SIDE), [])
     assert.deepEqual(recordedFindings(recorded, { ...repoSide(), dataMaps: {} }), [])
+  })
+
+  it("holds in the repo a list of every kind in a named tenant, each row's version naming it, and still refuses a key no golden holds", () => {
+    const definition = { id: "v", bpmnProcessId: "p", tenantId: "eu", version: 1 }
+    const process = { bpmnProcessId: "p", tenantId: "eu" }
+    const keyed = { screen: "instances", processDefinitionKey: "p", tenantId: "eu" }
+    const calls = [
+      call({ ...keyed, scope: "all" }, { process, rows: [{ id: "i", definition }] }),
+      call({ screen: "find", text: "k" }, { hits: [{ id: "i", definition }], cut: false }),
+      call({ ...keyed, screen: "incidents" }, { process, rows: [{ id: "n", definition }] }),
+      call({ ...keyed, screen: "jobs" }, { scope: process, rows: [{ id: "j", definition }] }),
+      call({ ...keyed, screen: "tasks" }, { scope: process, rows: [{ id: "t", definition }] }),
+      call(
+        { ...keyed, screen: "causes" },
+        { filter: process, processes: [process], groups: [{ key: "k", tenantId: "eu" }] },
+      ),
+      call({ ...keyed, screen: "jobs" }, { scope: process, rows: [{ id: "j", tenant: "eu" }] }),
+    ]
+    const remedy = answerRemedyOf({ file: FILE })
+    assert.deepEqual(recordedFindings([{ file: FILE, calls }], { ...repoSide(), dataMaps: {} }), [
+      `${FILE}: engine_get_screen's answer holds data.rows[].tenant, ${LACKS}; ${remedy}`,
+    ])
   })
 
   it("holds a cause list to the cause lists' goldens joined, a cause's rows and a cluster's lower bounds among them", () => {

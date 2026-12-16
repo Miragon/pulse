@@ -128,8 +128,9 @@ and the adapters read the catalog.
   a push to `main` and a pull request in the `cli` CI scope. On a cluster of the kit's world, on
   8.9 and 8.10, `apps/cli/test/integration/camunda8.it.test.ts` runs `pulse ping`, `pulse status`
   held to c8-core's recording and a refused command; `Engines (Camunda 8)` runs it without a
-  sign-in and with Basic for a pull request in its `camunda8` scope, with client credentials and a
-  bearer token nightly. The plugin evals call the model on your account, so they run locally:
+  sign-in and with Basic for a pull request in its `cli-camunda8` scope, with client credentials,
+  a bearer token and a person's `pulse auth login` nightly (Keycloak's endpoints, no issuer). The
+  plugin evals call the model on your account, so they run locally:
   `claude plugin eval apps/cli/skills/pulse-cli --no-publish`.
 
 ## Ground rules

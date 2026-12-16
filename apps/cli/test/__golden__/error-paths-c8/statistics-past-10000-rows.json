@@ -58,7 +58,6 @@
         "GET /v2/topology",
         "POST /v2/incidents/search",
         "POST /v2/jobs/search",
-        "POST /v2/jobs/search",
         "POST /v2/process-definitions/2251799813685330/statistics/element-instances",
         "POST /v2/process-definitions/search",
         "POST /v2/process-definitions/statistics/process-instances-by-version",

@@ -20,19 +20,15 @@ import {
   ProcessTasks,
   type TaskKinds,
 } from "@miragon/pulse-c8-core"
-import type {
-  DefinitionSummary,
-  ProcessRuntime,
-  TenantId,
-  VersionSummary,
-} from "@miragon/pulse-engine-core"
+import type { DefinitionSummary, ProcessRuntime, TenantId } from "@miragon/pulse-engine-core"
+import type { VersionRuns } from "./version-runs.js"
 
 export type { NamedProcess, ProcessTaskCount, ProcessTaskReads, TaskKinds }
 
 /** What a process's count reads: the key, its versions, their diagram, the troubled tenants. */
 export interface ProcessTasksAsk {
   readonly key: string
-  readonly summaries: readonly VersionSummary[]
+  readonly summaries: readonly VersionRuns[]
   readonly diagram: CountedDiagram
   /** The tenants whose rows of the key show an open incident or an instance with incident. */
   readonly troubled: readonly (TenantId | null)[]

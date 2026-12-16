@@ -24,6 +24,7 @@ jobs:
       mcp: ${{ steps.scopes.outputs.mcp }}
       mcp-engines: ${{ steps.scopes.outputs.mcp-engines }}
       camunda8: ${{ steps.scopes.outputs.camunda8 }}
+      cli-camunda8: ${{ steps.scopes.outputs.cli-camunda8 }}
       template: ${{ steps.scopes.outputs.template }}
       starter-engine: ${{ steps.scopes.outputs.starter-engine }}
       cli: ${{ steps.scopes.outputs.cli }}
@@ -288,19 +289,21 @@ jobs:
           PULSE_ENGINE_IMAGE: ${{ matrix.image }}
         run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
 
-  # Camunda 8, the pull request legs of engines-camunda8.yml: in Testcontainers in the camunda8
-  # scope (H2 on 8.9 and 8.10: the adapter and the CLI without security, then the MCP server's wire,
-  # the tenant laws and the CLI with Basic), and Pulse for VS Code's e2e in the vscode-camunda8 scope
-  # (H2 with OIDC on 8.10), never for a pull request from a fork; the nightly run holds the rest
-  # (pinned by scripts/check-github-config.mjs).
+  # Camunda 8, the pull request legs of engines-camunda8.yml: in Testcontainers the conformance legs
+  # in the camunda8 scope (H2 on 8.9 and 8.10: the adapter without security, then the MCP server's
+  # wire and the tenant laws with Basic), the CLI's in the cli-camunda8 scope (H2 on 8.9 and 8.10,
+  # without security and with Basic), and Pulse for VS Code's e2e in the vscode-camunda8 scope (H2
+  # with OIDC on 8.10), never for a pull request from a fork; the nightly run holds the rest (pinned
+  # by scripts/check-github-config.mjs).
   engines-camunda8:
     name: Engines (Camunda 8)
     needs: changes
-    if: (needs.changes.outputs.camunda8 == 'true' || needs.changes.outputs.vscode-camunda8 == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+    if: (needs.changes.outputs.camunda8 == 'true' || needs.changes.outputs.cli-camunda8 == 'true' || needs.changes.outputs.vscode-camunda8 == 'true') && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     uses: ./.github/workflows/engines-camunda8.yml
     with:
       legs: pull-request
       conformance: ${{ needs.changes.outputs.camunda8 }}
+      cli: ${{ needs.changes.outputs.cli-camunda8 }}
       vscode-e2e: ${{ needs.changes.outputs.vscode-camunda8 }}
 
   # Pulse for VS Code on Camunda 7: engine:up starts each Engines leg's image, seeded with c7-core's

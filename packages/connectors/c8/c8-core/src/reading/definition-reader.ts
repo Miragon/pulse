@@ -8,6 +8,7 @@ import type {
 import { DefinitionRefs } from "../mapping/definition-refs.js"
 import { Tenants } from "../mapping/tenants.js"
 import type { ClusterProcesses } from "../model/cluster-processes.js"
+import type { VersionRuns } from "../model/version-runs.js"
 import type { CamundaClient, DefinitionView, SearchFilter } from "../rest/index.js"
 import { FewAtOnce } from "./few-at-once.js"
 import { KeptVersions } from "./kept-versions.js"
@@ -86,27 +87,37 @@ export class DefinitionReader {
     bpmnProcessId: BpmnProcessId,
     tenantId: TenantId | null,
   ): Promise<VersionSummary[]> {
+    const runs = await this.versionRuns(bpmnProcessId, tenantId)
+    return FewAtOnce.map(runs, async (run) => ({
+      ...run,
+      ...(await this.incidentsOf({ processDefinitionKey: run.definition.id }, run.withIncident)),
+    }))
+  }
+
+  async versionRuns(
+    bpmnProcessId: BpmnProcessId,
+    tenantId: TenantId | null,
+  ): Promise<VersionRuns[]> {
     const [definitions, statistics] = await Promise.all([
       this.client.versionsOf(bpmnProcessId),
       this.client.versionStatistics(bpmnProcessId),
     ])
     const rows = new Map(statistics.map((row) => [row.key, row]))
-    const kept = definitions
+    return definitions
       .filter(
         (definition) =>
           KeptVersions.kept(definition) && Tenants.same(definition.tenantId, tenantId),
       )
       .toSorted((left, right) => right.version - left.version)
-    return FewAtOnce.map(kept, async (definition) => {
-      const row = rows.get(definition.key)
-      const withIncident = row?.withIncident ?? 0
-      return {
-        definition: DefinitionRefs.of(definition),
-        running: (row?.withoutIncident ?? 0) + withIncident,
-        withIncident,
-        ...(await this.incidentsOf({ processDefinitionKey: definition.key }, withIncident)),
-      }
-    })
+      .map((definition) => {
+        const row = rows.get(definition.key)
+        const withIncident = row?.withIncident ?? 0
+        return {
+          definition: DefinitionRefs.of(definition),
+          running: (row?.withoutIncident ?? 0) + withIncident,
+          withIncident,
+        }
+      })
   }
 
   private async namedOf(bpmnProcessId: string): Promise<DefinitionSummary[]> {

@@ -1,24 +1,22 @@
 /**
  * What a key's counts count on an engine the server reads through the engine contract, a Camunda 8
  * cluster (`engine_activity_counts`, #767 B2), by the rules Camunda 7's counts follow
- * (counted-process.ts): with `tenantId` the key's process in that tenant (`listVersions`), else its
- * process in each tenant the engine's processes name it in (read on the engine screen's floor,
+ * (counted-process.ts): with `tenantId` the key's process in that tenant, else its process in each
+ * tenant the engine's processes name it in (read on the engine screen's floor,
  * `readEngineProcesses`), folded and listed in `tenants`; with `version` that number in each tenant
  * that has it, on the first one's diagram. Each version's running counts say which versions run
  * something, the only ones whose elements count anything, and whether one runs an instance with
  * an incident; summed, they are the key's numbers now (`engine_process_stats`, #767 B4). A status
  * of named processes names the key's tenants itself, its rows' (`countedVersionsIn`, #941 call 2),
- * so it reads no list of the whole cluster. PRIMARY: an unknown key, a tenant without it or a
- * number the scope does not hold is refused, never a view of zeros.
+ * so it reads no list of the whole cluster. The versions are read with what each runs alone
+ * (`listVersionRuns`, #941), never with their open incidents, which none of the three counts by,
+ * so a cluster searches no incident of a version for them. PRIMARY: an unknown key, a tenant
+ * without it or a number the scope does not hold is refused, never a view of zeros.
  */
 
-import {
-  BpmnProcessId,
-  type ProcessRuntime,
-  TenantId,
-  type VersionSummary,
-} from "@miragon/pulse-engine-core"
+import { BpmnProcessId, type ProcessRuntime, TenantId } from "@miragon/pulse-engine-core"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { listVersionRuns, type VersionRuns } from "../../lib/engine/version-runs.js"
 import type { ActivityCountsArgs } from "../activity-counts-data.js"
 import { unknownProcessError } from "../cockpit-process.js"
 import {
@@ -42,11 +40,11 @@ export interface CountedVersions {
   readonly troubled: readonly string[]
   readonly tenants: TenantsCounted
   /** The versions counted with what each runs now, as the cluster's statistics count it. */
-  readonly summaries: readonly VersionSummary[]
+  readonly summaries: readonly VersionRuns[]
 }
 
 /** A version as the counted process's rules take it: no history's time to live on a cluster. */
-const versionOf = ({ definition }: VersionSummary): DefinitionVersion => ({
+const versionOf = ({ definition }: VersionRuns): DefinitionVersion => ({
   id: definition.id,
   key: definition.bpmnProcessId,
   name: definition.name ?? null,
@@ -63,10 +61,10 @@ async function versionsIn(
   runtime: ProcessRuntime,
   key: string,
   tenants: readonly (TenantId | null)[],
-): Promise<VersionSummary[]> {
+): Promise<VersionRuns[]> {
   const process = BpmnProcessId(key)
   const each = [...new Set(tenants)].sort(byTenant)
-  const lists = await Promise.all(each.map((tenant) => runtime.listVersions(process, tenant)))
+  const lists = await Promise.all(each.map((tenant) => listVersionRuns(runtime, process, tenant)))
   return lists.flat().sort((left, right) => right.definition.version - left.definition.version)
 }
 
@@ -78,9 +76,9 @@ async function versionsOf(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
   { processDefinitionKey: key, tenantId }: ActivityCountsArgs,
-): Promise<VersionSummary[]> {
+): Promise<VersionRuns[]> {
   if (tenantId !== undefined) {
-    return [...(await runtime.listVersions(BpmnProcessId(key), TenantId(tenantId)))]
+    return [...(await listVersionRuns(runtime, BpmnProcessId(key), TenantId(tenantId)))]
   }
   const { definitions } = await readEngineProcesses(engine, { runtime })
   return versionsIn(
@@ -112,10 +110,7 @@ export async function countedVersionsIn(
 }
 
 /** What the counts of `args` count among the key's versions `summaries`, newest first. */
-function countedOf(
-  args: ActivityCountsArgs,
-  summaries: readonly VersionSummary[],
-): CountedVersions {
+function countedOf(args: ActivityCountsArgs, summaries: readonly VersionRuns[]): CountedVersions {
   const key = args.processDefinitionKey
   if (args.tenantId !== undefined && summaries.length === 0) {
     throw unknownProcessError(key, args.tenantId)

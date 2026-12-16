@@ -135,7 +135,6 @@ describe("a process's open user tasks in a tenant whose versions run nothing", (
       "an instance with incident of a version",
       { ...ask([version("order-1", { withIncident: 1 })]) },
     ],
-    ["an open incident of a version", { ...ask([version("order-1", { incidents: 1 })]) }],
     ["a row of its tenant", { ...ask(IDLE), troubled: [null] }],
   ])("are null where none is listed while %s shows its instances run", async (_case, asked) => {
     const reads = guardRuntime()

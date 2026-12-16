@@ -5,9 +5,9 @@ import {
   type TaskCount,
   type TaskFilter,
   type TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { BpmnText } from "../mapping/bpmn-text.js"
+import type { VersionRuns } from "../model/version-runs.js"
 import { XmlTags } from "../mapping/xml-tags.js"
 import { FewAtOnce } from "../reading/few-at-once.js"
 import { type CountedProcess, FailedJobs } from "./failed-jobs.js"
@@ -28,7 +28,7 @@ export interface CountedDiagram {
 
 export interface ProcessTasksAsk {
   readonly key: string
-  readonly summaries: readonly VersionSummary[]
+  readonly summaries: readonly VersionRuns[]
   readonly diagram?: CountedDiagram | undefined
   readonly troubled: readonly (TenantId | null)[]
   readonly tenants?: readonly (TenantId | null)[]
@@ -37,7 +37,7 @@ export interface ProcessTasksAsk {
 export type ReadVersions = (
   key: string,
   tenants: readonly (TenantId | null)[],
-) => Promise<readonly VersionSummary[]>
+) => Promise<readonly VersionRuns[]>
 
 export type ReadDiagram = (definitionId: string) => Promise<string | null>
 
@@ -144,7 +144,7 @@ export class ProcessTasks {
 
   private static async diagramOf(
     reads: ProcessTaskReads,
-    summaries: readonly VersionSummary[],
+    summaries: readonly VersionRuns[],
   ): Promise<CountedDiagram | undefined> {
     const runs = summaries.some(({ running }) => running > 0)
     const newest = runs ? summaries[0] : undefined
@@ -261,11 +261,11 @@ export class ProcessTasks {
     }))
   }
 
-  private static folded(known: TenantRuns, summary: VersionSummary): TenantRuns {
-    const { definition, running, withIncident, incidents } = summary
+  private static folded(known: TenantRuns, summary: VersionRuns): TenantRuns {
+    const { definition, running, withIncident } = summary
     return {
       held: running > 0 ? [...known.held, definition.id] : known.held,
-      troubled: known.troubled || withIncident > 0 || incidents > 0,
+      troubled: known.troubled || withIncident > 0,
     }
   }
 

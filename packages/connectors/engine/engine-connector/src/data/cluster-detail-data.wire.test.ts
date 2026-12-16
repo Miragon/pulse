@@ -56,12 +56,15 @@ describe("buildClusterDetailData: a cluster larger than the scan", () => {
       incidentMessage: n % 2 ? "card declined" : "gateway timeout",
     }))
 
-  /** The newest root incident's diagram, `charge` a service task there or a call activity. */
-  const drawn = (element: "serviceTask" | "callActivity") => ({
+  /**
+   * The newest root incident's diagram, `charge` a service task there or a call activity, its tags
+   * under `prefix` (none, or a modeler's `bpmn2:`).
+   */
+  const drawn = (element: "serviceTask" | "callActivity", prefix = "") => ({
     "GET /process-definition/order:2:d2/xml": {
       body: {
         id: "order:2:d2",
-        bpmn20Xml: `<definitions><process id="order"><${element} id="charge" name="Charge card"/></process></definitions>`,
+        bpmn20Xml: `<${prefix}definitions><${prefix}process id="order"><${prefix}${element} id="charge" name="Charge card"/></${prefix}process></${prefix}definitions>`,
       },
     },
   })
@@ -99,6 +102,7 @@ describe("buildClusterDetailData: a cluster larger than the scan", () => {
 
   it.each([
     ["at a call activity, whose copies /incident/count would count", drawn("callActivity")],
+    ["at a call activity a bpmn2: diagram draws", drawn("callActivity", "bpmn2:")],
     ["whose diagram cannot tell a call activity", {}],
   ])("reports a cluster's unvouched counts as unknown (null) %s", async (_case, routes) => {
     const { engine, client } = await engineWith({

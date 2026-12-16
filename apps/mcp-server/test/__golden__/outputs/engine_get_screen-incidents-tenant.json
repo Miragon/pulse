@@ -1,0 +1,96 @@
+{
+  "arguments": {
+    "processDefinitionKey": "shipping",
+    "processInstanceId": "2251830813685344",
+    "screen": "incidents",
+    "tenantId": "eu"
+  },
+  "result": {
+    "_meta": {
+      "mimeType": "application/json"
+    },
+    "content": [
+      {
+        "textLines": [
+          "{",
+          "  \"screen\": \"incidents\",",
+          "  \"formatVersion\": 2,",
+          "  \"data\": {",
+          "    \"engine\": \"prod-1\",",
+          "    \"asOf\": \"2026-10-09T14:00:00.000Z\",",
+          "    \"process\": {",
+          "      \"bpmnProcessId\": \"shipping\",",
+          "      \"tenantId\": \"eu\"",
+          "    },",
+          "    \"processes\": null,",
+          "    \"totals\": null,",
+          "    \"rows\": [",
+          "      {",
+          "        \"id\": \"2251830813685353\",",
+          "        \"instanceId\": \"2251830813685344\",",
+          "        \"definition\": {",
+          "          \"id\": \"2251799813689374\",",
+          "          \"bpmnProcessId\": \"shipping\",",
+          "          \"tenantId\": \"eu\",",
+          "          \"version\": 1,",
+          "          \"name\": \"Shipping\"",
+          "        },",
+          "        \"elementId\": \"charge\",",
+          "        \"type\": \"JOB_NO_RETRIES\",",
+          "        \"message\": \"Card declined: insufficient funds\",",
+          "        \"createdAt\": \"2026-10-09T12:50:41.000Z\",",
+          "        \"job\": {",
+          "          \"id\": \"2251830813685351\"",
+          "        }",
+          "      }",
+          "    ],",
+          "    \"next\": null",
+          "  }",
+          "}"
+        ],
+        "type": "text"
+      }
+    ],
+    "structuredContent": {
+      "data": {
+        "asOf": "2026-10-09T14:00:00.000Z",
+        "engine": "prod-1",
+        "next": null,
+        "process": {
+          "bpmnProcessId": "shipping",
+          "tenantId": "eu"
+        },
+        "processes": null,
+        "rows": [
+          {
+            "createdAt": "2026-10-09T12:50:41.000Z",
+            "definition": {
+              "bpmnProcessId": "shipping",
+              "id": "2251799813689374",
+              "name": "Shipping",
+              "tenantId": "eu",
+              "version": 1
+            },
+            "elementId": "charge",
+            "id": "2251830813685353",
+            "instanceId": "2251830813685344",
+            "job": {
+              "id": "2251830813685351"
+            },
+            "message": "Card declined: insufficient funds",
+            "type": "JOB_NO_RETRIES"
+          }
+        ],
+        "totals": null
+      },
+      "formatVersion": 2,
+      "screen": "incidents"
+    }
+  },
+  "sent": [
+    "GET /v2/topology [Bearer c8-access-token]",
+    "GET /v2/process-definitions/2251799813689374 [Bearer c8-access-token]",
+    "POST /v2/incidents/search [Bearer c8-access-token]"
+  ],
+  "tool": "engine_get_screen"
+}

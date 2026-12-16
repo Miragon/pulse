@@ -55,6 +55,7 @@ import {
 } from "./support/instance-cancellations.js"
 import { registerJobSearch } from "./support/job-search.js"
 import { registerJobWorkerTasks } from "./support/job-worker-tasks.js"
+import { registerPersonChecks } from "./support/person-checks.js"
 import { registerScopeWalk } from "./support/scope-walk.js"
 import { registerSecurityChecks } from "./support/security-checks.js"
 import { registerTaskSearch } from "./support/task-search.js"
@@ -414,6 +415,12 @@ describe.skipIf(!RUNS_ON_CAMUNDA_8)(
       adapter,
       () => cluster ?? expect.fail("the cluster did not start"),
       cancelWorld,
+    )
+
+    registerPersonChecks(
+      adapter,
+      () => cluster ?? expect.fail("the cluster did not start"),
+      () => harness ?? expect.fail("the cluster did not start"),
     )
   },
 )

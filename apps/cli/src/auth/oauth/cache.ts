@@ -13,6 +13,7 @@ import type { LoginKey, OAuthConfig } from "../../config/types.js"
 import { PulseCliError } from "../../errors.js"
 import { isRecord } from "../../util.js"
 import { type LoginOwner, unknownFormat } from "./errors.js"
+import { expiryOf } from "./expiry.js"
 import { identityOf } from "./identity.js"
 import type { CachedLogin, ClientAuthMethod, LoginIdentity, OAuthDeps } from "./types.js"
 
@@ -102,10 +103,14 @@ const LOGIN: Readonly<Record<keyof CachedLogin, Check>> = {
   refreshRejected: (value) => value === undefined || matches(value, REJECTION),
 }
 
+/** The login a file holds, its expiries within the times a date holds (`expiryOf`). */
 function parseCache(text: string): CachedLogin | undefined {
   try {
     const value: unknown = JSON.parse(text)
-    return matches(value, LOGIN) ? (value as CachedLogin) : undefined
+    if (!matches(value, LOGIN)) return undefined
+    const login = value as CachedLogin
+    const expiresAt = expiryOf(login.expiresAt)
+    return { ...login, expiresAt, refreshExpiresAt: expiryOf(login.refreshExpiresAt) }
   } catch {
     return undefined
   }

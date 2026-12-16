@@ -24,6 +24,7 @@ import {
   owner,
   REFRESH_REJECTED,
 } from "./errors.js"
+import { expiryOf } from "./expiry.js"
 import {
   type Endpoint,
   isUnanswered,
@@ -90,14 +91,17 @@ export function idTokenClaims(idToken: unknown): { subject: string | null; user:
   }
 }
 
-/** A token answer as the CLI keeps it: the record and the display values of its ID token. */
+/**
+ * A token answer as the CLI keeps it: the record, its expiries within the times a date holds
+ * (`expiryOf`), and the display values of its ID token.
+ */
 function responseOf(record: TokenRecord): TokenResponse {
   return {
     accessToken: record.accessToken,
     receivedAt: record.receivedAt,
-    expiresAt: record.expiresAt ?? null,
+    expiresAt: expiryOf(record.expiresAt),
     refreshToken: record.refreshToken ?? null,
-    refreshExpiresAt: record.refreshExpiresAt ?? null,
+    refreshExpiresAt: expiryOf(record.refreshExpiresAt),
     scope: record.scope ?? null,
     ...(record.idToken === undefined
       ? { subject: null, user: null }

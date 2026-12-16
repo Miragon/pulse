@@ -33,7 +33,6 @@ import {
   type JobFilter,
   type ProcessRuntime,
   TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import {
   type CountedProcess,
@@ -44,6 +43,7 @@ import {
 import { createOwnerCache, runtimeEngineKey } from "../../lib/engine/per-engine.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
 
 /** A count as its floor keeps it: with when its read was sent, which a view names as its time. */
@@ -145,8 +145,8 @@ function byTenant(sources: readonly CountedProcess[]): CountedProcess[] {
 export interface StatsRows {
   /** The key's rows of the engine screen's list of processes, in its tenants or the one named. */
   readonly listed: readonly DefinitionSummary[]
-  /** The counted versions, with their instances with incident and open incidents. */
-  readonly versions: readonly VersionSummary[]
+  /** The counted versions, with their running instances and those with an incident. */
+  readonly versions: readonly VersionRuns[]
 }
 
 /**
@@ -154,8 +154,10 @@ export interface StatsRows {
  * each tenant they span, one count a tenant, eight at once, summed, a lower bound where one is,
  * with the time of the oldest count read; 0 without a read only where neither the list's row of a
  * tenant nor its versions, whose counts the answer shows beside it (its open incidents and its
- * instances with incident), show an instance with incident or an open incident. A failed count
- * fails the call.
+ * instances with incident), show an instance with incident or an open incident. A version shows an
+ * open incident only beside an instance with incident (c8-core counts a version's open incidents
+ * only where it runs one), so its instances with incident tell alone, and its open incidents are
+ * not read for it (#941). A failed count fails the call.
  */
 export async function failedJobsOfVersions(
   call: JobCountsCall,
@@ -163,10 +165,10 @@ export async function failedJobsOfVersions(
 ): Promise<TimedCount> {
   const sources: CountedProcess[] = [
     ...listed,
-    ...versions.map(({ definition, withIncident, incidents }) => ({
+    ...versions.map(({ definition, withIncident }) => ({
       latest: definition,
       withIncident,
-      incidents,
+      incidents: 0,
     })),
   ]
   const counts = await failedJobsOf(call, byTenant(sources))

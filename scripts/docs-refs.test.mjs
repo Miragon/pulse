@@ -761,8 +761,9 @@ const DOCS_BUDGETS = {
   // Cancel, its grant, its read first and the laws its legs prove; raised for a number past 2^53,
   // #919: the JSON the model's reads give beside its value, written back as it was read; raised
   // for a person's login (oauth) the server refuses by name while the editors and the CLI take it,
-  // owner decisions 2026-12-12).
-  "mcp/camunda8.md": 3910,
+  // owner decisions 2026-12-12, and for the CLI's nightly leg that logs a person in that day;
+  // raised for the ticket draft a cluster's job row hands off, #941).
+  "mcp/camunda8.md": 3930,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -860,8 +861,9 @@ const DOCS_BUDGETS = {
   // adapter, API and core, #841 L2).
   "cli/architecture.md": 540,
   // Raised for the layers of a Camunda 8 cluster and who imports c8-core (#841 L2), and for the
-  // suite on a cluster, the variables that pick it and its legs (#841 L5).
-  "cli/development.md": 1160,
+  // suite on a cluster, the variables that pick it and its legs (#841 L5), and for its nightly leg
+  // that logs a person in with `pulse auth login` (owner decision 2026-12-12).
+  "cli/development.md": 1170,
   "cli/releasing.md": 690,
   "cli/adr/index.md": 130,
   // Raised for the port of a cluster beside the engine port (#841 L2).
@@ -900,8 +902,9 @@ const DOCS_BUDGETS = {
   // ran its laws, #842 S8, and for the leg that ran the fourth variable law, #919, and for a
   // person's sign-in to a Self-Managed cluster with oauth: what its operator sets up, SaaS on client
   // credentials, the sign-in's tokens and the manual check of 2026-12-12, owner decisions that day,
-  // and for the `ref=` a write's line names, #942).
-  "vscode/camunda8.md": 2400,
+  // and for the OIDC legs that sign a person in since, the stack's claim `client_id` and the checks
+  // they pass, owner decision that day, and for the `ref=` a write's line names, #942).
+  "vscode/camunda8.md": 2460,
   // Raised for how the definition panel's version picker takes a key (#838), and for the variable
   // change a cluster takes beside the retry (#842 S9).
   "vscode/usage.md": 730,

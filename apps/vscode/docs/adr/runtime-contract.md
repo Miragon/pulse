@@ -1,7 +1,10 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-09 (`EngineCommands` holds the cancel of one root instance too,
+- Last reviewed: 2026-12-15 (an open task names its assignee: a read law holds both dialects to
+  the assignee each one's order diagram gives the review, `WORLD_TASK_ASSIGNEE`, on the task the
+  search lists and on the instance's user task wait, #941: 82 read laws); 2026-12-09
+  (`EngineCommands` holds the cancel of one root instance too,
   engine-core's `InstanceCancellations`, a port outside `ProcessCommands` the C7 adapter does not
   answer; the C8 adapter answers it and the variable port beside the retry where the connection says
   the profile writes, #842 S9 and S8);
@@ -586,7 +589,7 @@ contract's reads, through the Orchestration Cluster REST API from 8.9 on, and th
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 81 read laws, 17 command laws in a set per write port]
+  kit[ConformanceKit: 82 read laws, 17 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -594,7 +597,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 81 read laws and 17 command laws as executable cases, beside the tenant and job laws,
+holds 82 read laws and 17 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 (every write port's laws, or one port's alone through `.registerIncidentRetryLaws(prepare)` to
