@@ -2,7 +2,8 @@
  * Keycloak as the authorization server of the OAuth and bearer token tests (realm fixture
  * `fixtures/keycloak-realm.json`): the browser step of a login done over HTTP, direct calls of the
  * token endpoint (also the client credentials grant of a CI pipeline), and an admin logout that
- * ends the user's online sessions.
+ * ends the user's online sessions. The browser step also signs a person in on the Camunda 8
+ * stack's Keycloak (camunda8/person.ts), whose fixed frontend the test cannot reach.
  */
 
 import { createHash, randomBytes } from "node:crypto"
@@ -92,23 +93,46 @@ export async function openAuthorizationUrl(url: string, jar = new CookieJar()): 
 
 const LOGIN_FORM = /<form[^>]*\bid="kc-form-login"[^>]*\baction="([^"]+)"/s
 
-function formAction(page: Page, url: string): string {
+/** How the browser step reaches Keycloak. */
+interface BrowserOptions {
+  /**
+   * Keycloak's frontend origin (its `KC_HOSTNAME`) where the test cannot reach it: Keycloak names
+   * it in the login form's action, so the form is posted to the origin of the opened authorization
+   * URL instead. Without it the form is posted where Keycloak's action says.
+   */
+  readonly frontend?: string
+}
+
+/** `action` with its leading `frontend` origin replaced by `origin`; fails on another origin. */
+function rebased(action: string, frontend: string, origin: string): string {
+  if (!action.startsWith(`${frontend}/`)) {
+    throw new Error(`Keycloak's login form posts to ${action}, not to its frontend ${frontend}`)
+  }
+  return `${origin}${action.slice(frontend.length)}`
+}
+
+function formAction(page: Page, url: string, { frontend }: BrowserOptions): string {
   const action = LOGIN_FORM.exec(page.html)?.[1]
   if (page.status !== 200 || action === undefined) {
     throw new Error(
       `Keycloak did not show the login form for ${url}: HTTP ${page.status}\n${page.html.slice(0, 1500)}`,
     )
   }
-  return action.replaceAll("&amp;", "&")
+  const unescaped = action.replaceAll("&amp;", "&")
+  return frontend === undefined ? unescaped : rebased(unescaped, frontend, new URL(url).origin)
 }
 
 /**
  * Logs in at Keycloak's login form and returns the redirect to the client's callback (the
  * `Location` of the 302), without following it.
  */
-async function submitLogin(url: string, credentials: Credentials): Promise<string> {
+async function submitLogin(
+  url: string,
+  credentials: Credentials,
+  options: BrowserOptions,
+): Promise<string> {
   const jar = new CookieJar()
-  const action = formAction(await openAuthorizationUrl(url, jar), url)
+  const action = formAction(await openAuthorizationUrl(url, jar), url, options)
   const response = await fetch(action, {
     method: "POST",
     redirect: "manual",
@@ -137,14 +161,17 @@ export interface BrowserLogin {
 
 /**
  * The browser part of a login: opens the authorization URL exactly as printed (its host decides
- * the issuer of the tokens), submits the login form with the user's credentials and follows the
- * redirect to the loopback callback, whose page is returned.
+ * the issuer of the tokens, unless Keycloak has a fixed frontend), submits the login form with the
+ * user's credentials and follows the redirect to the loopback callback, whose page is returned.
+ * With `frontend` (a Keycloak whose `KC_HOSTNAME` the test cannot reach, the Camunda 8 stack's) the
+ * form goes to the opened URL's origin instead of the frontend its action names.
  */
 export async function keycloakLogin(
   authorizationUrl: string,
   credentials: Credentials = USER,
+  options: BrowserOptions = {},
 ): Promise<BrowserLogin> {
-  const callbackUrl = await submitLogin(authorizationUrl, credentials)
+  const callbackUrl = await submitLogin(authorizationUrl, credentials, options)
   const response = await fetch(callbackUrl, { redirect: "manual", signal: signal() })
   return {
     callbackUrl,

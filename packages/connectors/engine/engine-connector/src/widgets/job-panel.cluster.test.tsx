@@ -1,7 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { createTestQueryClient, TestViewHost } from "@miragon/pulse-widget-shell/widgets"
+import {
+  createTestQueryClient,
+  type HostAction,
+  TestViewHost,
+} from "@miragon/pulse-widget-shell/widgets"
 import type { JobPanelData } from "../view-models.js"
 import { ENGINE_JOBS_DATA, ENGINE_WIDGET_ACTIONS_DATA } from "../tool-names.js"
 import { JobPanelWidget } from "./job-panel.js"
@@ -13,7 +17,9 @@ import { JobPanelWidget } from "./job-panel.js"
  * names no suspension and no priority (null), which no cell shows as a value; nothing writes, so no
  * retry shows even where the toolset holds one, the cluster's profile being read-only; its triage
  * hands off as a Camunda 7 engine's does, now that the model lists a cluster's jobs (#841 M6, which
- * decision 4 waited for), while a row's hand-offs stay a Camunda 7 engine's.
+ * decision 4 waited for), and so does a row's ticket draft where its job has no retries left, which
+ * holds an incident the model drafts by its key (#941), while a row's explanation stays a Camunda 7
+ * engine's, whose stack trace the model reads.
  */
 
 afterEach(cleanup)
@@ -56,12 +62,21 @@ function renderJobs({
   data = FIRST,
   engine = "orders-c8",
   dialect = "c8" as const,
-}: { data?: JobPanelData; engine?: string; dialect?: "c7" | "c8" } = {}) {
+  followUp,
+}: {
+  data?: JobPanelData
+  engine?: string
+  dialect?: "c7" | "c8"
+  followUp?: "none"
+} = {}) {
   const calls: Array<Record<string, unknown>> = []
+  const actions: HostAction[] = []
   render(
     <TestViewHost
       client={createTestQueryClient()}
       writes
+      followUp={followUp}
+      onHostAction={(action) => actions.push(action)}
       tools={{
         [ENGINE_JOBS_DATA]: (args: Record<string, unknown>) => {
           calls.push(args)
@@ -77,7 +92,7 @@ function renderJobs({
       <JobPanelWidget data={data} engine={engine} dialect={dialect} />
     </TestViewHost>,
   )
-  return { calls }
+  return { calls, actions }
 }
 
 const rows = () => screen.getAllByRole("row", { name: /^Job at Charge payment/ })
@@ -111,8 +126,8 @@ describe("the jobs of a Camunda 8 cluster", () => {
     expect(table.textContent).not.toMatch(/null|undefined|NaN/)
   })
 
-  it("offers no write: no retry, though the toolset holds one, and no actions column", async () => {
-    renderJobs()
+  it("offers no write: no retry, though the toolset holds one, and without hand-offs no actions column", async () => {
+    renderJobs({ followUp: "none" })
     // The gate feed answers before a control could show: wait for its read to settle.
     await waitFor(() => expect(rows()).toHaveLength(2))
     await new Promise((resolve) => setTimeout(resolve, 0))
@@ -120,10 +135,31 @@ describe("the jobs of a Camunda 8 cluster", () => {
     expect(screen.queryByRole("columnheader", { name: "Actions" })).toBeNull()
   })
 
-  it("offers the triage, which the model's jobs screen answers, and no row menu", async () => {
-    renderJobs()
+  it("offers the triage, which the model's jobs screen answers, and a row's ticket draft alone", async () => {
+    const { actions } = renderJobs()
     await waitFor(() => expect(rows()).toHaveLength(2))
     expect(screen.getByRole("button", { name: /^Assess/ })).toBeTruthy()
+    expect(screen.getAllByRole("button", { name: /^More actions/ })).toHaveLength(2)
+    fireEvent.click(within(rows()[0]).getByRole("button", { name: /^More actions/ }))
+    // A cluster's job names no stack trace the model reads: no explanation.
+    const entries = screen.getAllByRole("menuitem").map((entry) => entry.textContent)
+    expect(entries).toEqual(["Draft ticket in chat"])
+    fireEvent.click(screen.getByRole("menuitem", { name: "Draft ticket in chat" }))
+    const prompts = actions
+      .filter((action) => action.type === "sendFollowUp")
+      .map((action) => (action as { prompt: string }).prompt)
+    expect(prompts).toHaveLength(1)
+    // The job's instance and element: the model finds the incident there and drafts it by its key.
+    expect(prompts[0]).toContain(
+      'Ids: engine="orders-c8", processInstanceId="2251799813601", activityId="Activity_ChargePayment"',
+    )
+    expect(prompts[0]).toMatch(/^Draft an incident ticket for this failed job/)
+    expect(prompts[0]).not.toMatch(/\bengine_[a-z0-9_]+/)
+  })
+
+  it("offers no row menu on a job with retries left, which holds no incident", async () => {
+    renderJobs({ data: { ...FIRST, jobs: [job("03", 3)] } })
+    await waitFor(() => expect(rows()).toHaveLength(1))
     expect(screen.queryByRole("button", { name: /^More actions/ })).toBeNull()
   })
 
@@ -144,5 +180,8 @@ describe("the jobs of a Camunda 8 cluster", () => {
     expect(await screen.findAllByRole("button", { name: /^Retry job \(Job at / })).toHaveLength(2)
     expect(screen.getByRole("button", { name: /^Assess/ })).toBeTruthy()
     expect(screen.getAllByRole("button", { name: /^More actions/ })).toHaveLength(2)
+    fireEvent.click(screen.getAllByRole("button", { name: /^More actions/ })[0])
+    const entries = screen.getAllByRole("menuitem").map((entry) => entry.textContent)
+    expect(entries).toEqual(["Explain error in chat", "Draft ticket in chat"])
   })
 })

@@ -1388,7 +1388,6 @@
     "POST /realms/pulse/protocol/openid-connect/token grant_type=client_credentials&client_id=pulse&client_secret=secret-of-prod-1",
     "GET /v2/topology [Bearer c8-access-token]",
     "POST /v2/jobs/search [Bearer c8-access-token]",
-    "POST /v2/jobs/search [Bearer c8-access-token]",
     "POST /v2/user-tasks/search [Bearer c8-access-token]",
     "POST /v2/user-tasks/search [Bearer c8-access-token]"
   ],

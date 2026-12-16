@@ -179,10 +179,11 @@ bundle that dedupes it needs a 1.x copy, and no package manager warns about it.
   `Vary: Accept-Encoding`, an `ETag` per encoding and 304 on it, whole whatever a `Range` asks; the
   signed-out page, each page behind the sign-in, which returns to it with its query). The sign-in
   and the discovery send through `@miragon/pulse-http/oauth` and import the transport's main entry
-  by type alone (`widget-shell-oauth-by-the-oauth-entry`). Its rules: `readWebSettings` reads the
-  `MCP_WEB_*` variables (`MCP_WEB_CLIENT_ID` turns the web app on; it needs the server's OAuth
-  provider, a client secret, session keys of at least 32 bytes, an https `MCP_URL`, plain http
-  only on localhost, and a web build's folder, the root's `web.dir` or `MCP_WEB_DIR`;
+  by type alone (`widget-shell-oauth-by-the-oauth-entry`, `widget-shell-oauth-types-by-the-entries`).
+  Its rules: `readWebSettings` reads the `MCP_WEB_*` variables (`MCP_WEB_CLIENT_ID` turns the web
+  app on; it needs the server's OAuth provider, a client secret, session keys of at least 32 bytes,
+  an https `MCP_URL`, plain http only on localhost, and a web build's folder, the root's `web.dir`
+  or `MCP_WEB_DIR`;
   `MCP_WEB_SCOPES` replaces the provider's web scopes, the gate's required scopes asked besides)
   and logs one line without a secret; `createSealer` seals a cookie's value as a compact JWE (`dir`,
   `A256GCM` on jose), each key derived by HKDF-SHA256 with its own key id, the first key sealing

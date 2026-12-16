@@ -9,11 +9,11 @@ afterEach(() => {
 })
 
 /** The host simulation checks the painting under pinned cells at 760 px. */
-function renderMenu(onExplain = vi.fn(), onDraft = vi.fn()) {
+function renderMenu(onExplain = vi.fn(), onDraft = vi.fn(), onRow = vi.fn()) {
   render(
     <table>
       <tbody>
-        <tr>
+        <tr onClick={onRow}>
           <td data-testid="cell">
             <MoreActions label="More actions for the job at charge">
               <button type="button" role="menuitem" tabIndex={-1} onClick={onExplain}>
@@ -29,7 +29,7 @@ function renderMenu(onExplain = vi.fn(), onDraft = vi.fn()) {
     </table>,
   )
   const trigger = screen.getByRole("button", { name: "More actions for the job at charge" })
-  return { trigger, onExplain, onDraft }
+  return { trigger, onExplain, onDraft, onRow }
 }
 
 const items = () => screen.getAllByRole("menuitem")
@@ -118,6 +118,16 @@ describe("MoreActions", () => {
     expect(onExplain).not.toHaveBeenCalled()
     expect(screen.queryByRole("menu")).toBeNull()
     expect(document.activeElement).toBe(trigger)
+  })
+
+  it("a click on an entry or on the menu never reaches the row that holds its button", () => {
+    const { trigger, onDraft, onRow } = renderMenu()
+    fireEvent.click(trigger)
+    onRow.mockClear()
+    fireEvent.click(screen.getByRole("menu"))
+    fireEvent.click(screen.getByRole("menuitem", { name: "Draft ticket in chat" }))
+    expect(onDraft).toHaveBeenCalledTimes(1)
+    expect(onRow).not.toHaveBeenCalled()
   })
 
   it("a click on the menu outside an entry keeps it open", () => {

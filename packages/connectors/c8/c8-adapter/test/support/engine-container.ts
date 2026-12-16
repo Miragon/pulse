@@ -17,7 +17,7 @@ interface ClusterSettings {
     readonly elasticsearch: string
   }
   readonly camunda: Environment
-  readonly keycloak: Environment
+  readonly keycloak: Environment & { readonly KC_HOSTNAME: string }
   readonly elasticsearch: Environment
   readonly storage: Readonly<Record<string, Environment>>
   readonly tenancy: Readonly<Record<string, Environment>>
@@ -66,7 +66,13 @@ export interface RunningCluster {
   readonly writer: EngineCredentials
   readonly nobody: EngineCredentials
   readonly shortLived?: EngineCredentials
+  readonly signIn?: SignInOrigins
   stop(): Promise<void>
+}
+
+export interface SignInOrigins {
+  readonly origin: string
+  readonly frontend: string
 }
 
 type Logins = Omit<RunningCluster, "url" | "stop">
@@ -198,9 +204,12 @@ async function stopAll(
   }
 }
 
+function originOf(keycloak: StartedTestContainer): string {
+  return `http://${keycloak.getHost()}:${keycloak.getMappedPort(KEYCLOAK_PORT)}`
+}
+
 function tokenEndpointOf(keycloak: StartedTestContainer): string {
-  const origin = `http://${keycloak.getHost()}:${keycloak.getMappedPort(KEYCLOAK_PORT)}`
-  return `${origin}/realms/${REALM}/protocol/openid-connect/token`
+  return `${originOf(keycloak)}/realms/${REALM}/protocol/openid-connect/token`
 }
 
 function loginsOf(keycloak: StartedTestContainer | undefined): Logins {
@@ -212,6 +221,7 @@ function loginsOf(keycloak: StartedTestContainer | undefined): Logins {
       writer: clientOf(tokenEndpoint, "writer"),
       nobody: clientOf(tokenEndpoint, "nobody"),
       shortLived: clientOf(tokenEndpoint, "short"),
+      signIn: { origin: originOf(keycloak), frontend: SETTINGS.keycloak.KC_HOSTNAME },
     }
   }
   if (SECURITY === "basic") {

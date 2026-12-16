@@ -270,8 +270,12 @@ describe("scopesFor: a package's code reaches its dependents", () => {
     assert.deepEqual(scopes("apps/mcp-server/src/app.ts"), ["mcp", "typescript"])
   })
 
-  it("runs the CLI's checks for the CLI, and the Camunda 8 legs, which run its bundle", () => {
-    assert.deepEqual(scopes("apps/cli/src/workflow/deploy.ts"), ["camunda8", "cli", "typescript"])
+  it("runs the CLI's checks for the CLI, and its own Camunda 8 legs, which run its bundle", () => {
+    assert.deepEqual(scopes("apps/cli/src/workflow/deploy.ts"), [
+      "cli",
+      "cli-camunda8",
+      "typescript",
+    ])
   })
 
   it("runs the extension's checks for the extension", () => {
@@ -414,9 +418,10 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
       "template",
       "typescript",
     ])
-    // The transport is the Camunda 8 legs' too (ci-scopes.camunda8.test.mjs).
+    // The transport is the Camunda 8 legs' too, the CLI's among them (ci-scopes.camunda8.test.mjs).
     assert.deepEqual(scopes("packages/core/http/src/http.ts"), [
       "camunda8",
+      "cli-camunda8",
       "mcp",
       "mcp-engines",
       "template",
