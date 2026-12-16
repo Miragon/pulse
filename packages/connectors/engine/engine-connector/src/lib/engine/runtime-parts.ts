@@ -7,6 +7,7 @@
 import { C8Runtime } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { runtimeOf } from "./engine-runtime.js"
+import type { RuntimeEngine } from "./resolve-engine.js"
 
 /**
  * The runtime a part of a call reads `engine` through: where the call hands it its `runtime`, a
@@ -31,4 +32,18 @@ export function partOf(
  */
 export function sharedSince(runtime: ProcessRuntime): number {
   return runtime instanceof C8Runtime ? runtime.sharedSince() : Infinity
+}
+
+/**
+ * The one runtime the parts of a call read `engine` through together: `runtime` where the call
+ * holds one, else, for an engine of the contract (a cluster's), one of the call's own, so its parts
+ * share what it reads, the cluster's version among it (#941); none for a Camunda 7 engine, whose
+ * parts read through its client.
+ */
+export function callRuntimeOf(
+  engine: RuntimeEngine,
+  runtime: ProcessRuntime | undefined,
+): ProcessRuntime | undefined {
+  if (runtime !== undefined || "client" in engine) return runtime
+  return runtimeOf(engine)
 }

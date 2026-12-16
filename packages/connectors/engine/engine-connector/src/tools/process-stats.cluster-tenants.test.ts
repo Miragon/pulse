@@ -10,6 +10,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
 import { textOf } from "./test-support/cluster-counts.js"
@@ -79,6 +80,28 @@ describe("engine_process_stats on a cluster, a key in several tenants", () => {
     for (const filter of asked.counts) {
       expect(filter).toMatchObject({ bpmnProcessId: "pulse-label", tenantId: "pulse-south" })
     }
+  })
+
+  it("counts the open incidents by the tenant's versions where the list has no row of it yet", async () => {
+    // A process deployed since the list's read: its versions' own counts, 3 open incidents each.
+    const lagging = (engine: ProcessRuntime): Partial<ProcessRuntime> => ({
+      listDefinitions: async () =>
+        (await engine.listDefinitions()).filter(
+          ({ latest }) =>
+            latest.bpmnProcessId !== "pulse-label" || latest.tenantId !== "pulse-south",
+        ),
+      listVersions: async (process, tenant) =>
+        (await engine.listVersions(process, tenant)).map((version) => ({
+          ...version,
+          incidents: 3,
+        })),
+    })
+    const { asked, stats } = statsServer(runtime, { patch: lagging })
+
+    const data = await stats({ ...LABEL, tenantId: "pulse-south" })
+
+    expect(data.now).toMatchObject({ running: 2, incidents: 6, withIncident: 2 })
+    expect(asked.versions).toContain("pulse-label@pulse-south")
   })
 
   it("refuses a tenant that holds no version of the key, never a view of zeros", async () => {

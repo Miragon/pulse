@@ -282,3 +282,59 @@ describe("the definitions", () => {
     expect(version).toMatchObject({ incidents: 10_000, incidentsAtLeast: true })
   })
 })
+
+describe("a key's versions with what each runs", () => {
+  test("list them as the versions do, newest first, a deleted one left out, without an incident search", async () => {
+    const { camunda, definitions } = readerWith([
+      {
+        route: "POST /process-definitions/search",
+        answer: page([
+          definition("100", "order", 1),
+          definition("300", "order", 3, { state: "DELETED" }),
+          definition("200", "order", 2),
+          definition("400", "order", 1, { tenantId: "north" }),
+        ]),
+      },
+      {
+        route: "POST /process-definitions/statistics/process-instances-by-version",
+        answer: {
+          items: [
+            {
+              processDefinitionKey: "100",
+              activeInstancesWithoutIncidentCount: 1,
+              activeInstancesWithIncidentCount: 1,
+            },
+          ],
+        },
+      },
+    ])
+
+    const runs = await definitions.versionRuns(BpmnProcessId("order"), null)
+
+    expect(runs).toStrictEqual([
+      {
+        definition: {
+          id: "200",
+          bpmnProcessId: "order",
+          tenantId: null,
+          version: 2,
+          name: "order name",
+        },
+        running: 0,
+        withIncident: 0,
+      },
+      {
+        definition: {
+          id: "100",
+          bpmnProcessId: "order",
+          tenantId: null,
+          version: 1,
+          name: "order name",
+        },
+        running: 2,
+        withIncident: 1,
+      },
+    ])
+    expect(camunda.bodiesOf("POST /incidents/search")).toEqual([])
+  })
+})

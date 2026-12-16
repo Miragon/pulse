@@ -8,7 +8,9 @@
  *
  * A status is c8-core's `ClusterStatus` over the runtime's own reads (`StatusReads`, no floor: the
  * CLI keeps none), the one builder of a cluster's status the MCP server's engine_status applies
- * too, each incident group's message whole, as Camunda 7's status prints it. Its `--dry-run`
+ * too, each incident group's message whole, as Camunda 7's status prints it. A named process's
+ * open user tasks are c8-core's guard of decision 13 over those reads (`ProcessTasks`, #941), so
+ * they say null where engine_status does, the guard's reads paid on every run. Its `--dry-run`
  * runs the same status over a transport that sends nothing (planned.ts).
  */
 

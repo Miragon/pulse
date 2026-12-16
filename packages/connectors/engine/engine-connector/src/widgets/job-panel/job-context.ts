@@ -41,13 +41,13 @@ export function describeJobPanel(
 /**
  * Which hand-offs the jobs offer where the host shows hand-offs: the triage on every dialect, since
  * the model lists every dialect's jobs (`engine_get_screen`'s jobs, #841 M6, which decision 4
- * waited for); a row's on Camunda 7 alone: M6 brings the triage, a job's stack trace stays a
- * Camunda 7 read (#841), and a cluster's row offers no ticket draft yet, though the model drafts a
- * cluster's incident by its key since M4.
+ * waited for); a row's ticket draft on every dialect too, since the model drafts a cluster's
+ * incident by its key (#841 M4) and a cluster's job without retries holds one (#941); a row's
+ * explanation on Camunda 7 alone, since a job's stack trace stays a Camunda 7 read (#841).
  */
 export function useJobHandOffs(dialect: EngineDialect | undefined) {
   const shown = useHandOffsShown()
-  return { triage: shown, rows: shown && dialect !== "c8" }
+  return { triage: shown, rows: shown, explain: shown && dialect !== "c8" }
 }
 
 // Which retry the toolset offers (batch, per job or none) is the module instructions' playbook.

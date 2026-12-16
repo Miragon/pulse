@@ -12,8 +12,13 @@
  * of its key says null too, named in `unread` (#941 call 2), and its rule says so: decision 13
  * guards an element, a process and a status of named keys, not the whole cluster's total, which
  * the issue leaves to the documented grant. The CLI's `pulse status` of the same keys over the same
- * answers keeps counting what the cluster lists, 0 there (its
- * src/cli/status-world-c8.unlisted-tasks.numbers.test.ts), where the two part.
+ * answers says null too, named in `unread` (its
+ * src/cli/status-world-c8.unlisted-tasks.numbers.test.ts), by the one guard both run, c8-core's
+ * `ProcessTasks` (#941). Where the cluster's
+ * statistics read no instance of pulse-order (a client without the READ_PROCESS_INSTANCE grant)
+ * while it lists both reviews, `engine_process_stats` counts the 2 listed, as `engine_status` of
+ * its key does (#941, owner decision of 2026-12-15), never 0 without a read;
+ * `engine_activity_counts`, which names an element by those statistics alone, names none there.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
@@ -72,6 +77,29 @@ const listingNone =
 /** The recording's answers, every search of pulse-order's user tasks answered as listing none. */
 const noneListed = listingNone(ofOrder)
 
+/** Whether `recorded` is a statistics read of the cluster's processes or of pulse-order's. */
+const statisticsOfOrder = (recorded: RecordedAnswer) =>
+  recorded.path.includes("/statistics/") &&
+  (recorded.path === "/v2/process-definitions/statistics/process-instances" ||
+    filterOf(recorded).processDefinitionId === "pulse-order")
+
+/**
+ * The recording's answers, the statistics reading no instance of pulse-order: its rows gone from
+ * the processes' and from its versions'.
+ */
+const orderUnread = (answers: readonly RecordedAnswer[]) =>
+  answers.map((recorded) => {
+    if (!statisticsOfOrder(recorded) || !("answer" in recorded)) return recorded
+    const answer = recorded.answer as {
+      readonly items: readonly { readonly processDefinitionId: string }[]
+      readonly page: Record<string, unknown>
+    }
+    const items = answer.items.filter(
+      ({ processDefinitionId }) => processDefinitionId !== "pulse-order",
+    )
+    return { ...recorded, answer: { items, page: { ...answer.page, totalItems: items.length } } }
+  })
+
 /** pulse-order's open user tasks on its numbers and at its review. */
 async function orderTasks(read: Read) {
   const [stats, counts] = await Promise.all([
@@ -118,6 +146,30 @@ describe("a process's open user tasks on the recorded cluster", () => {
         "what the cluster lists of it: tasks null, named in unread, where a key's running " +
         "instance may wait at a Camunda user task and the cluster lists none of them",
     )
+    expect(engine.unanswered).toEqual([])
+  })
+
+  it("are what the cluster lists where its statistics read no instance, as in the status of its key", async () => {
+    const { engine, read } = await bootRecordedCluster(orderUnread)
+
+    const stats = await read<ProcessStatsData>(ENGINE_PROCESS_STATS, {
+      processDefinitionKey: "pulse-order",
+      bucket: "day",
+    })
+    const status = await read<StatusTasks>(ENGINE_STATUS, {
+      processDefinitionKeyIn: C8_STATUS_ENGINE.byKey,
+    })
+
+    const counts = await read<ActivityCountsData>(ENGINE_ACTIVITY_COUNTS, {
+      processDefinitionKey: "pulse-order",
+    })
+
+    expect(stats.now).toMatchObject({ running: 0, withIncident: 0, openTasks: 2 })
+    // engine_activity_counts names an element by the statistics alone, so it names none and
+    // says no 0 at one.
+    expect(counts.activities).toEqual([])
+    expect(status.tasks).toEqual({ open: 2 })
+    expect(status.unread).not.toContain("tasks")
     expect(engine.unanswered).toEqual([])
   })
 

@@ -23,9 +23,10 @@
  *   for every caller (data/contract/job-counts.ts), so where a row and the overview's row of the
  *   process both read a count, it is the same one;
  * - the count of the cluster's open user tasks (#841 U4), which c8-core asks of the whole cluster,
- *   or of each named key as `engine_process_stats` counts it, what the cluster lists of a key
- *   without a row or a running version, null where decision 13 says unknown (#941 call 2), and
- *   sums, on their floors of 30 s per engine for every caller (data/contract/task-counts.ts);
+ *   or of each named key as `engine_process_stats` counts it, what the cluster lists of a tenant
+ *   whose versions run nothing and of a key without a row, null where decision 13 says unknown
+ *   (#941 call 2), and sums, on their floors of 30 s per engine for every caller
+ *   (data/contract/task-counts.ts);
  * - the call's one runtime, which every read of the call reads through;
  * - the row cut: every list cut as Camunda 7's is (`MAX_STATUS_ROWS`), each cut named in
  *   `truncated` after the scan's; c8-core counts the jobs of the rows shown alone (`shownRows`),

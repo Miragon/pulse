@@ -59,6 +59,7 @@ describe("the @miragon/pulse-engine-core entries", () => {
       "WORLD_PROCESS",
       "WORLD_RETRY_INSTANCES",
       "WORLD_SECOND_TOKEN",
+      "WORLD_TASK_ASSIGNEE",
       "WORLD_TENANT",
       "WORLD_TENANT_CLAIM",
       "WORLD_TENANT_DEPLOYMENTS",

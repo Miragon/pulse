@@ -114,6 +114,8 @@ export const CASE = {
     "tasks: the open user tasks are ORD-1001's and ORD-2001's at the review, exactly, in every scope, none of an ended instance or another process",
   tasksNameTheirPlace:
     "tasks: an open task names its instance, its version and the element of the instance's user task wait",
+  tasksNameTheirAssignee:
+    "tasks: an open task names the assignee its user task assigns it, as the instance's user task wait does",
   tasksCounted:
     "tasks: a count agrees with a walk of the search, exactly, in every scope, oldest first, every page but the last full and the pages in the order of one",
   tasksListedWhole: "tasks: a listing the engine reads whole names no page a part",

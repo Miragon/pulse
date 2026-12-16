@@ -30,6 +30,7 @@ import { configError } from "../../config/config-error.js"
 import type { ClientCredentialsConfig } from "../../config/types.js"
 import { isRecord } from "../../util.js"
 import { withCacheLock } from "./cache.js"
+import { bounded, LATEST_MS } from "./expiry.js"
 import { sanitize } from "./http.js"
 import type { OAuthDeps } from "./types.js"
 
@@ -37,9 +38,6 @@ type StoreDeps = Pick<OAuthDeps, "fs" | "withLock" | "tokenDir" | "timeoutMs" | 
 
 /** The longest hold the store keeps: a day, whatever a Retry-After asks. */
 const LONGEST_HOLD_MS = 86_400_000
-
-/** The latest time a date holds (ECMAScript's time range); a later expiry reads as this one. */
-const LATEST_MS = 8.64e15
 
 /** A failed token request, held until `until` (epoch ms), with what its answer said. */
 interface Hold {
@@ -98,9 +96,6 @@ const isNumber = (value: unknown): value is number =>
 
 /** A time a date holds. */
 const isTime = (value: unknown): value is number => isNumber(value) && Math.abs(value) <= LATEST_MS
-
-/** `time` within the times a date holds. */
-const bounded = (time: number): number => Math.min(Math.max(time, -LATEST_MS), LATEST_MS)
 
 const textOf = (value: unknown): string | null => (typeof value === "string" ? value : null)
 

@@ -4,11 +4,13 @@
  * user tasks as `engine_process_stats` counts them (data/contract/process-open-tasks.ts), in the
  * tenants the status's rows name it in; where a Camunda user task runs a token and the cluster lists
  * none of the tenant's tasks (a client without the READ_USER_TASK grant), `tasks` is null and named
- * in `unread`, never a count that leaves them out. A key it lists no process of, or whose versions
- * run nothing, counts what the cluster lists of it, null where none of its Camunda user tasks is
- * listed while an open incident of it shows its instances run. The whole cluster's status keeps its
- * one count of the tasks the cluster lists and reads none of the guard's reads. A key's count
- * stands on its floor of 30 s per engine and key for every caller, unless its diagram read failed.
+ * in `unread`, never a count that leaves them out. A key whose versions run nothing counts what the
+ * cluster lists of it in the tenants of its rows, as `engine_process_stats` counts such a tenant
+ * (#941, 2026-12-15), and a key it lists no process of what it lists in every tenant: null where
+ * none of its Camunda user tasks is listed while an open incident of it shows its instances run.
+ * The whole cluster's status keeps its one count of the tasks the cluster lists and reads none of
+ * the guard's reads. A key's count stands on its floor of 30 s per engine and key for every caller,
+ * unless its diagram read failed.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -109,6 +111,10 @@ const ORDER_TASKS = { bpmnProcessId: "pulse-order", tenantId: null }
 /** pulse-order's process in every tenant, as the cluster is asked of a key it lists no row of. */
 const ORDER_EVERYWHERE = { bpmnProcessId: "pulse-order" }
 
+/** Versions as statistics that read no instance count them: none running, none with incident. */
+const idle = (rows: readonly VersionSummary[]) =>
+  rows.map((row) => ({ ...row, running: 0, withIncident: 0, incidents: 0 }))
+
 /** A client without the READ_USER_TASK grant: a job-worker task counted, no Camunda one listed. */
 const UNGRANTED: Answers = { count: () => ({ count: 1 }), listed: [] }
 
@@ -161,10 +167,10 @@ describe("engine_status of named processes guards their open user tasks", () => 
     expect(asked.statistics).toEqual([])
   })
 
-  it("counts what the cluster lists of a key whose versions run nothing, without its diagram", async () => {
+  it("counts what the cluster lists of a key whose versions run nothing in the tenant of its row, without its diagram", async () => {
     let diagrams = 0
     const { asked, server } = guarded({
-      versions: (rows) => rows.map((row) => ({ ...row, running: 0, withIncident: 0 })),
+      versions: idle,
       diagram: (read) => {
         diagrams += 1
         return read()
@@ -173,11 +179,24 @@ describe("engine_status of named processes guards their open user tasks", () => 
 
     const status = await server.call(ENGINE_STATUS, { processDefinitionKeyIn: ["pulse-order"] })
 
-    // A client whose statistics read no instance still has both reviews listed.
+    // A client whose statistics read no instance still has both reviews listed, counted as
+    // engine_process_stats counts a tenant whose versions run nothing.
     expect(status.tasks).toStrictEqual({ open: 2 })
-    expect(asked.counted).toEqual([ORDER_EVERYWHERE])
-    expect(asked.searched).toEqual([ORDER_EVERYWHERE])
+    expect(asked.counted).toEqual([ORDER_TASKS])
+    expect(asked.searched).toEqual([ORDER_TASKS])
     expect(diagrams).toBe(0)
+  })
+
+  it("says null where a key's versions run nothing, its row shows an incident and none of its tasks is listed", async () => {
+    const { asked, server } = guarded({ versions: idle, count: () => ({ count: 0 }), listed: [] })
+
+    const status = await server.call(ENGINE_STATUS, { processDefinitionKeyIn: ["pulse-order"] })
+
+    // pulse-order's row shows the charge's incident, which the status scanned.
+    expect(status).toMatchObject({ status: "warning", tasks: null })
+    expect((status.unread as string[]).filter((path) => path === "tasks")).toEqual(["tasks"])
+    expect(asked.counted).toEqual([ORDER_TASKS])
+    expect(asked.statistics).toEqual([])
   })
 
   it("says null, named in unread, where a Camunda user task runs and the cluster lists none", async () => {

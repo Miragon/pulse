@@ -6,7 +6,7 @@
  * splits a container's incidents by one incident search per container with incidents into those
  * raised there and, at a call activity, those in the instances it called, and leaves a container
  * `undivided` where that search stops counting). The caller asks for the versions that run
- * something (their running counts of `listVersions`), so every other version, which counts
+ * something (their running counts of `listVersionRuns`), so every other version, which counts
  * nothing, costs no read. A few versions are read at once, every one anew with the answer that
  * chose them and kept only within it (the answer's floor, `contract/activity-counts.ts`), so no
  * version's counts sum with counts read at another time: an instance migrated between two
