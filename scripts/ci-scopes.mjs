@@ -17,6 +17,7 @@ export const SCOPES = [
   "mcp",
   "mcp-engines",
   "camunda8",
+  "cli-camunda8",
   "template",
   "starter-engine",
   "cli",
@@ -41,11 +42,11 @@ const PACKAGE_CODE = /(?:^|\/)(?:src|test|test-host|dev|scripts)\//
 /** Paths outside the packages; first match wins, no match runs everything. */
 export const PATH_RULES = [
   { pattern: /^(?:\.github\/workflows\/ci\.yml$|\.github\/actions\/|scripts\/)/, scopes: SCOPES },
-  // The Camunda 8 legs ci.yml calls (its job engines-camunda8), the conformance legs and Pulse for
-  // VS Code's e2e, and lint:github checks the file.
+  // The Camunda 8 legs ci.yml calls (its job engines-camunda8), the conformance legs, the CLI's
+  // and Pulse for VS Code's e2e, and lint:github checks the file (the CLI's legs.it.test.ts too).
   {
     pattern: /^\.github\/workflows\/engines-camunda8\.yml$/,
-    scopes: ["camunda8", "vscode-camunda8", "typescript"],
+    scopes: ["camunda8", "cli-camunda8", "vscode-camunda8", "typescript"],
   },
   // Checked by lint:github, and tests read workflows: the CLI's release licence test
   // publish-cli.yml (apps/cli/scripts/release-licenses.test.ts), its formula test
@@ -205,8 +206,8 @@ export const ALSO_READ_BY = [
     ),
     scopes: ["mcp-engines"],
   },
-  // What the Camunda 8 legs run (engines-camunda8.yml), read from the suites' imports: the C8
-  // adapter's conformance suite with the support it imports or reads (the cluster's start and
+  // What the Camunda 8 legs run (the job legs of engines-camunda8.yml), read from the suites'
+  // imports: the C8 adapter's conformance suite with the support it imports or reads (the cluster's start and
   // settings, the realm, the seed, the recorded board, the security checks, the walk of an
   // instance's element instances in key order, the names of a page's versions by a search of their
   // processes, the jobs search's and the user task search's filters and order, a variable past the
@@ -292,30 +293,42 @@ export const ALSO_READ_BY = [
     ),
     scopes: ["camunda8"],
   },
-  // The CLI on a cluster in the same legs (apps/cli/test/integration/camunda8.it.test.ts, #841
-  // L5) with what it imports or reads (its support, its manifest and engine config; c8-core,
-  // engine-core, the transport and the profile format are the rule's above). It runs the CLI's
-  // bundle, and a cluster's run passes the code each command shares (the entry and the refusal's
-  // hook, the session and its sign-ins, the transport, the output), so every source tsdown builds
-  // the bundle from is in: src but its tests and snapshots, and tsdown.config.ts, as Pulse for VS
-  // Code's e2e on a cluster takes its extension whole. Of the packages the bundle imports, c7-core
-  // (but what the rule above names of it) and the migration plan stay out, as the Camunda 7 family
-  // stays out of that e2e (scripts/ci-scopes.camunda8.test.mjs walks the bundle from its entry);
-  // of them a cluster's run uses only c7-core's verdict thresholds and their sentence, which the
-  // CLI's recorded numbers test holds (status-world-c8.numbers.test.ts, cli). The CLI's unit tests
-  // and its Camunda 7 suites run the Engines legs (cli).
+  // The CLI on a cluster (apps/cli/test/integration/camunda8.it.test.ts, #841 L5), the job cli of
+  // the same legs, in a scope of its own (#941), so a change of the CLI alone leaves the adapter's,
+  // the server's and the tenant suites off. In: what the suite imports or reads (its support, its
+  // manifest and engine config, the cluster's settings and realm of the C8 adapter, c8-core's src
+  // and world, engine-core, the transport and the profile format). It runs the CLI's bundle, and a
+  // cluster's run passes the code each command shares (the entry and the refusal's hook, the
+  // session and its sign-ins, the transport, the output), so every source tsdown builds the bundle
+  // from is in: src but its tests and snapshots, and tsdown.config.ts, as Pulse for VS Code's e2e
+  // on a cluster takes its extension whole. Of the packages the bundle imports, c7-core (but what
+  // the rule above names of it, as when this suite ran in the camunda8 scope) and the migration
+  // plan stay out, as the Camunda 7 family stays out of that e2e (scripts/ci-scopes.camunda8.test.mjs
+  // walks the bundle from its entry); of them a cluster's run uses only c7-core's verdict
+  // thresholds and their sentence, which the CLI's recorded numbers test holds
+  // (status-world-c8.numbers.test.ts, cli). The CLI's unit tests and its Camunda 7 suites run the
+  // Engines legs (cli).
   {
     pattern: new RegExp(
-      "^apps/cli/(?:" +
+      "^(?:apps/cli/(?:" +
         [
           "test/integration/camunda8(?:\\.it\\.test\\.ts$|/)",
           "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace|keycloak|login|secrets|token-cache)\\.ts$",
           "(?:package\\.json|tsdown\\.config\\.ts|vitest\\.integration\\.config\\.ts)$",
           "src/(?![\\w./-]*\\.test\\.ts(?:\\.snap)?$)",
         ].join("|") +
-        ")",
+        ")|packages/(?:" +
+        [
+          "connectors/c8/c8-core/(?:src|world)/",
+          "connectors/c7/c7-core/src/(?:dates|util|select|errors)\\.ts$",
+          "connectors/c8/c8-adapter/test/support/(?:cluster-settings|keycloak-realm)\\.json$",
+          "connectors/engine/engine-core/src/",
+          "core/http/src/",
+          "core/profile/src/",
+        ].join("|") +
+        "))",
     ),
-    scopes: ["camunda8"],
+    scopes: ["cli-camunda8"],
   },
 ]
 
