@@ -300,7 +300,12 @@ describe("the start page", () => {
     expect(screen.queryByRole("heading", { name: "Boards" })).toBeNull()
   })
 
-  it("says what runs where is read while an engine still reads, its skeleton only after 400 ms", async () => {
+  /**
+   * The skeleton is the kit's (`data-skeleton` is SectionState's), so its 400 ms hold as pulse-ui's
+   * own test proves them on fake timers: a wall clock read here after the other engines' rows
+   * found it already shown on a loaded CI runner (the 0.45.0 release PR, 2026-12-16).
+   */
+  it("says what runs where is read while an engine still reads, under the kit's skeleton", async () => {
     let answer: (value: unknown) => void = () => {}
     renderStart({
       answers: {
@@ -314,7 +319,6 @@ describe("the start page", () => {
     await waitFor(() => expect(rowsOf("Engines")[0]?.[3]).toBe("3"))
     const status = within(sectionOf("What runs where")).getByRole("status")
     expect(status.textContent).toBe("Reading the processes of every engine…")
-    expect(status.getAttribute("data-skeleton")).toBe("false")
     await waitFor(() => expect(status.getAttribute("data-skeleton")).toBe("true"), {
       timeout: 1_000,
     })
