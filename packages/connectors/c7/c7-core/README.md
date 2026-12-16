@@ -576,26 +576,35 @@ of the instance it called (`expected.instance`), and of that called instance, wh
 (`expected.calledInstance`); the process screens (`ProcessScreenData`) of pulse-order at its
 latest version (`expected.process`) and at its version 1 (`expected.olderVersion`) and of
 pulse-dispatch (`expected.callingProcess`); and the first page of every instance of pulse-order's
-version 1 with the counts of each scope (`expected.instanceList`, `InstanceListData`). The editors'
-C7 adapter and the MCP server's SDK wire build each exactly. Its answers come from one run of their
-own, recorded by hand on 2026-11-20 as the board's, made anew with the process screens and the
-instance list, again on 2026-11-21, when the element statistics read the incidents at call
-activities alone, and once more that day, when the definitions read their root incidents, and on
-2026-11-27, when the paths of DSP-3001 and of the instance it called are asked for by
-`POST /history/activity-instance` in `INSTANCE_HISTORY_ORDER`, and again that day, when a process
-screen counts "with incident" over its own process's instances and a call names its version by
-`GET /process-definition?keysIn`: the world seeded
-with `seedC7World` into `operaton/operaton:2.1.5` at history level FULL, every screen built twice
-through a proxy in front of the engine that keeps each request with what the engine answers (the
-same answer both times but for the telemetry, which counts the engine's commands and keeps its
-first), and once more over the kept answers on `startRecordedEngine`, with no request unanswered.
-The engine connector's engine suite holds that a world seeded on CIB seven or Operaton answers
-those two paths in the recorded order.
-So every id they name is that engine's, and every screen built over them reads the same instances
-and versions; one that reads more is recorded again with the others
-in one run, never joined from another recording, whose ids are another engine's (`C7_BOARD_ENGINE`
-is a run of its own). An answer that is no JSON (a job's stack trace) keeps its text and content type
-(`C7RecordedAnswer`).
+version 1 with the counts of each scope (`expected.instanceList`, `InstanceListData`); and what
+the finder finds by ORD-1003 and by the id of the instance DSP-3001 called (`expected.find`,
+`expected.findById`, `FindScreenData`). The editors' C7 adapter and the MCP server's SDK wire build
+each exactly. Its answers come from one run of their own, first recorded by hand on 2026-11-20 as the board's; since #941 a script records them, after
+`pnpm build`, with Docker, from the repository's root:
+
+```sh
+pnpm record:c7-screens
+```
+
+Its first half, the engine connector's `record:c7-screens`
+(`packages/connectors/engine/engine-connector/src/lib/core-adapter/c7-screen-engine.record.test.ts`),
+starts `operaton/operaton:2.1.5` at history level FULL, seeds the world with `seedC7World`, puts a
+recording proxy in front of the engine that keeps each request with what the engine answers, reads
+every screen over the MCP server's SDK wire with the clock held at the second after the seed, fails
+on an answer the recorded engine could not replay, and writes the answers, sorted as the status
+world's are, with the screens into `packages/connectors/c7/c7-core/src/testing/screen-engine.json`;
+then the script builds this package and checks that the C7 adapter builds the screens and the
+finder's hits over those answers exactly. Two runs ask the same requests and give the same screens
+but for the engine's ids, the instants and the milliseconds a step of an instance's path took.
+So every id the answers name is that engine's, and every screen built over them reads the same instances
+and versions; one that reads more is recorded again with the others in one run, never joined from
+another recording, whose ids are another engine's (`C7_BOARD_ENGINE` is a run of its own). An
+answer that is no JSON (a job's stack trace) keeps its text and content type (`C7RecordedAnswer`).
+A run anew moves the ids test:web's chain engine names: its copy of the answers
+(`apps/mcp-server/test-host/fixtures/chain-engine.json`, held to them by
+`scripts/recorded-engine-copy.test.mjs`) and the ids `apps/mcp-server/test-host/chain-engine.ts`
+and its specs name follow it. The engine connector's engine suite holds that a world seeded on CIB
+seven or Operaton answers the instance paths in the recorded order (`INSTANCE_HISTORY_ORDER`).
 
 `seedC7StatusWorld` seeds the status world into an engine of the family over the same
 `C7SeedEngine`, its diagrams part of the package (`C7_STATUS_WORLD` names its processes, instances
@@ -662,7 +671,7 @@ at its multi-instance user task, of its version there and of APR-139-1, whose it
 which the connector's `src/data/screens/task-list-data.numbers.test.ts` holds to each other (made
 anew the same day with them, U6).
 
-Unlike the board's and the screens' recordings of the conformance world, a script records both,
+Unlike the board's recording of the conformance world, a script records both,
 after `pnpm build`, with Docker, from the repository's root:
 
 ```sh

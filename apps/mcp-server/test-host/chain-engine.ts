@@ -51,15 +51,15 @@ const RECORDING = JSON.parse(
 
 /** The calling instance and the one it called, as the recording names them. */
 export const CHAIN = {
-  dispatch: "0488e88f-ea3a-11f1-bff2-824fc9c3c53e",
-  label: "0489d2f7-ea3a-11f1-bff2-824fc9c3c53e",
-  rootIncident: "0497b5bb-ea3a-11f1-bff2-824fc9c3c53e",
-  copyIncident: "0497dccc-ea3a-11f1-bff2-824fc9c3c53e",
+  dispatch: "e4c23b24-f8d6-11f1-821f-1a046938a4aa",
+  label: "e4c3c1cc-f8d6-11f1-821f-1a046938a4aa",
+  rootIncident: "e4d2dd13-f8d6-11f1-821f-1a046938a4aa",
+  copyIncident: "e4d4d8e4-f8d6-11f1-821f-1a046938a4aa",
   /** An ended instance of "Dispatch order", which the history alone holds. */
   ended: "7f0c0eb3-ea3a-11f1-bff2-824fc9c3c53e",
 } as const
 
-const DISPATCH_V1 = "pulse-dispatch:1:04594ce4-ea3a-11f1-bff2-824fc9c3c53e"
+const DISPATCH_V1 = "pulse-dispatch:1:e48b738c-f8d6-11f1-821f-1a046938a4aa"
 
 /** A JSON value as text, the keys of each of its objects in order, so two spellings compare equal. */
 function canonical(value: unknown): string {
@@ -256,7 +256,7 @@ function instanceListRoute(method: string, route: string, body: unknown): Reply 
 }
 
 /** "Order fulfillment" v2, which runs one instance the statistics count and no recorded read lists. */
-const ORDER_V2 = "pulse-order:2:04533260-ea3a-11f1-bff2-824fc9c3c53e"
+const ORDER_V2 = "pulse-order:2:e48299e8-f8d6-11f1-821f-1a046938a4aa"
 
 /** The history of ORD-2001, the instance of "Order fulfillment" v2, as the history lists one. */
 const ORD_2001 = {
@@ -269,7 +269,7 @@ const ORD_2001 = {
   processDefinitionName: "Order fulfillment",
   rootProcessInstanceId: "1118b0d3-ea3a-11f1-bff2-824fc9c3c53e",
   startActivityId: "Event_OrderReceived",
-  startTime: "2026-11-27T08:10:33.001+0000",
+  startTime: "2026-12-15T22:28:46.950+0000",
   state: "ACTIVE",
 }
 
@@ -338,8 +338,8 @@ const WAITS_AT: Readonly<Record<string, string>> = {
   [CHAIN.dispatch]: "Activity_PrintShippingLabel",
   [CHAIN.label]: "Activity_RenderLabel",
   // ORD-1001 at its review, ORD-1002 at the payment its incident holds, ORD-2001 at its review.
-  "046ad915-ea3a-11f1-bff2-824fc9c3c53e": "Activity_ReviewOrder",
-  "047b53de-ea3a-11f1-bff2-824fc9c3c53e": "Activity_ChargePayment",
+  "e49c3c6d-f8d6-11f1-821f-1a046938a4aa": "Activity_ReviewOrder",
+  "e4ad5376-f8d6-11f1-821f-1a046938a4aa": "Activity_ChargePayment",
   [ORD_2001.id]: "Activity_ReviewOrder",
 }
 

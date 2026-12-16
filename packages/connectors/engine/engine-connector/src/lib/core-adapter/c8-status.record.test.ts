@@ -8,7 +8,8 @@
  * `pnpm test` among them, and loads none of its engine code.
  *
  * It starts camunda/camunda:8.10.9 on H2 without security (c8-cluster.test-support.ts), seeds the
- * kit's world with c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/, waits until
+ * kit's world with c8-core's `C8WorldSeed` and the Zeebe diagrams of c8-core's world/
+ * (c8-world-seed.test-support.ts), waits until
  * the cluster exported its two open incidents, pulse-order's starts and end and its two open user
  * tasks, puts a recording
  * proxy in front of it and reads, with the clock held at one instant (`asOf`, the second after the
@@ -75,29 +76,6 @@ const ABOUT =
   "form here: their numbers tests hold each to what the model and the web app show over the " +
   "same answers."
 
-/** A world diagram, read from c8-core's world/ in the repository. */
-function worldDiagram(process: string): string {
-  const file = new URL(`../../../../../c8/c8-core/world/${process}.bpmn`, import.meta.url)
-  return fs.readFileSync(file, "utf8")
-}
-
-/** The kit's world seeded on the cluster at `url` by its seeding login. */
-async function seedWorld(cluster: { url: string; seed: unknown }) {
-  const { C8WorldSeed } = await import("@miragon/pulse-c8-core/testing")
-  const { WORLD_DEPLOYMENTS, WORLD_INSTANCES, WORLD_LOCAL_VARIABLE } =
-    await import("@miragon/pulse-engine-core/testing")
-  const { seedEngineOf } = await import("./c8-cluster.test-support.js")
-  const diagrams = Object.fromEntries(
-    WORLD_DEPLOYMENTS.map(({ process }) => [process, worldDiagram(process)]),
-  )
-  await C8WorldSeed.seed(seedEngineOf(cluster.url, cluster.seed as never), {
-    deployments: WORLD_DEPLOYMENTS,
-    instances: WORLD_INSTANCES,
-    localVariable: WORLD_LOCAL_VARIABLE,
-    diagrams,
-  })
-}
-
 /**
  * Waits until the cluster at `url` lists the world's two open incidents in two groups, the four
  * instances of pulse-order started and the one ended, and the world's two open user tasks.
@@ -133,10 +111,11 @@ test.skipIf(!RECORDING_RUN)(
     const { startRecordingProxy } = await import("./recording-proxy.test-support.js")
     const { readC8Status } = await import("./c8-status.test-support.js")
     const { readAsPulseStatus } = await import("./c8-cli-status.test-support.js")
+    const { seedC8World } = await import("./c8-world-seed.test-support.js")
     const cluster = await startC8Cluster(IMAGE)
     try {
       expect(cluster.reader).toEqual({ type: "none" })
-      await seedWorld(cluster)
+      await seedC8World(cluster)
       await untilExported(cluster.url)
       const asOf = new Date(Math.ceil(Date.now() / 1000) * 1000 + 1000)
       const proxy = await startRecordingProxy(new URL(cluster.url).origin)
