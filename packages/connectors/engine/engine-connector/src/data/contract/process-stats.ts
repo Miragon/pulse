@@ -7,10 +7,12 @@
  * name it in, folded and listed in `tenants`.
  *
  * - Now: running and instances with an incident, each version's as the cluster's statistics give
- *   them (`listVersions`, what the process screen shows), summed; the open root incidents as the
- *   engine screen's list of processes counts them (`readEngineProcesses`, what `engine_status` and
- *   `engine_get_screen` show, D2), `incidentsAtLeast` where its search stopped counting; the last
- *   24 hours' starts and ends as below.
+ *   them (what the process screen shows, read without the versions' open incidents,
+ *   `listVersionRuns`), summed; the open root incidents as the engine screen's list of processes
+ *   counts them (`readEngineProcesses`, what `engine_status` and `engine_get_screen` show, D2),
+ *   `incidentsAtLeast` where its search stopped counting, the counted versions' own
+ *   (`listVersions`) only where the list has no row of the key yet; the last 24 hours' starts and
+ *   ends as below.
  * - Over the range: per bucket the instances that started in it and those that ended in it, the
  *   contract's counts in a time window (`countInstances` with `startedAfter`/`startedBefore`,
  *   `endedAfter`/`endedBefore`, from the bucket's start inclusive to its end exclusive), passed
@@ -54,13 +56,13 @@ import {
   IsoTimestamp,
   type ProcessRuntime,
   TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnProcessEndEventIds } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import type { WatchedAnswer } from "../answer-parts.js"
 import { DAY_MS } from "../engine-reads.js"
 import type {
@@ -187,15 +189,26 @@ function rowsOf(
 /**
  * The open root incidents of what `query` counts as the engine screen's list of processes counts
  * them (D2): the key's row in each tenant, or in the tenant named, summed. Where the list, read on
- * its floor, has no row of it yet (a process deployed since), the counted versions' counts.
+ * its floor, has no row of it yet (a process deployed since), the counted versions' counts, as the
+ * contract's versions count them (`listVersions`), read only then: the counted versions were read
+ * with their runs alone, and the call shares their search and statistics with this read (#941).
  */
-function openIncidentsOf({ listed, versions }: StatsRows): OpenIncidents {
-  return summed(listed.length > 0 ? listed : versions)
+async function openIncidentsOf(
+  runtime: ProcessRuntime,
+  { processDefinitionKey }: StatsQuery,
+  { listed, versions }: StatsRows,
+): Promise<OpenIncidents> {
+  if (listed.length > 0) return summed(listed)
+  const counted = new Set(versions.map(({ definition }) => definition.id))
+  const tenants = [...new Set(versions.map(({ definition }) => definition.tenantId))]
+  const key = BpmnProcessId(processDefinitionKey)
+  const lists = await Promise.all(tenants.map((tenant) => runtime.listVersions(key, tenant)))
+  return summed(lists.flat().filter(({ definition }) => counted.has(definition.id)))
 }
 
 /** What holds now: the counted versions' running summed, the open incidents as `incidents` says. */
-function nowOf(summaries: readonly VersionSummary[], incidents: OpenIncidents) {
-  const sum = (count: (summary: VersionSummary) => number) =>
+function nowOf(summaries: readonly VersionRuns[], incidents: OpenIncidents) {
+  const sum = (count: (summary: VersionRuns) => number) =>
     summaries.reduce((total, summary) => total + count(summary), 0)
   return {
     running: sum(({ running }) => running),
@@ -266,7 +279,7 @@ async function readCounts(
   const missed: Missed = { part: false }
   const rows: StatsRows = { listed: rowsOf(listed.definitions, query), versions: counted.summaries }
   const diagram = enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed)
-  const [xml, started, ended, failedJobs, openTasks] = await Promise.all([
+  const [xml, started, ended, failedJobs, openTasks, incidents] = await Promise.all([
     diagram,
     perBucket(count, query.range, totals.started, startedIn),
     perBucket(count, query.range, totals.ended, endedIn),
@@ -279,8 +292,8 @@ async function readCounts(
         diagram: { id: counted.diagram.id, xml: read },
       }),
     ),
+    openIncidentsOf(runtime, query, rows),
   ])
-  const incidents = openIncidentsOf(rows)
   return {
     counted,
     listedAt: Math.min(listed.asOf.getTime(), failedJobs.readAt ?? Infinity),

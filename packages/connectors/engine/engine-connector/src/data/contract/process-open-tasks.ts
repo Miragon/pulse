@@ -42,11 +42,11 @@ import {
   type TaskCount,
   type TaskFilter,
   type TenantId,
-  type VersionSummary,
 } from "@miragon/pulse-engine-core"
 import { bpmnCamundaUserTaskIds, bpmnTagsById } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import { countedVersionsIn } from "./counted-versions.js"
 import { readVersionStatistics } from "./element-counts.js"
 import { kindsOf } from "./element-open-tasks.js"
@@ -154,7 +154,7 @@ async function unjudgedTasks(
 }
 
 /** The tenants `summaries` span, each with its versions that run something. */
-function tenantsOf(key: string, summaries: readonly VersionSummary[]): TenantScope[] {
+function tenantsOf(key: string, summaries: readonly VersionRuns[]): TenantScope[] {
   const held = new Map<TenantId | null, string[]>()
   for (const { definition, running } of summaries) {
     const known = held.get(definition.tenantId) ?? []
@@ -180,7 +180,7 @@ function summed(counts: readonly ProcessTasks[]): ProcessTasks {
 export interface ProcessTasksRead {
   readonly runtime: ProcessRuntime
   readonly key: string
-  readonly summaries: readonly VersionSummary[]
+  readonly summaries: readonly VersionRuns[]
   readonly diagram: CountedDiagram
 }
 

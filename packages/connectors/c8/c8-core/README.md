@@ -292,8 +292,13 @@ reads and gives one failure the same kind.
   `incidentsAtLeast`, where the search stops counting; none for one without, which holds no
   incident; at most eight such searches at once, `FewAtOnce`, as an instance's detail reads its
   members; one that fails fails the read of the definitions or versions, so every surface that lists
-  a cluster's processes, a board's engine and a process screen's versions included, fails with it),
-  and the mappings from the checked views onto
+  a cluster's processes, a board's engine and a process screen's versions included, fails with it;
+  a key's versions with what each runs alone (`C8Runtime.listVersionRuns`, beyond the contract,
+  [#941](https://github.com/Miragon/pulse/issues/941)) are the versions `listVersions` gives in the
+  tenant without their open incidents: the versions search and the statistics, which a call shares
+  with `listVersions`, and no incident search, for a reader that counts by what a version runs
+  alone, as the engine module's counts per element, a process's numbers and the open user tasks'
+  guard of a status of named processes do), and the mappings from the checked views onto
   engine-core's read models: a process a key in one tenant (`Tenants`: the cluster's tenant id, its
   default tenant `<default>` read as none, `tenantId: null`; the processes per key and tenant, a
   process's versions its tenant's, a call resolved in its caller's tenant as Zeebe resolves it,
