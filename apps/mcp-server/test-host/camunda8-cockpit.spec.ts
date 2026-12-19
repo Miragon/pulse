@@ -4,6 +4,7 @@ import {
   asked,
   backgroundLuminance,
   BOARD_ARGS,
+  callsForCamunda8,
   drawn,
   engineRow,
   expectAxeClean,
@@ -96,14 +97,24 @@ test.describe("a Camunda 8 cluster in the chat's cockpit", () => {
   test("the landing reads each cluster's overview, and its row says its state", async ({
     page,
   }) => {
-    await asked(true)
     const app = await openCockpit(page)
     for (const engine of [C8_ENGINE, C8_UNBOARDED_ENGINE]) {
       const row = engineRow(app, new RegExp(`^${engine} , `))
       await expect(row).not.toHaveAttribute("aria-busy", "true", { timeout: 15_000 })
       await expect(row).not.toHaveAttribute("data-status", "boardsOnly")
     }
-    expect(await asked()).toEqual(expect.arrayContaining(["POST /v2/incidents/search"]))
+    const read = (await callsForCamunda8(page)).map(({ name, arguments: { engine } }) => [
+      name,
+      engine,
+    ])
+    for (const engine of [C8_ENGINE, C8_UNBOARDED_ENGINE]) {
+      expect(read).toEqual(
+        expect.arrayContaining([
+          ["engine_health_data", engine],
+          ["engine_cockpit_overview_data", engine],
+        ]),
+      )
+    }
     expect(await screenCalls(page)).toEqual([])
   })
 
