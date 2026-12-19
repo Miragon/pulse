@@ -165,7 +165,10 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server exec playwright install-deps chromium
 
-      - run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server test:host
+      # Random test order shows tests that depend on each other; a rerun repeats the order.
+      - run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server test:host --shuffle="$SHUFFLE_SEED"
+        env:
+          SHUFFLE_SEED: ${{ github.run_id }}
 
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -213,7 +216,10 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server exec playwright install-deps chromium
 
-      - run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server test:web
+      # Random test order shows tests that depend on each other; a rerun repeats the order.
+      - run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server test:web --shuffle="$SHUFFLE_SEED"
+        env:
+          SHUFFLE_SEED: ${{ github.run_id }}
 
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
