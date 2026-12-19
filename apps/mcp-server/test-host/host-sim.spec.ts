@@ -1734,7 +1734,11 @@ test.describe("kit foundation (engine_open_cockpit, the jobs)", () => {
     const region = app.getByRole("region", { name: "Jobs", exact: true })
     await expect(region).toBeVisible({ timeout: 15_000 })
     const heights = await region.evaluate((el) => {
-      const row = el.querySelector<HTMLTableRowElement>("tbody tr")!
+      // The stub's job-2 (never written): job-1, the first row, is the write scenario's, and a
+      // retried job-1 has retries left and so no row actions.
+      const row = [...el.querySelectorAll<HTMLTableRowElement>("tbody tr")].find((candidate) =>
+        candidate.textContent?.includes("Card expired"),
+      )!
       const copy = row.querySelector<HTMLElement>("button[aria-label^='Copy']")
       // The row's actions (its menu; Retry job too where the toolset writes), the xs buttons of a
       // table row.
