@@ -165,7 +165,6 @@ jobs:
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server exec playwright install-deps chromium
 
-      # Random test order shows tests that depend on each other; a rerun repeats the order.
       - run: pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server test:host --shuffle="$SHUFFLE_SEED"
         env:
           SHUFFLE_SEED: ${{ github.run_id }}
