@@ -235,7 +235,7 @@ function ClusterHeader({
                 }
               >
                 <Icon icon={Workflow} />
-                {t("clusterDetail.viewProcess")}
+                {t("common.viewProcess")}
               </Button>
             )}
             <HandOffButton
@@ -308,8 +308,8 @@ function ClusterDetailView({
           loading={paged.loading}
           error={paged.error}
           onRetry={paged.retry}
-          loadingText={t("clusterDetail.loading")}
-          emptyText={t("clusterDetail.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
         />
       </WidgetShell>
     )
@@ -329,7 +329,7 @@ function ClusterDetailView({
         <>
           {data.representativeMessage && (
             <div>
-              <SectionHeading as="h2" title={t("clusterDetail.failureMessage")} className="mb-1" />
+              <SectionHeading as="h2" title={t("common.errorMessage")} className="mb-1" />
               <LogText kind="message" text={data.representativeMessage} />
             </div>
           )}
@@ -363,12 +363,12 @@ function ClusterDetailView({
                   ariaLabel={t("clusterDetail.affectedInstances")}
                   columns={[
                     // The instance whole while there is room; the process gives way first.
-                    { label: t("clusterDetail.colInstance"), fit: true },
+                    { label: t("common.instance"), fit: true },
                     ...(spansProcesses(data)
-                      ? [{ label: t("clusterDetail.colProcess"), hideBelow: "sm" as const }]
+                      ? [{ label: t("common.process"), hideBelow: "sm" as const }]
                       : []),
                     // The time gives way first in a narrow card, as in the incident tables.
-                    { label: t("clusterDetail.colOccurred"), align: "right", hideBelow: "md" },
+                    { label: t("common.occurred"), align: "right", hideBelow: "md" },
                   ]}
                 >
                   {paged.items.map((row) => (
@@ -388,7 +388,7 @@ function ClusterDetailView({
             </PagedRows>
             <PagedListFooter
               paged={paged}
-              noun={(total) => t("clusterDetail.footerNoun", { count: total })}
+              noun={(total) => t("common.incidentNoun", { count: total })}
               labels={paged.footerLabels}
             />
             {listCapped(data) && (

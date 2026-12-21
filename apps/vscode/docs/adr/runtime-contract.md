@@ -110,7 +110,7 @@ engine question:
 | `getCalledProcesses`         | Per call activity of one version: the process it calls and the deployed version its binding starts                                   |
 | `searchInstances`            | Instances by version, process, tenant, lifecycle, incident, business key, active element, variables, start, end; cursor paging       |
 | `countInstances`             | How many instances the same filter finds, without paging; a lower bound with `atLeast` when the engine stops counting                |
-| `listVariableNames`          | The names of the variables the instances of one version hold, at any scope, sorted and once each; a hint, not a complete list        |
+| `listVariableNames`          | The names of the variables the instances of one version hold, at any scope, once each, the most held first; a hint, not complete     |
 | `getInstanceDetail`          | Wait states (across called instances), root incidents, called instances, variables, the path (elements run, with start and end)      |
 | `getInstanceVariables`       | The variables of one instance's own scope, running or ended; with a name that one alone and whole; `undefined` for an unknown one    |
 | `searchIncidents`            | Root incidents by process, version, tenant, instance, element, type or the time they were raised; cursor paging                      |

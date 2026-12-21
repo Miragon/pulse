@@ -2,7 +2,9 @@ import { z } from "zod"
 import {
   clusterDetailFilterShape,
   incidentsDashboardFilterShape,
+  type InstanceConditionsArgs,
   jobsFeedShape,
+  type ProcessInstancesFeedArgs,
   processInstancesFeedShape,
   processScopeShape,
 } from "../feed-contracts.js"
@@ -34,6 +36,8 @@ import { buildClusterHistoryData } from "./contract/cluster-history.js"
 import { buildClusterIncidentsData } from "./contract/cluster-incidents.js"
 import { buildClusterInstanceData } from "./contract/cluster-instance.js"
 import { buildClusterInstancesData } from "./contract/cluster-instances.js"
+import { nameUnnamedDefinitions } from "./definition-info.js"
+import { latestOfList, tenantOfList } from "./list-tenants.js"
 import { buildClusterJobsData } from "./contract/cluster-jobs.js"
 import { buildClusterOverviewData } from "./contract/cluster-overview.js"
 import { buildClusterProcessData } from "./contract/cluster-process.js"
@@ -157,15 +161,62 @@ export const clusterDetailFeed = routeFeed({
 })
 
 /**
- * A Camunda 7 engine pages its instance list and its jobs (`list`) by offset: a cursor (`after`, a
- * cluster's, which a server lists only beside a cluster) is refused with words before anything is
- * read, never ignored.
+ * A Camunda 7 engine pages its jobs (`list`) by offset: a cursor (`after`, a cluster's, which a
+ * server lists only beside a cluster) is refused with words before anything is read, never
+ * ignored. Its instance list pages by `after` where it reads as a cluster's (`c7Instances`).
  */
 function refuseCursor(engineId: string, after: string | undefined, list: string) {
   if (after === undefined) return
   throw new Error(
     `Engine "${engineId}" pages ${list} by firstResult; after is a Camunda 8 cluster's cursor, so nothing was read.`,
   )
+}
+
+/** Whether a list asks for an exact business key or variable conditions (#980). */
+function byConditions({ businessKey, variables }: InstanceConditionsArgs): boolean {
+  return businessKey !== undefined || (variables?.length ?? 0) > 0
+}
+
+/**
+ * The name of the key's process as the unfiltered list names it: the engine names a definition
+ * from `<process>` only, the diagram's pool names it better (`nameUnnamedDefinitions`), which the
+ * shared screens' list, a cluster's, does not read. Enrichment: a failed read leaves it null.
+ */
+async function processNameOf(
+  { client }: ResolvedEngine,
+  args: ProcessInstancesFeedArgs,
+): Promise<string | null> {
+  try {
+    const latest = await latestOfList(client, args.processDefinitionKey, tenantOfList(args))
+    if (latest === null) return null
+    if (latest.name) return latest.name
+    const [named] = await nameUnnamedDefinitions(client, [latest])
+    return named?.name ?? null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * A Camunda 7 engine's list by an exact business key or variable conditions reads as a cluster's,
+ * over the shared screens' list (`buildClusterInstancesData`), so its rows and counts are those of
+ * `engine_get_screen`, and pages by `after`; any other by today's builder, paged by offset.
+ */
+async function c7Instances(args: ProcessInstancesFeedArgs, engine: ResolvedEngine) {
+  if (byConditions(args)) {
+    const data = await buildClusterInstancesData(engine, args).catch((error: unknown) => {
+      throw contractToolError(error)
+    })
+    if (data.processDefinitionName !== null) return data
+    return { ...data, processDefinitionName: await processNameOf(engine, args) }
+  }
+  if (args.after !== undefined) {
+    throw new Error(
+      `Engine "${engine.engineId}" pages its instance list by firstResult, by after only with businessKey or variables, so nothing was read.`,
+    )
+  }
+  // Without conditions or a cursor: the runtime's builder reads the filters it names alone.
+  return buildProcessInstancesData(engine.client, engine.engineId, args)
 }
 
 export const processInstancesFeed = routeFeed({
@@ -175,12 +226,7 @@ export const processInstancesFeed = routeFeed({
     "Internal JSON feed (no UI) for a definition's running instances. Prefer engine_open_cockpit.",
   dialects: EVERY_DIALECT,
   shape: processInstancesFeedShape,
-  // The cursor is a cluster's: a server without one offers it nowhere.
-  servedParams: { after: ["c8"] },
-  c7: async ({ after, ...args }, { client, engineId }) => {
-    refuseCursor(engineId, after, "its instance list")
-    return buildProcessInstancesData(client, engineId, args)
-  },
+  c7: (args, engine) => c7Instances(args, engine),
   contract: (args, engine) => buildClusterInstancesData(engine, args),
 })
 

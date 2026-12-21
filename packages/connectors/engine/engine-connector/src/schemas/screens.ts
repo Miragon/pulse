@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { BOARD_ID } from "../board-files.js"
 import { engineDateParam } from "./shared.js"
+import { variableConditions } from "./variable-conditions.js"
 
 /** The screens of the web app whose JSON form `engine_get_screen` returns. */
 const SCREEN_KINDS = [
@@ -34,7 +35,8 @@ export const findText = z.string().trim().min(1).max(256)
  * `tenantId` the process its key names alone, engine-core's `ProcessTenants`), an instance by its
  * id; an instance list by the version's id or by a process across its versions, its key and its
  * tenant as the process screen takes them (#767 B7; the whole engine without either), with the
- * instance list feed's scope, element, business key and cursor in the model's names; a search by
+ * instance list feed's scope, element, business key, variable conditions (#980) and cursor in the
+ * model's names; a search by
  * its text, as the search's feed takes it; an incident list by the version's id or by a process
  * alike (the whole engine without either), narrowed by an instance, an element, a type and a window
  * of when they were raised in the names `engine_list_incidents` takes them by (#841 M5), and its
@@ -50,22 +52,14 @@ export const findText = z.string().trim().min(1).max(256)
  */
 export const getScreenInput = z.object({
   screen: z.enum(SCREEN_KINDS),
-  processDefinitionKey: z
-    .string()
-    .min(1)
-    .optional()
-    .describe("process (required), instances, incidents, jobs, tasks, causes."),
-  tenantId: z
-    .string()
-    .min(1)
-    .optional()
-    .describe("process, instances, incidents, jobs, tasks, causes."),
+  processDefinitionKey: z.string().min(1).optional().describe("process (required), every list."),
+  tenantId: z.string().min(1).optional().describe("process, every list."),
   version: z
     .number()
     .int()
     .min(1)
     .optional()
-    .describe("process: the version's number; the latest without it."),
+    .describe("process: a version number; default the latest."),
   processInstanceId: z
     .string()
     .min(1)
@@ -76,8 +70,8 @@ export const getScreenInput = z.object({
     .min(1)
     .optional()
     .describe(
-      "instances, incidents, jobs, tasks: a version's id (screen process: data.selected.id; on Camunda 8 a number, " +
-        "never the BPMN process id); the whole engine without it or a key.",
+      "Lists but causes: the process screen's data.selected.id (Camunda 8: a number); without " +
+        "it or a key, the whole engine.",
     ),
   scope: z
     .enum(INSTANCE_SCOPES)
@@ -87,21 +81,21 @@ export const getScreenInput = z.object({
     .string()
     .min(1)
     .optional()
+    .describe("instances: active there; incidents, causes: raised; jobs, tasks: waiting."),
+  businessKey: z.string().min(1).optional().describe("instances: exact."),
+  variables: variableConditions
+    .optional()
     .describe(
-      "instances: active at this element; incidents, causes: raised at it; jobs, tasks: waiting at it.",
+      'instances, all hold; like takes *; "1001" a number unless as "text". Camunda 8 refuses ' +
+        "greaterThan, lessThan, dates (REFUSED_CONDITION); Camunda 7: a process, 3 at most.",
     ),
-  businessKey: z.string().min(1).optional().describe("instances: the exact business key."),
   incidentType: z.string().min(1).optional().describe("incidents, causes."),
   incidentTimestampAfter: engineDateParam("incidents."),
   incidentTimestampBefore: engineDateParam("incidents, causes."),
   messageSignature: z.string().min(1).optional().describe("causes: a group's signature."),
-  failedOnly: z.boolean().optional().describe("jobs: only jobs without retries."),
-  after: z
-    .string()
-    .min(1)
-    .optional()
-    .describe("instances, incidents, jobs, tasks, causes: the next of the page before."),
-  text: findText.optional().describe("find (required): an instance's id or exact business key."),
+  failedOnly: z.boolean().optional().describe("jobs: those without retries."),
+  after: z.string().min(1).optional().describe("Every list: the page before's next."),
+  text: findText.optional().describe("find (required): an id or exact business key."),
 })
 
 /** A board of the server's board files, by its id, as the cockpit's `board` takes it. */

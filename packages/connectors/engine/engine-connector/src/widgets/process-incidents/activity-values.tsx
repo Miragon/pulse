@@ -45,7 +45,7 @@ export function ActivityValues<A extends ActivityRow>({
       <ListTable
         ariaLabel={title}
         columns={[
-          { label: t("procIncFlow.valuesColActivity") },
+          { label: t("common.activity") },
           ...columns.map(({ label, hideBelow }) => ({ label, hideBelow, align: "right" as const })),
         ]}
       >

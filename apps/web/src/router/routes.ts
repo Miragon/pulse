@@ -14,6 +14,7 @@ import {
   engineScreenOf,
   instanceScreenOf,
   PROCESS_PLACES,
+  withoutListConditions,
   processScreenOf,
 } from "./place-screens.js"
 import { engineIncidentsScreenOf, incidentsQueryOf } from "./incidents-address.js"
@@ -224,9 +225,13 @@ function written(address: Address, place: Place): string | undefined {
   return query === "" ? path : `${path}?${query}`
 }
 
-/** A parameter's text: a place holds ids, names and the cockpit's flags, nothing else. */
+/**
+ * A parameter's text: a place holds ids, names, the cockpit's flags and the variable conditions of
+ * an instance list (#980), as their JSON, nothing else.
+ */
 function paramOf(value: unknown): string | undefined {
   if (typeof value === "string") return value
+  if (Array.isArray(value)) return JSON.stringify(value)
   return typeof value === "boolean" || typeof value === "number" ? `${value}` : undefined
 }
 
@@ -346,9 +351,22 @@ function cockpitArgs(search: string): Record<string, unknown> {
   return Object.fromEntries(
     [...new URLSearchParams(search)].map(([key, value]) => [
       key,
-      isFlag(key, value) ? value === "true" : value,
+      isFlag(key, value) ? value === "true" : key === LIST_PARAM ? listOf(value) : value,
     ]),
   )
+}
+
+/** The cockpit's parameter that holds a list, the variable conditions of an instance list. */
+const LIST_PARAM = "variables"
+
+/** A list parameter's value: its JSON's list, else the text, which the tool then refuses. */
+function listOf(value: string): unknown {
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return Array.isArray(parsed) ? parsed : value
+  } catch {
+    return value
+  }
 }
 
 /**
@@ -423,7 +441,9 @@ export function screenOf(place: Place): PageScreen | undefined {
     return { kind: "start" }
   }
   if (!isSegment(engine)) return undefined
-  if (PROCESS_PLACES.has(shape)) return processScreenOf(engine, place)
+  if (PROCESS_PLACES.has(shapeOf(withoutListConditions(place)))) {
+    return processScreenOf(engine, place)
+  }
   switch (shape) {
     case "engine,view":
     case "engine,focus,view":

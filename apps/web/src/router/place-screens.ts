@@ -5,6 +5,7 @@
  * incidents, whose places share their shapes (#671 S7b).
  */
 
+import type { InstanceListFilterData, VariableConditionData } from "@miragon/pulse-screens"
 import { engineIncidentsScreenOf } from "./incidents-address.js"
 import { isSegment } from "./paths.js"
 import type { PageScreen } from "./page-screen.js"
@@ -24,6 +25,35 @@ export const PROCESS_PLACES: ReadonlySet<string> = new Set([
   "engine,focus,processDefinitionKey,tenantId,view",
   "engine,onlyTenant,processDefinitionKey,view",
 ])
+
+/** The conditions the cockpit's list of a process's instances takes (#980), which its screen's list keeps. */
+const LIST_CONDITIONS: readonly string[] = ["businessKey", "variables"]
+
+/**
+ * The place without the conditions of a process's instance list: the shape `PROCESS_PLACES` names,
+ * whose screen's list takes them (`processScreenOf`).
+ */
+export function withoutListConditions(place: Place): Place {
+  if (place.view !== "process-instances") return place
+  return Object.fromEntries(Object.entries(place).filter(([key]) => !LIST_CONDITIONS.includes(key)))
+}
+
+/** The list's filter of the conditions the place names: an exact business key and variables. */
+function listConditionsOf({ businessKey, variables }: Place): Partial<InstanceListFilterData> {
+  return {
+    ...(typeof businessKey === "string" && businessKey !== "" ? { businessKey } : {}),
+    ...(Array.isArray(variables) && variables.length > 0
+      ? { variables: variables as VariableConditionData[] }
+      : {}),
+  }
+}
+
+/** The running list of a process's view, or of its instance list by the conditions it names. */
+function listedOf(place: Place): InstanceListFilterData {
+  return place.view === "process-instances"
+    ? { ...RUNNING_LIST, ...listConditionsOf(place) }
+    : RUNNING_LIST
+}
 
 /**
  * The instance screen at an instance's view or its history (its tab) on `engine`, with the root
@@ -57,8 +87,9 @@ export function engineScreenOf(engine: string, place: Place): PageScreen | undef
  * The process screen at a process's view or the list of its instances on `engine`, where the
  * process's id can be a segment of its address: in the tenant the place names (a process's, or the
  * one its list is narrowed to, which a process whose key holds others opens; none for null, the
- * process without one), its running instances listed, with its incidents in focus those with
- * incident; none at another view of the same shape (the jobs of a process).
+ * process without one), its running instances listed (by the exact business key and variable
+ * conditions the list names), with its incidents in focus those with incident; none at another
+ * view of the same shape (the jobs of a process).
  */
 export function processScreenOf(engine: string, place: Place): PageScreen | undefined {
   const { view, focus, processDefinitionKey: process } = place
@@ -68,7 +99,7 @@ export function processScreenOf(engine: string, place: Place): PageScreen | unde
   if (!isSegment(process)) return undefined
   const inTenant = typeof tenantId === "string" && tenantId !== "" ? { tenantId } : {}
   if (focus === undefined) {
-    return { kind: "process", engine, process, ...inTenant, filter: RUNNING_LIST }
+    return { kind: "process", engine, process, ...inTenant, filter: listedOf(place) }
   }
   return focus === "incidents"
     ? { kind: "process", engine, process, ...inTenant, filter: { scope: "withIncident" } }

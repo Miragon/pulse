@@ -90,6 +90,12 @@ export interface C7RuntimeOptions {
    */
   readonly historyIdChunk?: number
   /**
+   * The most instances a count by variable conditions reads before it is a lower bound
+   * (`InstanceSearch`, `VARIABLE_COUNT_MOST` for a surface that serves many callers): one row read
+   * past it first, and no count where the history holds it. Exact without it.
+   */
+  readonly variableCountMost?: number
+  /**
    * How the processes and a process's versions count "with incident" per version
    * (`withIncidentPerVersion`): the rows of a page of the instances with an open incident, 500
    * without it, and the path past a full first page, the rest of the listing or one count per
@@ -136,7 +142,7 @@ export class C7Runtime implements ProcessRuntime {
         definitions,
         statistics: new ElementStatisticsReader(port, diagram),
         calls: new CalledProcessReader(port, diagram),
-        instances: new InstanceSearch(port, options.historyIdChunk),
+        instances: new InstanceSearch(port, options.historyIdChunk, options.variableCountMost),
         variableNames: new VariableNameReader(port),
         instanceDetails: new InstanceDetailReader(port),
         instanceVariables: new InstanceVariableReader(port),

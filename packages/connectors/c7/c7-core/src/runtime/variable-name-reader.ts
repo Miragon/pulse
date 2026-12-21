@@ -1,6 +1,7 @@
 /**
  * The variable names of a version (`listVariableNames` of the engine contract): the names the
- * history keeps for the version's newest instances, without their values, once each.
+ * history keeps for the version's newest instances, without their values, once each, the names
+ * most of those instances hold first.
  */
 
 import type { DefinitionId } from "@miragon/pulse-engine-core"
@@ -18,7 +19,10 @@ const MAX_NAMED_VARIABLES = 2000
 export class VariableNameReader {
   constructor(private readonly port: EnginePort) {}
 
-  /** The names of the variables of the version's newest instances, sorted by code unit. */
+  /**
+   * The names of the variables of the version's newest instances, by how many of them hold each
+   * name (most first), on a tie by code unit.
+   */
   async names(definitionId: DefinitionId): Promise<string[]> {
     const instances = await readHistoricInstances(
       this.port,
@@ -33,9 +37,20 @@ export class VariableNameReader {
       query: { ...RAW_VARIABLES_QUERY, maxResults: String(MAX_NAMED_VARIABLES) },
       body: { processInstanceIdIn: instances.map((instance) => instance.id) },
     })
-    const names = JsonView.listOf(answer, "historic variable instances").map((record) =>
-      record.requiredString("name"),
-    )
-    return [...new Set(names)].sort()
+    const holders = new Map<string, Set<string>>()
+    for (const record of JsonView.listOf(answer, "historic variable instances")) {
+      const name = record.requiredString("name")
+      const instance = record.requiredString("processInstanceId")
+      holders.set(name, (holders.get(name) ?? new Set<string>()).add(instance))
+    }
+    return [...holders]
+      .sort(
+        ([name, held], [other, otherHeld]) => otherHeld.size - held.size || byCodeUnit(name, other),
+      )
+      .map(([name]) => name)
   }
+}
+
+function byCodeUnit(name: string, other: string): number {
+  return name < other ? -1 : 1
 }

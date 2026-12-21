@@ -104,7 +104,7 @@ function RefusedEngineState({ refusal, titleAs }: { refusal: Error; titleAs: Sta
         error={refusal}
         errorTitleAs={titleAs}
         onRetry={NO_RETRY}
-        emptyText={t("engineHealth.noData")}
+        emptyText={t("common.noData")}
       />
     </WidgetShell>
   )

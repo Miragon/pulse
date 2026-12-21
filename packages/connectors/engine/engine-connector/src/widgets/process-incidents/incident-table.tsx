@@ -45,7 +45,7 @@ function openOf(
 
 /** A done row's words: resolved where its remedy resolved it, else retried. */
 const doneWords = (t: T, incident: IncidentInstance) =>
-  incident.recovery?.action === "resolve" ? t("procIncTable.resolved") : t("procIncTable.retried")
+  incident.recovery?.action === "resolve" ? t("procIncTable.resolved") : t("common.retryScheduled")
 
 /**
  * Its message is engine text, quoted. It names the incident the row opens: a copy's root, in the
@@ -87,7 +87,7 @@ function RecoveryButton({
   const t = useT()
   const action = recovery.actionFor(incident)
   if (!action) return null
-  const words = action === "retry" ? t("procIncTable.retry") : t("procIncTable.resolve")
+  const words = action === "retry" ? t("common.retry") : t("procIncTable.resolve")
   return (
     <Button
       variant="outline"
@@ -240,10 +240,10 @@ export function IncidentTable({
   // content, the message takes the rest (#322 U2: the summary row above names first and latest).
   const columns: ListTableColumn[] = [
     {
-      label: byInstance ? t("procIncTable.columnInstance") : t("procIncTable.columnActivity"),
+      label: byInstance ? t("common.instance") : t("common.activity"),
       fit: true,
     },
-    { label: t("procIncTable.columnErrorMessage") },
+    { label: t("common.errorMessage") },
     {
       label: t("procIncTable.columnTime"),
       align: "right" as const,
@@ -256,7 +256,7 @@ export function IncidentTable({
     ...(actions
       ? [
           {
-            label: t("procIncTable.columnActions"),
+            label: t("common.actions"),
             align: "right" as const,
             sticky: "sm" as const,
             fit: true,

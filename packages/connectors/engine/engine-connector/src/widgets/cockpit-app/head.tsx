@@ -132,7 +132,7 @@ export function CockpitHead({
   narrowTrail?: ReactNode
 }) {
   const locale = useLocale()
-  const crossEngine = translator(locale, "cockpit.nav.crossEngine")
+  const crossEngine = translator(locale, "common.crossEngine")
   const sections = refused ? [] : SECTIONS.filter((section) => routeServes(section.id, dialect))
   // In a narrow cockpit the trail stands where the tabs stood, on the head's last line.
   const narrow = narrowTrail !== undefined

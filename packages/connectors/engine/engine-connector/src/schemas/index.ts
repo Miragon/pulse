@@ -63,3 +63,4 @@ export {
   type InstanceScope,
   type ScreenKind,
 } from "./screens.js"
+export { type VariableConditionInput, variableConditions } from "./variable-conditions.js"

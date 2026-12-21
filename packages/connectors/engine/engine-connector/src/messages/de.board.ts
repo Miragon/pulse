@@ -5,8 +5,6 @@ import { countOf } from "./plural.js"
 export const deBoard: MessageCatalog = {
   "board.loading": "Board wird geladen…",
   "board.empty": "Dieses Board zeigt noch nichts.",
-  "board.refresh": "Aktualisieren",
-  "board.refreshing": "Wird aktualisiert…",
   "board.refreshTitle": "Alle Engines dieses Boards neu lesen",
   "board.refreshFailed": "Das Board ließ sich nicht aktualisieren",
   "board.asOf": ({ time }) => `Stand ${String(time)}`,

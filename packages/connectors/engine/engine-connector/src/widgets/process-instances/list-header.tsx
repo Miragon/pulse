@@ -9,9 +9,14 @@ import { HandOffButton } from "@miragon/pulse-widget-shell/widgets"
 import type { ListTenant } from "../../view-models.js"
 import { useHandOff, useHandOffsShown, type HandOff } from "../lib/hand-off.js"
 import { useT } from "../../messages/use-t.js"
-import { instancesFilterFacts, matchingFacts, type InstancesListFilters } from "./hand-offs.js"
+import {
+  instancesFilterFacts,
+  instancesFilterTexts,
+  matchingFacts,
+  type InstancesListFilters,
+} from "./hand-offs.js"
 
-/** Process name, business-key filter and search are quoted. */
+/** Process name, business-key filter, search and conditions are quoted. */
 export function triageInstancesHandOff({
   scopedKey,
   processName,
@@ -26,10 +31,7 @@ export function triageInstancesHandOff({
   filters: InstancesListFilters
 }): HandOff {
   const facts = { ...matchingFacts(total), ...instancesFilterFacts(filters) }
-  const operatorText = [
-    { label: "businessKeyLike", text: filters.businessKeyLike },
-    { label: "search", text: filters.search },
-  ]
+  const operatorText = instancesFilterTexts(filters)
   return scopedKey
     ? {
         intent: "askAi.instances.triageProcess",

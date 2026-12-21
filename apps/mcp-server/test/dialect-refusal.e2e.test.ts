@@ -184,13 +184,15 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
   })
 
   // Its overview, incidents, a cause, process, instance list, an instance, its history and its
-  // jobs read it (c8-cockpit-routes.e2e.test.ts), a key's jobs in one tenant too (`onlyTenant`),
+  // jobs read it (c8-cockpit-routes.e2e.test.ts), a key's jobs in one tenant too (`onlyTenant`), its
+  // instance list by a business key or variable conditions,
   // and its incident opens at its instance.
   it("its cockpit offers every route, each serving it, and its engine and ids for those routes", () => {
     const cockpit = tools.find(({ name }) => name === "engine_open_cockpit")!
     expect(Object.keys(cockpit.inputSchema.properties ?? {}).sort()).toEqual([
       "activityId",
       "board",
+      "businessKey",
       "engine",
       "failedOnly",
       "focus",
@@ -201,6 +203,7 @@ describe("a Camunda 8 engine alone on the full surface: what serves it, and noth
       "processDefinitionKey",
       "processInstanceId",
       "tenantId",
+      "variables",
       "view",
     ])
     expect(cockpit.inputSchema.properties?.view?.enum).toEqual([

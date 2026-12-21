@@ -121,8 +121,8 @@ export function ProcessDefinitionFlow(scope: DefinitionScope) {
           loading={loading}
           error={error}
           onRetry={refetch}
-          loadingText={t("procIncFlow.loading")}
-          emptyText={t("procIncFlow.noDataAvailable")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
         />
       </WidgetShell>
     )
@@ -136,10 +136,10 @@ export function ProcessDefinitionFlow(scope: DefinitionScope) {
     <WidgetShell>
       <section>
         {/* The affected activities are the KPI tile's count, said once (D6). */}
-        <SectionHeading as="h2" title={t("procIncFlow.title")} />
+        <SectionHeading as="h2" title={t("common.processFlow")} />
         {!data.diagramDefinitionId ? (
           <Alert>
-            <AlertDescription>{t("procIncFlow.noBpmnDiagram")}</AlertDescription>
+            <AlertDescription>{t("common.noBpmnDiagram")}</AlertDescription>
           </Alert>
         ) : data.elements !== undefined ? (
           <ClusterFlowBody

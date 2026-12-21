@@ -20,6 +20,8 @@ interface VariableConditionDialogProps {
   readonly suggestions: readonly string[]
   /** The kinds of condition the engine refuses: offered, but disabled with their reason. */
   readonly refused: readonly VariableConditionKindCode[]
+  /** The most conditions the engine takes; `VariableDraft.MAX_CONDITIONS` without it. */
+  readonly max?: number | undefined
   readonly onApply: (condition: VariableConditionData) => void
   readonly onClose: () => void
 }
@@ -42,12 +44,12 @@ function useModal(onClose: () => void) {
   return { dialog, first, onCancel }
 }
 
-function CountError({ shown }: { readonly shown: boolean }) {
+function CountError({ shown, max }: { readonly shown: boolean; readonly max: number }) {
   const t = useProcessWords()
   return shown ? (
     <p className="text-small text-danger-ink flex items-start gap-1.5" role="alert">
       <Icon icon={CircleAlertIcon} className={cn(TONE_ICON.danger, "mt-0.5")} />
-      <span className="min-w-0">{t("error.count", { max: VariableDraft.MAX_CONDITIONS })}</span>
+      <span className="min-w-0">{t("error.count", { max })}</span>
     </p>
   ) : null
 }
@@ -60,6 +62,7 @@ function CountError({ shown }: { readonly shown: boolean }) {
  */
 export function VariableConditionDialog(props: VariableConditionDialogProps) {
   const { initial, others, suggestions, refused, onApply, onClose } = props
+  const max = props.max ?? VariableDraft.MAX_CONDITIONS
   const t = useProcessWords()
   const { dialog, first, onCancel } = useModal(onClose)
   const titleId = useId()
@@ -72,7 +75,7 @@ export function VariableConditionDialog(props: VariableConditionDialogProps) {
   }, [errors, dialog])
   const apply = (event: SyntheticEvent): void => {
     event.preventDefault()
-    const found = VariableDraft.errors(draft, others, refused)
+    const found = VariableDraft.errors(draft, others, refused, max)
     setErrors(found)
     if (Object.keys(found).length === 0) {
       onApply(VariableDraft.condition(draft))
@@ -102,7 +105,7 @@ export function VariableConditionDialog(props: VariableConditionDialogProps) {
           <NameField {...fields} suggestions={suggestions} input={first} />
           <ComparisonFields {...fields} />
           <ValueField {...fields} />
-          <CountError shown={errors.count !== undefined} />
+          <CountError shown={errors.count !== undefined} max={max} />
         </DialogBody>
         <div className="flex flex-col-reverse gap-2 border-t px-6 py-4 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" size="lg" onClick={onClose}>

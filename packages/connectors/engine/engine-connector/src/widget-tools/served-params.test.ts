@@ -2,8 +2,9 @@
  * What a server offers of the cockpit's ids and the feeds of its lists follows the engines it
  * serves (#767, slice C3): `engine_open_cockpit` names under each id only the served routes that
  * take it (`servedDescription`), so a server of clusters alone names no route it does not offer,
- * and the feeds of the instance list and the jobs (#841 J4) list a cluster's cursor (`after`) only
- * where a cluster is served, so the Camunda 7 surface stays as it was.
+ * the jobs' feed (#841 J4) lists a cluster's cursor (`after`) only where a cluster is served, so
+ * the Camunda 7 surface stays as it was, and the instance list's feed lists it on every server,
+ * since a list by an exact business key or variable conditions pages by it on Camunda 7 too (#980).
  */
 
 import { describe, expect, it, vi } from "vitest"
@@ -55,6 +56,8 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
     expect(Object.keys(cockpit)).toEqual([
       "view",
       "processDefinitionKey",
+      "businessKey",
+      "variables",
       "tenantId",
       "onlyTenant",
       "focus",
@@ -69,12 +72,8 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
     ])
     expect(cockpit.processInstanceId?.description).toBe("instance-detail, history (required).")
     expect(cockpit.incidentId?.description).toBe("incident-detail (required).")
-    expect(cockpit.onlyTenant?.description).toBe(
-      "jobs: the key's jobs in this tenant, null: in none.",
-    )
-    expect(cockpit.board?.description).toBe(
-      "board (required): its id, as engine_list_engines lists the boards.",
-    )
+    expect(cockpit.onlyTenant?.description).toBe("jobs: in this tenant, null: in none.")
+    expect(cockpit.board?.description).toBe("board (required): its id in engine_list_engines.")
   })
 
   it.each([
@@ -82,13 +81,26 @@ describe("what a server offers of the cockpit's ids and the instance list's feed
     ["Camunda 7 beside a cluster", [C7, C8], true],
     ["clusters alone", [C8], true],
   ] as const)(
-    "on %s lists the cursor of the instance list's and the jobs' feed only beside a cluster",
+    "on %s lists the cursor of the jobs' feed only beside a cluster",
     (_, engines, cursor) => {
-      for (const name of [ENGINE_PROCESS_INSTANCES_DATA, ENGINE_JOBS_DATA]) {
-        const feed = inputsOn([...engines])(name)
-        expect("after" in feed, name).toBe(cursor)
-        expect(feed.firstResult, name).toBeDefined()
-      }
+      const feed = inputsOn([...engines])(ENGINE_JOBS_DATA)
+      expect("after" in feed).toBe(cursor)
+      expect(feed.firstResult).toBeDefined()
+    },
+  )
+
+  it.each([
+    ["Camunda 7 alone", [C7]],
+    ["Camunda 7 beside a cluster", [C7, C8]],
+    ["clusters alone", [C8]],
+  ] as const)(
+    "on %s lists the instance list's cursor and its conditions, which page by it",
+    (_, engines) => {
+      const feed = inputsOn([...engines])(ENGINE_PROCESS_INSTANCES_DATA)
+      expect(Object.keys(feed)).toEqual(
+        expect.arrayContaining(["after", "businessKey", "variables"]),
+      )
+      expect(feed.firstResult).toBeDefined()
     },
   )
 })

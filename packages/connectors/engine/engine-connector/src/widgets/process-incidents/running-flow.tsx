@@ -54,14 +54,14 @@ export function RunningFlow({
   if (!data) {
     return (
       <>
-        {toolbar(t("procIncFlow.loading"))}
+        {toolbar(t("common.loading"))}
         <ViewDataState
           loading={running.isLoading}
           error={running.error}
           onRetry={() => void running.refetch()}
-          loadingText={t("procIncFlow.loading")}
+          loadingText={t("common.loading")}
           errorTitle={t("procIncFlow.runningLoadError")}
-          emptyText={t("procIncFlow.noDataAvailable")}
+          emptyText={t("common.noData")}
         />
       </>
     )

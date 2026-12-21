@@ -1,5 +1,5 @@
 import type { Count } from "@miragon/pulse-ui"
-import type { ListTenant, ProcessInstanceRow } from "../../view-models.js"
+import type { ListTenant, ProcessInstanceRow, VariableConditionData } from "../../view-models.js"
 import type { HandOff, ViewContext } from "../lib/hand-off.js"
 
 export type InstanceChip = "all" | "incidents" | "suspended"
@@ -16,6 +16,10 @@ export interface InstancesListFilters {
   businessKeyLike?: string
   /** Quoted, never inlined. */
   search?: string
+  /** The exact business key (#980). Quoted, never inlined. */
+  businessKey?: string
+  /** The variable conditions, all of which hold (#980). Quoted, never inlined. */
+  variables?: readonly VariableConditionData[]
 }
 
 export function instancesFilterFacts(filters: InstancesListFilters) {
@@ -23,7 +27,26 @@ export function instancesFilterFacts(filters: InstancesListFilters) {
     active: filters.active,
     suspended: filters.suspended,
     withIncidents: filters.withIncidents,
+    variableConditions: filters.variables?.length,
   }
+}
+
+/**
+ * The list's text filters as the operator or a call typed them, each quoted, never inlined: the
+ * business key fragment, the search, the exact business key and the variable conditions as JSON.
+ */
+export function instancesFilterTexts(filters: InstancesListFilters) {
+  const { variables } = filters
+  return [
+    { label: "businessKeyLike", text: filters.businessKeyLike },
+    { label: "search", text: filters.search },
+    { label: "businessKey", text: filters.businessKey },
+    {
+      label: "variables",
+      text:
+        variables === undefined || variables.length === 0 ? undefined : JSON.stringify(variables),
+    },
+  ]
 }
 
 /**
@@ -94,10 +117,6 @@ export function describeInstancesView({
       ...matchingFacts(total),
       ...instancesFilterFacts(filters),
     },
-    untrusted: [
-      { label: "processName", text: processName },
-      { label: "businessKeyLike", text: filters.businessKeyLike },
-      { label: "search", text: filters.search },
-    ],
+    untrusted: [{ label: "processName", text: processName }, ...instancesFilterTexts(filters)],
   }
 }

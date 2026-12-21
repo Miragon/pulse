@@ -36,8 +36,8 @@ function useInstanceDetail({
     args: { processInstanceId, engine },
     ready: true,
     tool: ENGINE_INSTANCE_DETAIL_DATA,
-    loadingText: t("instanceDetail.loading"),
-    emptyText: t("instanceDetail.noData"),
+    loadingText: t("common.loading"),
+    emptyText: t("common.noData"),
     retryText: t("viewState.retry"),
     title,
     // An instance the cluster does not know: the route's one state at once, never a retry.
@@ -128,7 +128,7 @@ function instanceTabs(
     },
     {
       id: "variables",
-      label: t("instanceDetail.tabVariables"),
+      label: t("common.variables"),
       count: variablesCountOf(data),
       // An open variable-edit row must survive a tab switch.
       keepMounted: true,
@@ -161,7 +161,7 @@ function historyTab(
   const { instance } = data
   return {
     id: "history",
-    label: t("instanceDetail.tabHistory"),
+    label: t("common.history"),
     content: (
       <HistoryTab
         instanceId={instance.id}

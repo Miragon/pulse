@@ -24,6 +24,13 @@
  * without a listing. That runtime count is the whole scope's, so in a time window, which holds
  * fewer, the bound may be `≥ 0`. Instances the filter names are flagged by their ids
  * (`withIncidentAmong`), never looked for in the listing, so its stop cuts none of them.
+ *
+ * A count by variable conditions reads the history's variables beside its instances, and the
+ * history's count reads every row the query finds. A surface that serves many callers caps it
+ * (`variableCountMost`, the MCP server at `VARIABLE_COUNT_MOST`): a query that names no instance
+ * ids asks first whether it finds more than the cap (`findsMoreThan`), one row past it, and where it
+ * does the count is the cap as a lower bound (`atLeast`), with no count sent; else the history's
+ * exact count. A query over ids stays exact, bounded by the ids it names.
  */
 
 import {
@@ -46,6 +53,7 @@ import { FillingPages } from "./filling-pages.js"
 import { HISTORY_ID_CHUNK } from "./history-chunks.js"
 import {
   countHistoricInstances,
+  findsMoreThan,
   type HistoricInstanceRow,
   instanceSummaryOf,
   readHistoricInstances,
@@ -53,6 +61,13 @@ import {
 import { historicQueryOf, incidentScopeOf, runtimeKnowsWhole } from "./instance-query.js"
 import { OffsetPaging, type OffsetWindow } from "./offset-paging.js"
 import { versionTenantsOf } from "./version-tenants.js"
+
+/**
+ * The most instances a count by variable conditions reads before it is a lower bound, where a
+ * surface caps it: as many as the runtime's listing of the instances with an incident holds
+ * (`LISTED_WITH_INCIDENT_MOST`), past which a count of a scope is a lower bound already.
+ */
+export const VARIABLE_COUNT_MOST = LISTED_WITH_INCIDENT_MOST
 
 /**
  * The filter with only the instance ids an engine could have assigned (`isEngineId`): any other
@@ -105,12 +120,14 @@ interface WithIncidentPart {
 
 /**
  * Searches and counts the instances of an engine over its port, at most `chunk` instance ids per
- * request to the history.
+ * request to the history, a count by variable conditions a lower bound past `variableCountMost`
+ * where it names one (exact without it).
  */
 export class InstanceSearch {
   constructor(
     private readonly port: EnginePort,
     private readonly chunk = HISTORY_ID_CHUNK,
+    private readonly variableCountMost?: number,
   ) {}
 
   /**
@@ -137,7 +154,8 @@ export class InstanceSearch {
       return { count: await countWithIncident(this.port, incidentScopeOf(filter)) }
     }
     const scoped = await this.scopedToIncidents(filter)
-    return countOf(await this.historyCount(scoped.filter), scoped.stopped)
+    const counted = await this.cappedCount(scoped.filter)
+    return countOf(counted.count, scoped.stopped || counted.atLeast === true)
   }
 
   private async pageOf(
@@ -182,10 +200,11 @@ export class InstanceSearch {
    */
   private async withoutIncidentCount(filter: InstanceFilter): Promise<InstanceCount> {
     const [counted, withIncident] = await Promise.all([
-      this.historyCount(filter),
+      this.cappedCount(filter),
       this.withIncidentPart(filter),
     ])
-    return countOf(Math.max(0, counted - withIncident.count), withIncident.atMost)
+    const atLeast = withIncident.atMost || counted.atLeast === true
+    return countOf(Math.max(0, counted.count - withIncident.count), atLeast)
   }
 
   /**
@@ -205,6 +224,25 @@ export class InstanceSearch {
     // below the stop the listing holds every instance of the scope the count found
     const scoped = await this.scopedToIncidents(withIncident)
     return { count: await this.historyCount(scoped.filter), atMost: false }
+  }
+
+  /**
+   * The history's count of `filter`: exact, but for a filter by variable conditions that names no
+   * instance ids where the search caps those, which is the cap as a lower bound once the history
+   * finds more, with no count sent.
+   */
+  private async cappedCount(filter: InstanceFilter): Promise<InstanceCount> {
+    const most = this.variableCountMost
+    const capped =
+      most !== undefined && (filter.variables?.length ?? 0) > 0 && filter.instanceIds === undefined
+    if (!capped) {
+      return { count: await this.historyCount(filter) }
+    }
+    const query = historicQueryOf(filter)
+    if (await findsMoreThan(this.port, query, most)) {
+      return { count: most, atLeast: true }
+    }
+    return { count: await countHistoricInstances(this.port, query, this.chunk) }
   }
 
   private historyCount(filter: InstanceFilter): Promise<number> {

@@ -37,6 +37,7 @@ const row = (id: string, businessKey: string, hasIncident = false) => ({
 const CAPPED: ProcessInstancesData = {
   processDefinitionKey: "pulse-order",
   processDefinitionName: "Order fulfillment",
+  namesDefinitionId: "pulse-order:1:pulse-order",
   totalCount: 10_000,
   returnedCount: 2,
   allCount: 10_000,

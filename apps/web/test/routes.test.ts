@@ -57,6 +57,17 @@ describe("every place of the cockpit at its address and back", () => {
     }
   })
 
+  it("keeps an instance list's conditions in the cockpit's query as their JSON, else as text", () => {
+    const conditions = [{ name: "route", operator: "equals", value: "review" }]
+    const place = { view: "process-instances", engine: ".", variables: conditions }
+    expect(viewAt(urlOf(place)).place).toEqual(place)
+    // A text that is no list reaches the tool as it is, which refuses it.
+    for (const text of ["not json", "{}"]) {
+      const query = new URLSearchParams({ view: "process-instances", engine: ".", variables: text })
+      expect(viewAt(`/app/cockpit?${query.toString()}`).place.variables).toBe(text)
+    }
+  })
+
   it("escapes an id in a segment of its own, and keeps one of dots in the cockpit's query", () => {
     expect(urlOf({ view: "jobs", engine: "a/b c" })).toBe("/app/engines/a%2Fb%20c/jobs")
     expect(urlOf({ view: "jobs", engine: "." })).toBe("/app/cockpit?view=jobs&engine=.")

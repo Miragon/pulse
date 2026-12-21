@@ -227,7 +227,7 @@ function registerGetProcessInstanceVariables(register: EngineToolRegistrar) {
     name: ENGINE_GET_PROCESS_INSTANCE_VARIABLES,
     category: "process-instances",
     description:
-      "Get all variables of a running process instance (Json/Xml/Object: serialized string + " +
+      "All variables of a running instance (Json/Xml/Object: serialized string + " +
       "valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     dialects: EVERY_DIALECT,

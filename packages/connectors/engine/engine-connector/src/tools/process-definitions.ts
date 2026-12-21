@@ -49,8 +49,8 @@ export function registerProcessDefinitionTools(register: EngineToolRegistrar) {
     name: ENGINE_GET_PROCESS_DEFINITION_XML,
     category: "process-definitions",
     description:
-      "Get the BPMN 2.0 XML of a deployed version by its ID, on Camunda 8 its key as " +
-      "engine_get_screen names it. Returns the raw BPMN XML string.",
+      "The BPMN 2.0 XML of a deployed version by its ID (Camunda 8: its key, as " +
+      "engine_get_screen names it).",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the XML feed every diagram of the views draws: through the one XML cache, a Camunda 7
     // engine's over its client, another dialect's through the engine contract's diagram read.

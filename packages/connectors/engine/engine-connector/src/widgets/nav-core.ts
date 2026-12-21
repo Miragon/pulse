@@ -164,14 +164,14 @@ export function crumbLabel(view: CockpitView, locale: string): string {
   const tr: Tr = (key, params) => translator(locale, key, params)
   switch (view.section) {
     case "overview":
-      return tr("cockpit.crumb.overview")
+      return tr("cockpit.section.overview")
     case "incidents":
-      return tr("cockpit.crumb.incidents")
+      return tr("cockpit.section.incidents")
     // Names before ids (#322 U13): the drill's label, else the addressing id; and its tenant.
     case "process-detail":
       return processCrumb(view, tr)
     case "process-instances":
-      return tr("cockpit.crumb.instances")
+      return tr("common.instances")
     case "instance-detail":
       return instanceCrumb(view, tr)
     case "incident-detail":
@@ -179,10 +179,10 @@ export function crumbLabel(view: CockpitView, locale: string): string {
     case "cluster-detail":
       return view.label ?? tr("cockpit.crumb.cluster", { activity: view.activityId })
     case "jobs":
-      return tr("cockpit.crumb.jobs")
+      return tr("cockpit.section.jobs")
     // The view's own title names the instance (N6): its crumb names the view, never the id twice.
     case "history":
-      return tr("cockpit.crumb.history")
+      return tr("common.history")
     // The board's title, once its data named it; else its id.
     case "board":
       return view.label ?? view.board

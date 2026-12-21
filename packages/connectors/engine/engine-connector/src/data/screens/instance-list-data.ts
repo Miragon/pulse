@@ -6,7 +6,13 @@
  * runtime of the engine (`runtimeOf`), serialized by `ScreenJson`: the same JSON the editors'
  * adapters build from the same answers (D2). The rows and the counts are the list, so a failure of
  * either is the read's. A condition of a kind the engine refuses (Camunda 8: an ordering or a
- * date) is a refusal no retry changes (`REFUSED_CONDITION`), before anything is read. The search
+ * date) is a refusal no retry changes (`REFUSED_CONDITION`), before anything is read. On a Camunda 7
+ * engine a list by variable conditions reads the history's variables of the instances it finds, so
+ * it guards the engine for every path that lists (the feed, `engine_get_screen`), one rule each
+ * (#980): it is refused (`REFUSED_CONDITION`) before anything is read without a version or a
+ * process to narrow it, and past `C7_VARIABLE_CONDITIONS_MOST` conditions; it reads one at a time
+ * per engine (`variableTurn`), whoever asks; and its counts stop at c7-core's `VARIABLE_COUNT_MOST`
+ * as lower bounds (the server's runtime, `engine-runtime.ts`). The search
  * and the history counts load the engine's database, so the first page stands on the floor of 30 s
  * per caller and arguments (`screen-floor.ts`), which a Refresh repeats; a later page is read each
  * time, since its cursor belongs to the first page read before it (on Camunda 7 an offset every
@@ -31,6 +37,8 @@ import {
   type VariableConditionKindCode,
 } from "@miragon/pulse-screens"
 import { InstanceList, ScreenJson } from "@miragon/pulse-screens/builder"
+import { createGate } from "../../lib/engine/per-engine.js"
+import { C7_VARIABLE_CONDITIONS_MOST } from "../../lib/shared/variable-conditions-most.js"
 import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { listedProcessOf, type ProcessRequestData } from "./listed-process.js"
@@ -52,18 +60,61 @@ export type EngineInstanceListRequestData = Omit<InstanceListRequestData, "defin
 /** What a process's list takes, the model's alone: the process, the list's filter and the cursor. */
 export type ProcessInstanceListRequestData = EngineInstanceListRequestData & ProcessRequestData
 
-/** The refusal of a condition of a kind the engine refuses: no retry changes it. */
+/** The refusal of conditions the engine refuses: no retry changes it. */
 class RefusedConditionError extends Error {
   readonly code = "REFUSED_CONDITION" as const
 
-  constructor(condition: VariableConditionData, kind: VariableConditionKindCode, engineId: string) {
-    const what = kind === "date" ? "a date" : "greater or less than"
-    super(
-      `Engine "${engineId}" can't compare a variable by ${what}, so the condition on "${condition.name}" finds nothing it can read.`,
-    )
+  constructor(message: string) {
+    super(message)
     this.name = "RefusedConditionError"
   }
 }
+
+/** The refusal of a condition of a kind the engine refuses. */
+function refusedKind(
+  condition: VariableConditionData,
+  kind: VariableConditionKindCode,
+  engineId: string,
+): RefusedConditionError {
+  const what = kind === "date" ? "a date" : "greater or less than"
+  return new RefusedConditionError(
+    `Engine "${engineId}" can't compare a variable by ${what}, so the condition on "${condition.name}" finds nothing it can read.`,
+  )
+}
+
+/** Whether `request` holds a variable condition. */
+function byVariables(request: EngineInstanceListRequestData): boolean {
+  return (request.variables?.length ?? 0) > 0
+}
+
+/**
+ * The refusal of a Camunda 7 list by variable conditions that no version or process narrows
+ * (`scoped` false), or of more than `C7_VARIABLE_CONDITIONS_MOST` conditions; none on a cluster.
+ */
+function refuseOnCamunda7(
+  engine: RuntimeEngine,
+  request: EngineInstanceListRequestData,
+  scoped: boolean,
+): void {
+  const conditions = request.variables?.length ?? 0
+  if (!("client" in engine) || conditions === 0) return
+  if (!scoped) {
+    throw new RefusedConditionError(
+      `Engine "${engine.engineId}" lists instances by variable conditions within one process only: name a version (processDefinitionId) or a process (processDefinitionKey).`,
+    )
+  }
+  if (conditions > C7_VARIABLE_CONDITIONS_MOST) {
+    throw new RefusedConditionError(
+      `Engine "${engine.engineId}" takes at most ${String(C7_VARIABLE_CONDITIONS_MOST)} variable conditions, so a list by ${String(conditions)} reads nothing.`,
+    )
+  }
+}
+
+/**
+ * The turn of a Camunda 7 engine's list by variable conditions (`createGate`): one at a time per
+ * engine, whoever asks, while every other read passes.
+ */
+const variableTurn = createGate()
 
 /** The kind of `condition` an engine may refuse: an ordering, a date; none for the rest. */
 function kindOf(condition: VariableConditionData): VariableConditionKindCode | undefined {
@@ -98,22 +149,62 @@ interface ListRead {
 
 /**
  * The runtime the list of `request` reads on `engine`, the call's where it names one, refused
- * before anything is read where the request holds a condition of a kind the engine refuses.
+ * before anything is read where the request holds a condition of a kind the engine refuses, or
+ * conditions a Camunda 7 engine refuses (`refuseOnCamunda7`; `scoped` where a version or a process
+ * narrows the list).
  */
 function listRuntimeOf(
   engine: RuntimeEngine,
   request: EngineInstanceListRequestData,
+  scoped: boolean,
   called?: ProcessRuntime,
 ) {
+  refuseOnCamunda7(engine, request, scoped)
   const runtime = partOf(engine, called)
   const refused = new Set(runtime.refusedVariableConditions?.() ?? [])
   for (const condition of request.variables ?? []) {
     const kind = kindOf(condition)
     if (kind !== undefined && refused.has(kind)) {
-      throw new RefusedConditionError(condition, kind, engine.engineId)
+      throw refusedKind(condition, kind, engine.engineId)
     }
   }
   return runtime
+}
+
+/**
+ * Refuses before anything is read what the list of `request` on `engine` refuses
+ * (`listRuntimeOf`, through the call's runtime), for a caller that reads more before the list (the
+ * cockpit's instance list, `cluster-instances.ts`); `scoped` where a version or a process narrows
+ * the list.
+ */
+export function refuseListConditions(
+  engine: RuntimeEngine,
+  request: EngineInstanceListRequestData,
+  { scoped, called }: Listed,
+): void {
+  listRuntimeOf(engine, request, scoped, called)
+}
+
+/** What a list is narrowed by (a version or a process) and the call's runtime, where it names one. */
+export interface Listed {
+  readonly scoped: boolean
+  readonly called?: ProcessRuntime | undefined
+}
+
+/**
+ * `read` through the runtime the list of `request` reads on `engine` (`listRuntimeOf`, which
+ * refuses first), a Camunda 7 engine's list by variable conditions in its engine's turn
+ * (`variableTurn`).
+ */
+async function readListed<List>(
+  engine: RuntimeEngine,
+  request: EngineInstanceListRequestData,
+  { scoped, called }: Listed,
+  read: (runtime: ProcessRuntime) => Promise<List>,
+): Promise<List> {
+  const runtime = listRuntimeOf(engine, request, scoped, called)
+  if (!("client" in engine) || !byVariables(request)) return read(runtime)
+  return variableTurn(engine.client, () => read(runtime))
 }
 
 /** The builder's request of the list `request` asks for, without its version. */
@@ -149,14 +240,15 @@ async function readInstanceList(
   request: InstanceListRequestData,
   now: () => Date,
 ): Promise<Floored<InstanceListData>> {
-  const runtime = listRuntimeOf(engine, request)
-  const model = await InstanceList.read(
-    engine.engineId,
-    { definitionId: DefinitionId(request.definitionId), ...listedBy(request) },
-    runtime,
-    now,
-  )
-  return flooredOf(ScreenJson.instanceList(model), runtime)
+  return readListed(engine, request, { scoped: true }, async (runtime) => {
+    const model = await InstanceList.read(
+      engine.engineId,
+      { definitionId: DefinitionId(request.definitionId), ...listedBy(request) },
+      runtime,
+      now,
+    )
+    return flooredOf(ScreenJson.instanceList(model), runtime)
+  })
 }
 
 /** The whole engine's instance list of `request` on `engine`, read at `now`. */
@@ -166,9 +258,10 @@ async function readEngineInstanceList(
   now: () => Date,
   called?: ProcessRuntime,
 ): Promise<Floored<EngineInstanceListData>> {
-  const runtime = listRuntimeOf(engine, request, called)
-  const model = await InstanceList.readEngine(engine.engineId, listedBy(request), runtime, now)
-  return flooredOf(ScreenJson.engineInstanceList(model), runtime)
+  return readListed(engine, request, { scoped: false, called }, async (runtime) => {
+    const model = await InstanceList.readEngine(engine.engineId, listedBy(request), runtime, now)
+    return flooredOf(ScreenJson.engineInstanceList(model), runtime)
+  })
 }
 
 /** The list of `request`'s process across its versions in its tenant on `engine`, read at `now`. */
@@ -178,15 +271,16 @@ async function readProcessInstanceList(
   now: () => Date,
   called?: ProcessRuntime,
 ): Promise<Floored<ProcessInstanceListData>> {
-  const runtime = listRuntimeOf(engine, request, called)
-  const process = await listedProcessOf(engine, runtime, request)
-  const model = await InstanceList.readProcess(
-    engine.engineId,
-    { process, ...listedBy(request) },
-    runtime,
-    now,
-  )
-  return flooredOf(ScreenJson.processInstanceList(model), runtime)
+  return readListed(engine, request, { scoped: true, called }, async (runtime) => {
+    const process = await listedProcessOf(engine, runtime, request)
+    const model = await InstanceList.readProcess(
+      engine.engineId,
+      { process, ...listedBy(request) },
+      runtime,
+      now,
+    )
+    return flooredOf(ScreenJson.processInstanceList(model), runtime)
+  })
 }
 
 /** Each list's floor ages from its oldest read: a count another part of its call read before. */

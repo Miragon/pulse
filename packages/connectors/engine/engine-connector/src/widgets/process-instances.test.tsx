@@ -23,6 +23,7 @@ function firstPage(flags: StateFlags): ProcessInstancesData {
   return {
     processDefinitionKey: "invoice",
     processDefinitionName: "Invoice",
+    namesDefinitionId: "invoice:1:invoice",
     totalCount: 3,
     returnedCount: 2,
     fetchedAt: "2026-10-26T08:00:00.000Z",

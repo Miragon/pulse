@@ -87,7 +87,7 @@ function IncidentFacts({ data }: { data: IncidentDetailData }) {
   const facts: Fact[] = [
     {
       id: "occurred",
-      label: t("incidentFailure.factOccurred"),
+      label: t("common.occurred"),
       value: formatTimestamp(data.incidentTimestamp),
     },
   ]
@@ -110,7 +110,7 @@ function IncidentFacts({ data }: { data: IncidentDetailData }) {
   }
   facts.push({
     id: "incident",
-    label: t("incidentFailure.factIncident"),
+    label: t("common.incident"),
     value: <IdText value={data.incidentId} />,
   })
   return <Facts facts={facts} />
@@ -134,19 +134,12 @@ export function FailureSummary({
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <SectionHeading
-        as="h2"
-        id={headingId}
-        title={t("incidentFailure.errorMessageTitle")}
-        className="mb-0"
-      />
+      <SectionHeading as="h2" id={headingId} title={t("common.errorMessage")} className="mb-0" />
       <LogText kind="message" size="body" text={errorText(data)} />
       <IncidentFacts data={data} />
       <div className="flex flex-wrap items-center gap-2">
         {retried || resolved ? (
-          <DoneMark>
-            {retried ? t("incidentFailure.retriedButton") : t("incidentDetail.resolved")}
-          </DoneMark>
+          <DoneMark>{retried ? t("common.retryScheduled") : t("incidentDetail.resolved")}</DoneMark>
         ) : (
           <>
             {onRetry && <RetryButton data={data} onRetry={onRetry} retrying={retrying} />}
@@ -189,7 +182,7 @@ function RetryButton({
   return (
     <Button size="sm" onClick={onRetry} disabled={retrying} title={aria} aria-label={aria}>
       <Icon icon={RotateCcw} />
-      {task ? t("incidentFailure.retryTaskButton") : t("incidentFailure.retryButton")}
+      {task ? t("incidentFailure.retryTaskButton") : t("common.retryJob")}
     </Button>
   )
 }
@@ -239,7 +232,7 @@ function EngineText({ text, none }: { text: IncidentDetailJob["stacktrace"]; non
   return (
     <TextBlock
       text={text}
-      label={t("incidentFailure.stacktraceTitle")}
+      label={t("common.stacktrace")}
       copyLabel={t("incidentFailure.copyStacktrace")}
     />
   )

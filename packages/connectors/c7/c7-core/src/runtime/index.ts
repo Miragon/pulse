@@ -16,7 +16,8 @@
  * engine answer, which fail an unusable one as `RuntimeError("unexpectedResponse")`, the one
  * engine id rule (`isEngineId`) and the rules of the instance search's cursor, an offset
  * (`isOffsetCursor`), of the incident search's, with an element or without (`isIncidentCursor`),
- * and of the job search's (`isJobCursor`). An entry of its own, so a bundle that answers no
+ * and of the job search's (`isJobCursor`), and the cap a surface that serves many callers puts on a
+ * count by variable conditions (`VARIABLE_COUNT_MOST`). An entry of its own, so a bundle that answers no
  * contract (the CLI's) never carries it.
  */
 
@@ -44,6 +45,7 @@ export {
   readHistoricInstances,
 } from "./historic-instances.js"
 export { JsonView } from "../json-view.js"
+export { VARIABLE_COUNT_MOST } from "./instance-search.js"
 export { isOffsetCursor, type OffsetWindow } from "./offset-paging.js"
 export type { RunningFinds } from "./running-finder.js"
 export type { WithIncidentCounting, WithIncidentPath } from "./with-incident-per-version.js"

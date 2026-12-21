@@ -25,7 +25,7 @@
           "type": "string"
         },
         "version": {
-          "description": "One version on its own diagram; default: every version on the latest",
+          "description": "One version on its diagram; default: all on the latest",
           "exclusiveMinimum": 0,
           "type": "integer"
         }
@@ -825,7 +825,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from an open incident. Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes (their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
+    "description": "A tracker-agnostic ticket draft (title, markdown body, labels) of an open incident; it files nothing, the user decides where it goes.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -908,7 +908,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A board as JSON data, no UI, in the form @miragon/pulse-blocks renders, read from the engines it names as engine_open_cockpit shows it. Check formatVersion.",
+    "description": "A board as JSON, from the engines it names as engine_open_cockpit shows it. Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -987,7 +987,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Get the BPMN 2.0 XML of a deployed version by its ID, on Camunda 8 its key as engine_get_screen names it. Returns the raw BPMN XML string.",
+    "description": "The BPMN 2.0 XML of a deployed version by its ID (Camunda 8: its key, as engine_get_screen names it).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -1015,7 +1015,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Get all variables of a running process instance (Json/Xml/Object: serialized string + valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
+    "description": "All variables of a running instance (Json/Xml/Object: serialized string + valueInfo); on Camunda 8 an ended one's too, each value parsed from its JSON, no valueInfo.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -1047,22 +1047,22 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine (its processes with their counts), process (each version's counts, one version's badges per element), instance (its incidents, waits, path, variables), instances (50 a page, each scope's count on the first), find (the instance with an id, 20 with a business key), incidents (open root incidents, 50 a page, their processes' counts on the whole engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, both counts on every page; a start event's job only in the whole engine's), tasks (open user tasks, oldest first, 50 a page, their count on every page; part: the rows may miss some) or causes (open root incidents by process and cause from the newest, lower bounds where read.complete is false; a cause named: its incidents, 50 a page). Check formatVersion.",
+    "description": "A web app screen as JSON: engine (processes, counts), process (versions' counts, one version's badges), instance (incidents, waits, path, variables), find (by id; 20 by business key); lists, 50 a page: instances (scope counts on page 1), incidents (open root; processes' counts on the unfiltered page 1), jobs (open, without retries first, both counts per page; start events' only engine-wide), tasks (open user tasks, oldest first, count per page; part: may miss rows), causes (open root incidents by process and cause, newest first, read.complete false: lower bounds; a cause named: its incidents). Check formatVersion.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "activityId": {
-          "description": "instances: active at this element; incidents, causes: raised at it; jobs, tasks: waiting at it.",
+          "description": "instances: active there; incidents, causes: raised; jobs, tasks: waiting.",
           "minLength": 1,
           "type": "string"
         },
         "after": {
-          "description": "instances, incidents, jobs, tasks, causes: the next of the page before.",
+          "description": "Every list: the page before's next.",
           "minLength": 1,
           "type": "string"
         },
         "businessKey": {
-          "description": "instances: the exact business key.",
+          "description": "instances: exact.",
           "minLength": 1,
           "type": "string"
         },
@@ -1074,7 +1074,7 @@
           "type": "string"
         },
         "failedOnly": {
-          "description": "jobs: only jobs without retries.",
+          "description": "jobs: those without retries.",
           "type": "boolean"
         },
         "incidentTimestampAfter": {
@@ -1096,12 +1096,12 @@
           "type": "string"
         },
         "processDefinitionId": {
-          "description": "instances, incidents, jobs, tasks: a version's id (screen process: data.selected.id; on Camunda 8 a number, never the BPMN process id); the whole engine without it or a key.",
+          "description": "Lists but causes: the process screen's data.selected.id (Camunda 8: a number); without it or a key, the whole engine.",
           "minLength": 1,
           "type": "string"
         },
         "processDefinitionKey": {
-          "description": "process (required), instances, incidents, jobs, tasks, causes.",
+          "description": "process (required), every list.",
           "minLength": 1,
           "type": "string"
         },
@@ -1135,18 +1135,61 @@
           "type": "string"
         },
         "tenantId": {
-          "description": "process, instances, incidents, jobs, tasks, causes.",
+          "description": "process, every list.",
           "minLength": 1,
           "type": "string"
         },
         "text": {
-          "description": "find (required): an instance's id or exact business key.",
+          "description": "find (required): an id or exact business key.",
           "maxLength": 256,
           "minLength": 1,
           "type": "string"
         },
+        "variables": {
+          "description": "instances, all hold; like takes *; \"1001\" a number unless as \"text\". Camunda 8 refuses greaterThan, lessThan, dates (REFUSED_CONDITION); Camunda 7: a process, 3 at most.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "as": {
+                "enum": [
+                  "text",
+                  "number",
+                  "boolean",
+                  "date",
+                  "null"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "operator": {
+                "enum": [
+                  "equals",
+                  "notEquals",
+                  "like",
+                  "greaterThan",
+                  "lessThan"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "operator",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "type": "array"
+        },
         "version": {
-          "description": "process: the version's number; the latest without it.",
+          "description": "process: a version number; default the latest.",
           "minimum": 1,
           "type": "integer"
         }
@@ -1720,7 +1763,7 @@
       "openWorldHint": false,
       "readOnlyHint": true
     },
-    "description": "List the configured engines, grouped by environment (`environments` maps each to its engine ids), plus the default engine (`defaultEngineId`, null when none) and the server's boards, if it has any (`boards`).",
+    "description": "The engines by environment (`environments`), the default one (`defaultEngineId`, null: none) and the boards (`boards`).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {},
@@ -2511,17 +2554,22 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Show the user the operations cockpit on one engine; they navigate it without further tool calls. `view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process. instance-detail needs a running instance; history shows ended ones too; board shows a board across the engines it names, landing the engines and boards to pick from, both without `engine`. You get that view's facts as compact JSON.",
+    "description": "Show the user the operations cockpit on one engine; they navigate it without further calls. `view` picks where it opens, by default the overview (health, top failure clusters, processes). instance-detail needs a running instance; history shows ended ones too; board a board across the engines it names, landing the engines and boards, both without `engine`. You get its facts as compact JSON.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "activityId": {
-          "description": "cluster-detail (required): the failing activity id.",
+          "description": "cluster-detail (required): failing activity.",
           "type": "string"
         },
         "board": {
-          "description": "board (required): its id, as engine_list_engines lists the boards.",
+          "description": "board (required): its id in engine_list_engines.",
           "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$",
+          "type": "string"
+        },
+        "businessKey": {
+          "description": "process-instances: exact.",
+          "minLength": 1,
           "type": "string"
         },
         "engine": {
@@ -2532,11 +2580,11 @@
           "type": "string"
         },
         "failedOnly": {
-          "description": "jobs: only jobs without retries.",
+          "description": "jobs: without retries only.",
           "type": "boolean"
         },
         "focus": {
-          "description": "process-detail: focus on its incidents; if none, list processes that have some.",
+          "description": "process-detail: its incidents; if none, processes with some.",
           "enum": [
             "incidents"
           ],
@@ -2551,7 +2599,7 @@
           "type": "string"
         },
         "messageSignature": {
-          "description": "cluster-detail: a failure message signature (the overview's topCluster); omitted: all.",
+          "description": "cluster-detail: a topCluster signature; omitted: all.",
           "type": "string"
         },
         "onlyTenant": {
@@ -2564,7 +2612,7 @@
               "type": "null"
             }
           ],
-          "description": "jobs: the key's jobs in this tenant, null: in none."
+          "description": "jobs: in this tenant, null: in none."
         },
         "processDefinitionKey": {
           "description": "process-detail (required), process-instances, jobs.",
@@ -2578,6 +2626,49 @@
           "description": "process-detail.",
           "minLength": 1,
           "type": "string"
+        },
+        "variables": {
+          "description": "process-instances: as engine_get_screen's.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "as": {
+                "enum": [
+                  "text",
+                  "number",
+                  "boolean",
+                  "date",
+                  "null"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "operator": {
+                "enum": [
+                  "equals",
+                  "notEquals",
+                  "like",
+                  "greaterThan",
+                  "lessThan"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "operator",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "type": "array"
         },
         "view": {
           "enum": [
@@ -2677,6 +2768,11 @@
           "minLength": 1,
           "type": "string"
         },
+        "businessKey": {
+          "description": "The exact business key.",
+          "minLength": 1,
+          "type": "string"
+        },
         "businessKeyLike": {
           "description": "Filter by business key (substring; % wildcards allowed).",
           "type": "string"
@@ -2723,6 +2819,49 @@
           "description": "true = only suspended instances, false = only running.",
           "type": "boolean"
         },
+        "variables": {
+          "description": "Variable conditions, all of which hold.",
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "as": {
+                "enum": [
+                  "text",
+                  "number",
+                  "boolean",
+                  "date",
+                  "null"
+                ],
+                "type": "string"
+              },
+              "name": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "operator": {
+                "enum": [
+                  "equals",
+                  "notEquals",
+                  "like",
+                  "greaterThan",
+                  "lessThan"
+                ],
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "operator",
+              "value"
+            ],
+            "type": "object"
+          },
+          "maxItems": 5,
+          "type": "array"
+        },
         "withIncidents": {
           "description": "true = only instances that currently have an open incident.",
           "type": "boolean"
@@ -2739,7 +2878,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "A process's numbers, every version of its key: now (running, open root incidents, instances with an incident, jobs without retries, open tasks, started and ended in 24 h), and per day or hour bucket started, ended and ended per end event, with median and P90 duration in ms overall and per end event. A count is { atLeast } where history may be removed (history.keptFrom), null unknown (e.g. history.recorded false: no history written). On Camunda 8 null, named in unread: per end event, durations, history.keptFrom (retention unknown: old buckets may be low).",
+    "description": "A process's numbers, every version of its key: now (running, open root incidents, instances with an incident, jobs without retries, open tasks, started and ended in 24 h), and per day or hour bucket started, ended and ended per end event, with median and P90 duration in ms overall and per end event. A count is { atLeast } where history may be removed (history.keptFrom), null unknown (history.recorded false: none written). On Camunda 8 null, named in unread: per end event, durations, history.keptFrom (retention unknown: old buckets may be low).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -2770,7 +2909,7 @@
           "type": "string"
         },
         "timeZone": {
-          "description": "IANA zone of the buckets' days and hours and of a bare date; default UTC",
+          "description": "IANA zone of the buckets and a bare date; default UTC",
           "type": "string"
         },
         "to": {
@@ -3698,7 +3837,6 @@
             "additionalProperties": false,
             "properties": {
               "as": {
-                "description": "The type the value compares as; by the value and the operator without it.",
                 "enum": [
                   "text",
                   "number",
@@ -3709,12 +3847,10 @@
                 "type": "string"
               },
               "name": {
-                "description": "The variable's name, case sensitive.",
                 "minLength": 1,
                 "type": "string"
               },
               "operator": {
-                "description": "How the variable compares with the value; like takes * as a wildcard.",
                 "enum": [
                   "equals",
                   "notEquals",
@@ -3725,7 +3861,6 @@
                 "type": "string"
               },
               "value": {
-                "description": "The value, as text; a date an instant with its offset.",
                 "type": "string"
               }
             },
@@ -4276,7 +4411,7 @@
       "openWorldHint": true,
       "readOnlyHint": true
     },
-    "description": "Triage of one engine: findings by severity, overall status and counts.",
+    "description": "Triage of one engine: findings by severity, status and counts.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {

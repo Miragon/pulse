@@ -35,12 +35,12 @@ export function instanceStatus(
   { cancelled, ended, isSuspended }: { cancelled: boolean; ended: boolean; isSuspended: boolean },
 ): InstanceStatus {
   const label = cancelled
-    ? t("instanceDetail.statusCancelled")
+    ? t("common.stateCancelled")
     : ended
       ? t("instanceDetail.statusEnded")
       : isSuspended
-        ? t("instanceDetail.statusSuspended")
-        : t("instanceDetail.statusRunning")
+        ? t("common.stateSuspended")
+        : t("common.stateRunning")
   const state: StateLabelState = cancelled
     ? "cancelled"
     : ended
@@ -141,7 +141,7 @@ function InstanceBadge({
       <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
       {openIncidentCount > 0 && (
         <StateLabel state="incident" iconOnlyBelow="md">
-          {t("instanceDetail.openIncidents", { count })}
+          {t("common.openIncidentCount", { count })}
         </StateLabel>
       )}
     </span>
@@ -153,7 +153,7 @@ function StartedFact({ startTime }: { startTime: string }) {
   const t = useT()
   return (
     <span title={formatInstant(startTime)} className="tabular-nums">
-      {t("instanceDetail.started", { time: formatClock(startTime, { seconds: false }) })}
+      {t("common.startedAt", { time: formatClock(startTime, { seconds: false }) })}
     </span>
   )
 }
@@ -201,7 +201,7 @@ function InstanceBarFacts({
   return (
     <>
       <span className="inline-flex items-center gap-1.5">
-        {processName ?? t("instanceDetail.title")}
+        {processName ?? t("common.processInstance")}
         {version !== null && <VersionChip version={version} />}
       </span>
       {instance.businessKey && <IdText value={instance.id} />}
@@ -240,7 +240,7 @@ function InstanceActions(props: InstanceHeaderActions) {
       {onOpenProcess && (
         <Button type="button" variant="toolbar" size="sm" onClick={onOpenProcess}>
           <Icon icon={Workflow} />
-          {t("instanceDetail.viewProcess")}
+          {t("common.viewProcess")}
         </Button>
       )}
       {isActionable && onRequestSuspendToggle && (

@@ -113,7 +113,7 @@ function LandscapeKpis({ figures, t }: { figures: FleetLandscapeFigures; t: T })
       }),
     },
     {
-      label: t("fleet.landscape.kpiRunning"),
+      label: t("common.runningInstances"),
       value: totalOf(totals.runningInstances, complete),
     },
     {
@@ -163,7 +163,7 @@ function CountCell({ value, alarm, t }: { value: number | null; alarm?: CountAla
  */
 function engineColumns(t: T): ListTableColumn[] {
   return [
-    { label: t("fleet.landscape.colEngine") },
+    { label: t("common.engine") },
     { label: t("fleet.landscape.colRunning"), align: "right" },
     { label: t("fleet.landscape.colIncidents"), align: "right" },
     { label: t("fleet.landscape.colFailedJobs"), align: "right" },

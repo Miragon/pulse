@@ -60,8 +60,8 @@ export function ProcessDefinitionKpi(scope: DefinitionScope) {
         <ViewDataState
           loading={loading}
           error={error}
-          loadingText={t("procIncKpi.loading")}
-          emptyText={t("procIncKpi.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
           onRetry={refetch}
           retryLabel={t("viewState.retry")}
         />
@@ -76,7 +76,7 @@ export function ProcessDefinitionKpi(scope: DefinitionScope) {
   // jobs without retries alarm by their icon and words. A cluster's count may be a lower bound.
   const cells: KpiCell[] = [
     {
-      label: t("procIncKpi.running"),
+      label: t("common.running"),
       value: formatNumber(data.runningInstances),
       onClick: () => go({ type: "process-instances", ...listsOf(data) }),
       // WCAG 2.5.3: named by its visible label and value.

@@ -8,8 +8,6 @@ import { countOf } from "./plural.js"
 export const enBoard: MessageCatalog = {
   "board.loading": "Loading the board…",
   "board.empty": "This board shows nothing yet.",
-  "board.refresh": "Refresh",
-  "board.refreshing": "Refreshing…",
   "board.refreshTitle": "Read every engine of this board again",
   "board.refreshFailed": "Couldn't refresh this board",
   "board.asOf": ({ time }) => `As of ${String(time)}`,

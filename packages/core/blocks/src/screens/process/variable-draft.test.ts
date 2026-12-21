@@ -96,6 +96,27 @@ describe("the rules of the variable condition dialog", () => {
     expect(VariableDraft.errors(wrong, 0)).toEqual(errors)
   })
 
+  it("carry a date as the instant it names here, and back to the wall clock the dialog edits", () => {
+    const instant = VariableDraft.instantOf("2026-03-15T10:00")
+    expect(instant).toBe(new Date("2026-03-15T10:00").toISOString())
+    expect(VariableDraft.wallClockOf(instant)).toBe("2026-03-15T10:00")
+    expect(VariableDraft.wallClockOf(VariableDraft.instantOf("2026-03-15T10:00:30"))).toBe(
+      "2026-03-15T10:00:30",
+    )
+    expect(VariableDraft.instantOf("tomorrow")).toBe("tomorrow")
+    expect(VariableDraft.instantOf("2026-03-15T10:00Z")).toBe("2026-03-15T10:00Z")
+    expect(VariableDraft.wallClockOf("2026-03-15T10:00")).toBe("2026-03-15T10:00")
+    // A date of the right shape that names no day stays as it is, both ways.
+    expect(VariableDraft.instantOf("2026-13-45T10:00")).toBe("2026-13-45T10:00")
+    expect(VariableDraft.wallClockOf("2026-13-45T10:00Z")).toBe("2026-13-45T10:00Z")
+  })
+
+  it("refuse a condition past the most an engine takes, five without one", () => {
+    expect(VariableDraft.errors(draft(), 4)).toEqual({})
+    expect(VariableDraft.errors(draft(), 3, [], 3)).toEqual({ count: "tooMany" })
+    expect(VariableDraft.errors(draft(), 2, [], 3)).toEqual({})
+  })
+
   it("refuse a sixth condition and a kind the engine refuses", () => {
     expect(VariableDraft.errors(draft(), 5)).toEqual({ count: "tooMany" })
     expect(VariableDraft.errors(draft({ operator: "lessThan" }), 0, ["ordering"])).toEqual({

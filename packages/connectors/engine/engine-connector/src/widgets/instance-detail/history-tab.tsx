@@ -46,7 +46,7 @@ function NewestHistoryView({ instanceId, engine }: { instanceId: string; engine:
       onRetry={view.refetch}
       errorTitle={t("historyTimeline.loadError")}
       loadingText={t("historyTimeline.loading")}
-      emptyText={t("historyTimeline.noData")}
+      emptyText={t("common.noData")}
       retryLabel={t("viewState.retry")}
     />
   )

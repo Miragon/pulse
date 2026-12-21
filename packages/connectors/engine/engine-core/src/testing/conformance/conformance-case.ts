@@ -57,7 +57,8 @@ export const CASE = {
   variablesEnded: "variables: ended instances match by their variables",
   variablesAnyScope: "variables: a variable local to an element matches too",
   variablesUnknownName: "variables: an unknown variable name matches nothing",
-  variablesNamed: "variables: a version names the variables of its instances, sorted and once each",
+  variablesNamed:
+    "variables: a version names the variables of its instances once each, the most held first",
   variablesEmpty: "variables: an empty list of conditions constrains nothing",
   variablesOwnScope:
     "variables: an instance's own variables are its scope's alone, each once and whole, never one local to an element",

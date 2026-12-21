@@ -176,7 +176,7 @@ describe("the runtime operations", () => {
       getExternalTaskErrorDetails: () => "down",
       queryHistoricProcessInstances: () => [instance],
       queryHistoricProcessInstancesCount: () => ({ count: 1 }),
-      queryHistoricVariableInstances: () => [{ name: "amount" }],
+      queryHistoricVariableInstances: () => [{ name: "amount", processInstanceId: "p1" }],
       queryJobs: () => [
         { id: "j1", retries: 0, processInstanceId: "p1", processDefinitionId: "x" },
       ],

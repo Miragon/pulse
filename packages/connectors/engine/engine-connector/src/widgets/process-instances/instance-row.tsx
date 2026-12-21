@@ -23,14 +23,9 @@ import { rootCauseHandOff } from "./hand-offs.js"
  * stay clear of the pinned row actions without scrolling.
  */
 function InstanceState({ row }: { row: ProcessInstanceRow }) {
-  const t = useT()
   return (
     <span className="inline-flex max-w-full items-center gap-3 whitespace-nowrap @max-md:gap-1">
-      {row.suspended ? (
-        <StateLabel state="suspended">{t("processInstances.stateSuspended")}</StateLabel>
-      ) : (
-        <StateLabel state="running">{t("processInstances.stateRunning")}</StateLabel>
-      )}
+      {row.suspended ? <StateLabel state="suspended" /> : <StateLabel state="running" />}
       {row.hasIncident && <StateLabel state="incident" iconOnlyBelow="md" />}
     </span>
   )

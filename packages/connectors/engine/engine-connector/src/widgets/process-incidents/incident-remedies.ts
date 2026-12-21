@@ -69,8 +69,8 @@ function incidentLines(
   { t, engineId, environment }: RemedyPlace,
 ): [TargetLine, ...TargetLine[]] {
   return [
-    [t("confirmDialog.incident"), incident.id],
-    [t("confirmDialog.incidentType"), incidentTypeWords(incident.incidentType, t)],
+    [t("common.incident"), incident.id],
+    [t("common.type"), incidentTypeWords(incident.incidentType, t)],
     ...instanceTargetLines(t, incident.processInstanceId, incident.businessKey),
     ...engineTargetLines(t, engineId, environment),
   ]
@@ -83,7 +83,7 @@ function resolveConfirmation(incident: RecoverableIncident, place: RemedyPlace) 
     description: t("confirmDialog.resolveDescription"),
     target: incidentLines(incident, place),
     confirmLabel: t("confirmDialog.resolveConfirm"),
-    keepLabel: t("confirmDialog.resolveKeep"),
+    keepLabel: t("common.keepOpen"),
   } satisfies ActionConfirmation
 }
 
@@ -97,8 +97,8 @@ function retryConfirmation(incident: RecoverableIncident, place: RemedyPlace) {
     title: t("confirmDialog.retryTitle"),
     description: t("confirmDialog.retryDescription"),
     target: incidentLines(incident, place),
-    confirmLabel: t("confirmDialog.retryConfirm"),
-    keepLabel: t("confirmDialog.retryKeep"),
+    confirmLabel: t("common.retry"),
+    keepLabel: t("common.keepOpen"),
   } satisfies ActionConfirmation
 }
 

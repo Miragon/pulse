@@ -19,7 +19,7 @@ export const processStatsInput = z.object({
     .string()
     .refine(isTimeZone, { message: "Expected an IANA time zone, e.g. Europe/Berlin" })
     .optional()
-    .describe("IANA zone of the buckets' days and hours and of a bare date; default UTC"),
+    .describe("IANA zone of the buckets and a bare date; default UTC"),
 })
 
 /** A process's counts per activity: every version summed onto the latest diagram, or one. */
@@ -31,5 +31,5 @@ export const activityCountsInput = z.object({
     .int()
     .positive()
     .optional()
-    .describe("One version on its own diagram; default: every version on the latest"),
+    .describe("One version on its diagram; default: all on the latest"),
 })

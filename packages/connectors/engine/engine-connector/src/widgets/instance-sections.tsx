@@ -169,10 +169,10 @@ function VariablesList({
       ariaLabel={t("instanceSections.variablesTableLabel")}
       columns={[
         { label: t("instanceSections.columnName") },
-        { label: t("instanceSections.columnType") },
+        { label: t("common.type") },
         { label: t("instanceSections.columnValue") },
         ...(editable
-          ? [{ label: t("instanceSections.columnActions"), align: "right" as const, sticky: true }]
+          ? [{ label: t("common.actions"), align: "right" as const, sticky: true }]
           : []),
       ]}
     >

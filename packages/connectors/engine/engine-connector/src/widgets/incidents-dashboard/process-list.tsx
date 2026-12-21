@@ -101,7 +101,7 @@ function ProcessSummary({
   const facts = [
     process.affectedActivityCount === null
       ? `${formatCount(null)} ${t("incidentsList.activitiesLabel")}`
-      : t("incidentsList.activities", { count: formatNumber(process.affectedActivityCount) }),
+      : t("common.activityCount", { count: formatNumber(process.affectedActivityCount) }),
     // Unknown where the list of processes lacks it (a cluster's, lagging): "—", never a 0.
     t("incidentsList.instancesCount", { count: formatCount(process.runningInstances) }),
   ]
@@ -114,7 +114,7 @@ function ProcessSummary({
         <CountBadge
           count={incidents}
           situation={process.incidentCount > 0 ? "openIncident" : undefined}
-          label={t("procIncHeader.openIncidents", { count: formatCount(incidents) })}
+          label={t("common.openIncidentCount", { count: formatCount(incidents) })}
         />
       </div>
       <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1.5", GROUP_CARD_INSET)}>
@@ -195,7 +195,7 @@ function emptyText(data: IncidentsDashboardData, t: T): string {
   if (data.totalCount === null) return t("incidentsList.unjudged")
   return data.processes.length === 0
     ? t("incidentsList.noOpenIncidents")
-    : t("incidentsList.noMatch")
+    : t("common.noProcessMatch")
 }
 
 /** One widget so the search stays with the list. */
@@ -227,8 +227,8 @@ function IncidentProcessListView({
           loading={loading}
           error={error}
           onRetry={refetch}
-          loadingText={t("incidentsList.loading")}
-          emptyText={t("incidentsList.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
         />
       </WidgetShell>
     )

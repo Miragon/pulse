@@ -8,10 +8,12 @@ import {
 import type { InstanceListFilterData, VariableConditionKindCode } from "@miragon/pulse-screens"
 import { Button, Icon, TableEmptyState } from "@miragon/pulse-ui"
 import { CanvasBadge } from "@miragon/pulse-ui/bpmn"
+import { variableConditionsMostOf } from "@miragon/pulse-engine-connector/widgets"
 import { isSessionEnded, ViewDataState } from "@miragon/pulse-widget-shell/widgets"
 import { RefreshCw } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { isListRefusal, type InstancePages } from "./instance-pages.js"
+import { useEngineDialect } from "../screen-shown.js"
 import { isRefusedCondition, type InstancesFeed } from "./process-feed.js"
 
 export interface InstanceListProps {
@@ -96,10 +98,12 @@ export function InstanceList(props: InstanceListProps) {
 /**
  * The list's filter bar over the first page of its filter (`page`): the counts, the part and the
  * kinds of condition the engine refuses that page names, none while it reads anew or where its read
- * failed, the counts then unknown.
+ * failed, the counts then unknown. Its dialog takes as many conditions as the engine's list does,
+ * by the dialect the engine list names (a Camunda 7 engine's 3, #980).
  */
 function ListBar(props: InstanceListProps & { readonly page: InstancesFeed | undefined }) {
   const { page, filter, version, onFilter } = props
+  const max = variableConditionsMostOf(useEngineDialect(props.engine))
   return (
     <InstanceFilterBar
       filter={filter}
@@ -110,6 +114,7 @@ function ListBar(props: InstanceListProps & { readonly page: InstancesFeed | und
       variables={{
         names: props.names,
         refused: props.refused ?? page?.refusedVariableConditions,
+        max,
         onSuggest: props.onSuggest,
       }}
       legend={<BadgeLegend version={version} Badge={CanvasBadge} />}

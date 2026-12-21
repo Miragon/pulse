@@ -365,6 +365,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
     expect(Object.keys(cockpit.shape).sort()).toEqual([
       "activityId",
       "board",
+      "businessKey",
       "engine",
       "failedOnly",
       "focus",
@@ -375,6 +376,7 @@ describe("createPlugin over Camunda 8 profiles and the boards that name them", (
       "processDefinitionKey",
       "processInstanceId",
       "tenantId",
+      "variables",
       "view",
     ])
     expect((z.toJSONSchema(cockpit.shape.view as z.ZodType) as { enum: string[] }).enum).toEqual([

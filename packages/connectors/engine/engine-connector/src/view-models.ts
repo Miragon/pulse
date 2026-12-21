@@ -8,6 +8,18 @@ import type { JobPanelData } from "./view-models.jobs.js"
 import type { IncidentDetailData, IncidentRootCause } from "./view-models.incidents.js"
 
 /**
+ * A variable condition of an instance list (#980), as the feed and `engine_open_cockpit` take it
+ * (`schemas/variable-conditions.ts`) and the shared screens' format names it: browser code keeps
+ * its own shape, since the format is no widget's dependency.
+ */
+export interface VariableConditionData {
+  readonly name: string
+  readonly operator: "equals" | "notEquals" | "like" | "greaterThan" | "lessThan"
+  readonly value: string
+  readonly as?: "text" | "number" | "boolean" | "date" | "null" | undefined
+}
+
+/**
  * Page sizes the server and the widgets share: the start view is built with the size its widget
  * pages by, so the seed is always that widget's page 0.
  */
@@ -219,7 +231,15 @@ export type CockpitView =
       focus?: "incidents"
       label?: string
     }
-  | { section: "process-instances"; processDefinitionKey?: string; onlyTenant?: ListTenant }
+  | {
+      section: "process-instances"
+      processDefinitionKey?: string
+      onlyTenant?: ListTenant
+      /** The exact business key the list opens on (#980). */
+      businessKey?: string
+      /** The variable conditions the list opens on, all of which hold (#980). */
+      variables?: readonly VariableConditionData[]
+    }
   | {
       section: "instance-detail"
       processInstanceId: string
@@ -333,6 +353,14 @@ export interface ProcessInstancesData {
    */
   onlyTenant?: ListTenant
   processDefinitionName: string | null
+  /**
+   * The version whose variable names the list's conditions offer (`engine_screen_variable_names_data`):
+   * the latest of the process the list reads, in the tenant it is narrowed to or names, else the
+   * one its key names on every surface, the same on every dialect and with or without conditions;
+   * null for the engine-wide list, on a cluster's later page, and where it went unread, where the
+   * list's entry offers no variable.
+   */
+  namesDefinitionId: string | null
   /** Total matching instances on the engine (may exceed `instances.length`); null where unread. */
   totalCount: number | null
   returnedCount: number
@@ -351,9 +379,15 @@ export interface ProcessInstancesData {
    * null where unread, always on a cluster, whose suspension Pulse does not count.
    */
   suspendedCount: number | null
-  /** The counts the cluster stopped at, each a lower bound. Camunda 7's leaves it out. */
+  /**
+   * The counts the engine stopped at, each a lower bound. Camunda 7's leaves it out, but on a list
+   * by an exact business key or variable conditions, which counts as a cluster's.
+   */
   atLeast?: readonly InstancesCount[]
-  /** The cursor of the page after this one (`after`), null on the last. Camunda 7's leaves it out. */
+  /**
+   * The cursor of the page after this one (`after`), null on the last. Camunda 7's leaves it out,
+   * but on a list by an exact business key or variable conditions, which pages as a cluster's.
+   */
   next?: string | null
   instances: ProcessInstanceRow[]
   filters: {
@@ -362,10 +396,15 @@ export interface ProcessInstancesData {
     withIncidents?: boolean
     businessKeyLike?: string
     /**
-     * The search box's term (business key fragment or whole id; on a cluster a whole business
-     * key), when it replaced `businessKeyLike`.
+     * The search box's term (business key fragment or whole id; on a cluster, and on a list by an
+     * exact business key or variable conditions, a whole business key), when it replaced
+     * `businessKeyLike`.
      */
     search?: string
+    /** The exact business key (#980). */
+    businessKey?: string
+    /** The variable conditions, all of which hold (#980). */
+    variables?: readonly VariableConditionData[]
   }
   /** When the page and its counts were read (ISO timestamp): the view's "As of". */
   fetchedAt: string

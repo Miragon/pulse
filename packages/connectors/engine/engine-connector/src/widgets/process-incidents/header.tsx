@@ -128,8 +128,8 @@ export function ProcessDetailHeader({
         <ViewDataState
           loading={loading}
           error={error}
-          loadingText={t("procIncHeader.loading")}
-          emptyText={t("procIncHeader.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
           onRetry={refetch}
           retryLabel={t("viewState.retry")}
         />

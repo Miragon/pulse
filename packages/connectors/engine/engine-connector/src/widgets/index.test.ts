@@ -19,6 +19,7 @@ describe("the ./widgets entry", () => {
       "engineViews",
       "healthFailureOf",
       "readFailureOf",
+      "variableConditionsMostOf",
     ])
     for (const [name, value] of Object.entries(widgets)) expect(value, name).toBeDefined()
   })

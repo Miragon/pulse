@@ -96,17 +96,17 @@ function shownCount(t: T, data: JobPanelData): string {
 /** The table's columns for the scope on screen: its order is the feed's, retries first. */
 function jobColumns(t: T, withoutRetries: boolean, actions: boolean): ListTableColumn[] {
   return [
-    { label: t("jobPanel.colActivity") },
-    { label: t("jobPanel.colInstance"), hideBelow: "lg" },
+    { label: t("common.activity") },
+    { label: t("common.instance"), hideBelow: "lg" },
     // A column every row of the scope fills alike says nothing: without retries it is 0 throughout.
     ...(withoutRetries
       ? []
       : [{ label: t("jobPanel.colRetries"), align: "right" as const, sort: "ascending" as const }]),
-    { label: t("jobPanel.colError") },
+    { label: t("common.error") },
     { label: t("jobPanel.colCreated"), align: "right", hideBelow: "md", fit: true },
     // No column that no row can fill: it would read as missing data.
     ...(actions
-      ? [{ label: t("jobPanel.colActions"), align: "right" as const, sticky: "sm" as const }]
+      ? [{ label: t("common.actions"), align: "right" as const, sticky: "sm" as const }]
       : []),
   ]
 }
@@ -141,7 +141,7 @@ function JobsHeader({
     ? (data.jobs.find((j) => j.processDefinitionName)?.processDefinitionName ?? shownKey)
     : null
   const scopes: SegmentedControlOption<JobScope>[] = [
-    { value: SCOPE_ALL, label: t("jobPanel.scopeAll"), count: allJobs(data) },
+    { value: SCOPE_ALL, label: t("common.all"), count: allJobs(data) },
     {
       value: SCOPE_WITHOUT_RETRIES,
       label: t("jobPanel.scopeWithoutRetries"),
@@ -246,8 +246,8 @@ export function JobPanelWidget({
           loading={paged.loading}
           error={paged.error}
           onRetry={paged.retry}
-          loadingText={t("jobPanel.loading")}
-          emptyText={t("jobPanel.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
         />
       </WidgetShell>
     )
@@ -291,7 +291,7 @@ export function JobPanelWidget({
               rows are the inline head of the list (PagedRows, #396). */}
           <PagedRows paged={paged}>
             <ListTable
-              ariaLabel={t("jobPanel.tableLabel")}
+              ariaLabel={t("cockpit.section.jobs")}
               columns={columns}
               copyHint={t("jobPanel.copyHint")}
             >

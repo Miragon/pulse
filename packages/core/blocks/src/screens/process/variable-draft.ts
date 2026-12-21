@@ -49,6 +49,12 @@ const NUMBER = new RegExp(`^${NUMBER_PATTERN}$`)
 
 const DATE = new RegExp(`^${DATE_PATTERN}$`)
 
+/** An instant with its offset, as a list's feed takes a date (`Z` or `±hh:mm`). */
+const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})$/
+
+/** Two digits of a part of a date. */
+const two = (part: number): string => String(part).padStart(2, "0")
+
 /**
  * The rules of the variable condition dialog, without words: its types and their operators, what a
  * value must look like, the limit of conditions and the kinds an engine refuses (Camunda 8: a date
@@ -56,7 +62,7 @@ const DATE = new RegExp(`^${DATE_PATTERN}$`)
  * 2026-11-20). A surface that validates the conditions it receives holds its rules to these.
  */
 export class VariableDraft {
-  /** At most this many conditions filter a list. */
+  /** At most this many conditions filter a list, unless a surface names fewer for its engine. */
   static readonly MAX_CONDITIONS = 5
 
   /** A number as the engine reads one: no exponent, no leading zero, a dot before decimals. */
@@ -115,6 +121,31 @@ export class VariableDraft {
     return { ...draft, compareAs, value, operator: kept ? draft.operator : "equals" }
   }
 
+  /**
+   * The instant a wall clock as the dialog writes it names in this browser's zone, with its offset
+   * (UTC), as a list's feed takes a date, since a server reads no reader's zone; any other value as
+   * it is.
+   */
+  static instantOf(value: string): string {
+    if (!DATE.test(value)) return value
+    const at = new Date(value)
+    return Number.isNaN(at.getTime()) ? value : at.toISOString()
+  }
+
+  /**
+   * An instant on this browser's wall clock as the dialog edits it, its seconds only where it has
+   * some; any other value as it is.
+   */
+  static wallClockOf(value: string): string {
+    if (!INSTANT.test(value)) return value
+    const at = new Date(value)
+    if (Number.isNaN(at.getTime())) return value
+    const day = `${String(at.getFullYear())}-${two(at.getMonth() + 1)}-${two(at.getDate())}`
+    const time = `${two(at.getHours())}:${two(at.getMinutes())}`
+    const seconds = at.getSeconds()
+    return `${day}T${time}${seconds === 0 ? "" : `:${two(seconds)}`}`
+  }
+
   static condition(draft: VariableDraftData): VariableConditionData {
     return {
       name: draft.name.trim(),
@@ -124,18 +155,22 @@ export class VariableDraft {
     }
   }
 
-  /** What is wrong with a draft, with `others` conditions beside it; nothing for one to apply. */
+  /**
+   * What is wrong with a draft, with `others` conditions beside it, of at most `max` (an engine may
+   * take fewer than `MAX_CONDITIONS`); nothing for one to apply.
+   */
   static errors(
     draft: VariableDraftData,
     others: number,
     refused: readonly VariableConditionKindCode[] = [],
+    max: number = VariableDraft.MAX_CONDITIONS,
   ): VariableDraftErrors {
     const value = VariableDraft.valueError(draft)
     const kind = VariableDraft.refusedKind(draft.compareAs, draft.operator, refused)
     return {
       ...(draft.name.trim() === "" ? { name: "missing" } : {}),
       ...(value === undefined ? {} : { value }),
-      ...(others >= VariableDraft.MAX_CONDITIONS ? { count: "tooMany" } : {}),
+      ...(others >= max ? { count: "tooMany" } : {}),
       ...(kind === undefined ? {} : { refused: kind }),
     }
   }

@@ -266,17 +266,27 @@ export const COCKPIT_ROUTES: { readonly [S in CockpitSection]: CockpitRoute<S> }
   "process-instances": {
     scope: "engine",
     needs: [],
-    takes: ["processDefinitionKey"],
+    takes: ["processDefinitionKey", "businessKey", "variables"],
+    // A list by an exact business key or variable conditions (#980) reads as the shared screens'
+    // list on every dialect, its first page from the first row as a cluster's (`PAGE_0`).
     start: (view, engine, ctx) =>
       processInstancesFeed.read(
-        { processDefinitionKey: view.processDefinitionKey, ...PAGE_0 },
+        {
+          processDefinitionKey: view.processDefinitionKey,
+          businessKey: view.businessKey,
+          variables: view.variables === undefined ? undefined : [...view.variables],
+          ...PAGE_0,
+        },
         engine,
         ctx,
       ),
-    // A cluster's count it stopped at is a lower bound, a fact of its own; its suspension null.
+    // A count it stopped at is a lower bound, a fact of its own; a cluster's suspension null. The
+    // filter it read: the exact business key and the conditions, as its answer echoes them.
     facts: (_, data) => ({
       processDefinitionKey: data.processDefinitionKey,
       ...listTenant(data.onlyTenant),
+      businessKey: data.filters.businessKey,
+      variables: data.filters.variables,
       totalCount: data.totalCount,
       ...instancesAtLeast(data, "totalCount"),
       withIncidentCount: data.withIncidentCount,

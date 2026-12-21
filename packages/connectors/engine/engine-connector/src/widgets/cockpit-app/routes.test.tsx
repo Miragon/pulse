@@ -90,6 +90,7 @@ const SEEDED: Array<[string, CockpitView, CockpitStart, string, string, string]>
       data: {
         processDefinitionKey: "invoice",
         processDefinitionName: "Invoice",
+        namesDefinitionId: "invoice:1:invoice",
         totalCount: 0,
         returnedCount: 0,
         fetchedAt: "2026-10-26T08:00:00.000Z",

@@ -4,6 +4,7 @@ import {
   listProcessInstancesInput,
   listTenantParam,
   pagingShape,
+  variableConditions,
 } from "./schemas/index.js"
 
 /** Single source for both tool schemas and (type-only, no runtime zod) the builders and widgets. */
@@ -85,12 +86,25 @@ const afterShape = {
 }
 
 /**
+ * Feed and `engine_open_cockpit` (#980): the exact business key and the variable conditions of the
+ * instance list (`variableConditions`, which `engine_get_screen` takes too). A list by either reads
+ * as the shared screens' instance list on every dialect, so it pages by `after` on Camunda 7 too.
+ */
+const instanceConditionsShape = {
+  businessKey: z.string().min(1).optional().describe("The exact business key."),
+  variables: variableConditions.optional().describe("Variable conditions, all of which hold."),
+}
+export type InstanceConditionsArgs = z.infer<z.ZodObject<typeof instanceConditionsShape>>
+
+/**
  * The instance list's feed: a key's instances (in one tenant where a process opened them), paged
- * by offset on Camunda 7 and by the cursor of the page before on a Camunda 8 cluster (#767 C3).
+ * by offset on Camunda 7 and by the cursor of the page before on a Camunda 8 cluster (#767 C3) and
+ * on a list by an exact business key or variable conditions (#980).
  */
 export const processInstancesFeedShape = {
   ...processInstancesFilterShape,
   ...instanceSearchShape,
+  ...instanceConditionsShape,
   ...pagingShape,
   ...afterShape,
 }

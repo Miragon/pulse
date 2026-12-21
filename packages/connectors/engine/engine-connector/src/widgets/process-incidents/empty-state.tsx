@@ -58,7 +58,7 @@ export function EmptyStateWithSiblings({
                 <CountBadge
                   count={countOf(s)}
                   situation={s.incidentCount > 0 ? "openIncident" : undefined}
-                  label={t("procIncHeader.openIncidents", { count: formatCount(countOf(s)) })}
+                  label={t("common.openIncidentCount", { count: formatCount(countOf(s)) })}
                 />
               </button>
             ))}

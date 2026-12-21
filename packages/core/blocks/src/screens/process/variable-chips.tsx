@@ -31,6 +31,11 @@ export interface VariableFilterProps {
   readonly names?: readonly string[] | undefined
   /** The kinds of condition the engine refuses, which the dialog offers disabled with a reason. */
   readonly refused?: readonly VariableConditionKindCode[] | undefined
+  /**
+   * The most conditions the engine takes (a Camunda 7 engine's list fewer), which the dialog holds
+   * a new one to; `VariableDraft.MAX_CONDITIONS` without it.
+   */
+  readonly max?: number | undefined
   /** The dialog opens: the surface may read the variable names now. */
   readonly onSuggest?: (() => void) | undefined
 }
@@ -139,7 +144,7 @@ function chipWordsOf(t: ProcessWords): UiMessagesOverride {
  * `onFilter`; the dialog closes on Apply, and the focus returns to what opened it.
  */
 export function VariableChips(props: VariableChipsProps) {
-  const { filter, labels, names, refused, onSuggest, onFilter } = props
+  const { filter, labels, names, refused, max, onSuggest, onFilter } = props
   const t = useProcessWords()
   const locale = useLocale()
   const chipWords = useMemo(() => chipWordsOf(t), [t])
@@ -178,6 +183,7 @@ export function VariableChips(props: VariableChipsProps) {
           others={editing.at === undefined ? conditions.length : conditions.length - 1}
           suggestions={names ?? []}
           refused={refused ?? []}
+          max={max}
           onApply={(condition) => {
             onFilter(InstanceFilters.withVariable(filter, condition, editing.at))
             close()

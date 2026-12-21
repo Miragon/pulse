@@ -149,6 +149,8 @@ function EngineRoute({
           data={seedOf(seed, "process-instances")}
           processDefinitionKey={view.processDefinitionKey}
           onlyTenant={view.onlyTenant}
+          businessKey={view.businessKey}
+          variables={view.variables}
           engine={engine}
           dialect={dialect}
         />

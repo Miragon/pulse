@@ -121,7 +121,7 @@ const emptyConditions: ConformanceCase = {
   },
 }
 
-const ORDER_VARIABLES = ["amount", "dueAt", "giftNote", "reviewNote", "route"]
+const ORDER_VARIABLES_MOST_HELD_FIRST = ["route", "amount", "dueAt", "giftNote", "reviewNote"]
 
 const namesOfAVersion: ConformanceCase = {
   name: CASE.variablesNamed,
@@ -130,14 +130,22 @@ const namesOfAVersion: ConformanceCase = {
     const names = await harness.runtime.listVariableNames(definitionIds["order@1"])
     const described = Ensure.describe(names)
     Ensure.that(
-      ORDER_VARIABLES.every((name) => names.includes(name)) && !names.includes("orderId"),
+      ORDER_VARIABLES_MOST_HELD_FIRST.every((name) => names.includes(name)) &&
+        !names.includes("orderId"),
       this.name,
       `order@1 names ${described}`,
     )
     Ensure.that(
-      described === Ensure.describe([...new Set(names)].sort()),
+      new Set(names).size === names.length,
       this.name,
-      `names are not distinct and sorted: ${described}`,
+      `names are not distinct: ${described}`,
+    )
+    Ensure.that(
+      names[0] === "route" &&
+        Ensure.describe(names.filter((name) => ORDER_VARIABLES_MOST_HELD_FIRST.includes(name))) ===
+          Ensure.describe(ORDER_VARIABLES_MOST_HELD_FIRST),
+      this.name,
+      `names are not the most held first, a tie by code unit: ${described}`,
     )
     const none = await harness.runtime.listVariableNames(unknown.definitionId)
     Ensure.that(none.length === 0, this.name, `an unknown version names ${Ensure.describe(none)}`)

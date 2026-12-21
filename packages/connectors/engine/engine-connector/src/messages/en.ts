@@ -1,15 +1,57 @@
 import type { MessageCatalog } from "@miragon/pulse-widget-shell/widgets"
-import { countOf } from "./plural.js"
+import { countOf, isOne } from "./plural.js"
 
 /** The fallback locale: every key MUST exist here. */
 export const en: MessageCatalog = {
+  // Words several views say alike, one entry each.
+  "common.loading": "Loading…",
+  "common.noData": "No data available",
+  "common.actions": "Actions",
+  "common.activity": "Activity",
+  "common.running": "Running",
+  "common.process": "Process",
+  "common.instance": "Instance",
+  "common.crossEngine": "Cross-engine overview",
+  "common.stateRunning": "Running",
+  "common.stateSuspended": "Suspended",
+  "common.stateCancelled": "Cancelled",
+  "common.stateCompleted": "Completed",
+  "common.history": "History",
+  "common.errorMessage": "Error message",
+  "common.runningInstances": "Running instances",
+  "common.retryScheduled": "Retry scheduled",
+  "common.incident": "Incident",
+  "common.engine": "Engine",
+  "common.keepOpen": "Keep open",
+  "common.type": "Type",
+  "common.businessKey": "Business key",
+  "common.noProcessMatch": "No processes match the filter.",
+  "common.noBpmnDiagram": "No BPMN diagram available",
+  "common.noIncidents": "No open incidents.",
+  "common.processFlow": "Process flow",
+  "common.viewProcess": "View process",
+  "common.activityTree": "Activity tree",
+  "common.variables": "Variables",
+  "common.stacktrace": "Stacktrace",
+  "common.started": "Started",
+  "common.state": "State",
+  "common.retryJob": "Retry job",
+  "common.error": "Error",
+  "common.occurred": "Occurred",
+  "common.startedAt": "Started {time}",
+  "common.all": "All",
+  "common.environment": "Environment",
+  "common.processInstance": "Process instance",
+  "common.instances": "Instances",
+  "common.refresh": "Refresh",
+  "common.refreshing": "Refreshing…",
+  "common.retry": "Retry",
+  "common.incidentNoun": ({ count }) => (isOne(count) ? "incident" : "incidents"),
+  "common.activityCount": ({ count }) => countOf(count, "activity", "activities"),
+  "common.openIncidentCount": ({ count }) => countOf(count, "open incident", "open incidents"),
   "cockpit.section.overview": "Overview",
   "cockpit.section.incidents": "Incidents",
   "cockpit.section.jobs": "Jobs",
-  "cockpit.crumb.overview": "Overview",
-  "cockpit.crumb.incidents": "Incidents",
-  "cockpit.crumb.instances": "Instances",
-  "cockpit.crumb.jobs": "Jobs",
   // The {id} arrives pre-truncated (kit `truncate` appends the ellipsis).
   "cockpit.crumb.instance": ({ id }) => `Instance ${String(id)}`,
   "cockpit.crumb.incident": ({ id }) => `Incident ${String(id)}`,
@@ -17,19 +59,15 @@ export const en: MessageCatalog = {
   "cockpit.crumb.processInTenant": ({ process, tenant }) =>
     `${String(process)} · Tenant ${String(tenant)}`,
   "cockpit.crumb.incidentAt": ({ activity }) => `Incident at ${String(activity)}`,
-  "cockpit.crumb.history": "History",
   "cockpit.loading.engines": "Loading engines…",
   "cockpit.empty.enginesTitle": "No engines configured",
   "cockpit.empty.engines":
     "Ask your administrator to add an engine to the server configuration. Then it shows up here.",
   "cockpit.signature": "Pulse",
-  "cockpit.nav.crossEngine": "Cross-engine overview",
   "cockpit.aria.breadcrumb": "Breadcrumb",
   "cockpit.aria.sections": "Cockpit sections",
   "cockpit.aria.activeEngine": "Selected engine",
   "cockpit.aria.engineSwitchHint": "Choose an engine, then press Enter to switch to it.",
-  "cockpit.refresh": "Refresh",
-  "cockpit.refreshing": "Refreshing…",
   "cockpit.landing.title": "Operations Cockpit",
   "cockpit.landing.subtitle": ({ count }) =>
     `${countOf(count, "engine", "engines")} configured. Pick one to work with.`,
@@ -57,7 +95,6 @@ export const en: MessageCatalog = {
     countOf(count, "job without retries", "jobs without retries"),
   "cockpit.landing.status.idle": "no running instances",
   "cockpit.landing.status.healthy": "no incidents",
-  "cockpit.landing.fleet.open": "Cross-engine overview",
   "cockpit.landing.engines": "Engines",
   "cockpit.landing.boards": "Boards",
   // A board file that gives no board: refused, as a profile the server cannot use.
@@ -66,7 +103,6 @@ export const en: MessageCatalog = {
   "cockpit.landing.boardRefusedHint":
     "Pulse shows no board for a refused file. The file's problems are in the log the server writes at startup, and whoever runs the server can fix the file.",
   "cockpit.crumb.allEngines": "All engines",
-  "cockpit.crumb.fleet": "Cross-engine overview",
   "cockpit.engineGone": ({ engineId }) =>
     `Engine ${String(engineId)} is no longer configured on this server.`,
   // After an engine switch: the process the view showed is not on the new engine.
@@ -96,6 +132,27 @@ export const en: MessageCatalog = {
     "The search finds a whole business key, never a part of one. Check upper and lower case.",
   "processInstances.suspendedUnread":
     "Pulse doesn't read a Camunda 8 cluster's suspended instances.",
+  // A list by an exact business key or variable conditions (#980) reads as a cluster's: no
+  // suspension, and conditions an engine refuses say so in the list's place.
+  "processInstances.suspendedUnreadConditions":
+    "A list by conditions doesn't read suspension. Remove them to see suspended instances.",
+  "processInstances.operatorLike": "matches",
+  "processInstances.refused": "The engine can't search by these conditions",
+  "processInstances.refusedHint": "Nothing was read. Clear the conditions.",
+  "processInstances.clearConditions": "Clear conditions",
+  // The entry of a condition (#980): a key, the business key by default or a variable's name, then
+  // the search or an operator and a value.
+  "processInstances.conditionKey": "Search or filter by",
+  "processInstances.operator": "Operator",
+  "processInstances.valuePlaceholder": '42, true or "text"',
+  "processInstances.valueMissing": 'Enter a value, or "" for empty text.',
+  "processInstances.addCondition": "Add condition",
+  "processInstances.clearKey": "Clear key",
+  "processInstances.conditionsMost": ({ count }) =>
+    `This list takes at most ${countOf(count, "condition", "conditions")}. Remove one to add another.`,
+  "processInstances.namesNoProcess": "Variables filter the list of one process.",
+  "processInstances.namesNone": "The newest instances hold no variables.",
+  "processInstances.namesError": "Could not load the variable names",
   "processInstances.unlisted":
     "No instances to show: no process deployed, or Pulse may not read them.",
   // The incident types Camunda 7 raises itself (incidentTypeWords), as the extension words them.

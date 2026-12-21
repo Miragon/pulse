@@ -154,8 +154,8 @@ function HealthUnavailable({
         loading={loading}
         error={error}
         onRetry={() => void refreshCockpitData(client)}
-        loadingText={t("engineHealth.loading")}
-        emptyText={t("engineHealth.noData")}
+        loadingText={t("common.loading")}
+        emptyText={t("common.noData")}
         className="w-full"
       />
       {/* An unreachable engine or a refused login is a failure to understand too: the

@@ -113,7 +113,7 @@ function JobActions({
 }) {
   const t = useT()
   const { ask } = useHandOff()
-  if (retry.done.has(job.id)) return <DoneMark>{t("jobPanel.retried")}</DoneMark>
+  if (retry.done.has(job.id)) return <DoneMark>{t("common.retryScheduled")}</DoneMark>
   if (job.retries !== 0) return null
   return (
     // A row's actions are xs, so the row keeps the row height (28 px).
@@ -123,7 +123,7 @@ function JobActions({
           variant="outline"
           size="xs"
           disabled={retry.pending(job.id)}
-          aria-label={t("rowAction.of", { action: t("jobPanel.retry"), row })}
+          aria-label={t("rowAction.of", { action: t("common.retryJob"), row })}
           onClick={() =>
             retry.run(
               { jobId: job.id, retries: 1, engine: engineId },
@@ -131,7 +131,7 @@ function JobActions({
             )
           }
         >
-          {t("jobPanel.retry")}
+          {t("common.retryJob")}
         </Button>
       )}
       {/* Its entries are hand-offs only: a host that shows none gets no menu. */}

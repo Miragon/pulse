@@ -79,8 +79,8 @@ export function ActivityIncidentList({
         <ViewDataState
           loading={loading}
           error={error}
-          loadingText={t("procIncList.loading")}
-          emptyText={t("procIncList.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
           onRetry={refetch}
           retryLabel={t("viewState.retry")}
         />

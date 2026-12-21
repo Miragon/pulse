@@ -47,9 +47,8 @@ describe("the engine tool", () => {
     })
     expect(config.inputSchema).toEqual({})
     expect(config.description).toBe(
-      "List the configured engines, grouped by environment (`environments` maps each " +
-        "to its engine ids), plus the default engine (`defaultEngineId`, null when none) and the " +
-        "server's boards, if it has any (`boards`).",
+      "The engines by environment (`environments`), the default one (`defaultEngineId`, null: " +
+        "none) and the boards (`boards`).",
     )
   })
 })

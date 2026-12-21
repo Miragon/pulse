@@ -73,7 +73,7 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   overview (default; a row per process, a key in two tenants two), the landing (`landing`, without
   `engine`: engines and boards, the [web app](../web/index.md)'s `/app`), the incidents (a card per
   process), a failure cluster, a process (a key in one tenant: `tenantId` as on the screens), its
-  instances, an instance, an incident, the jobs (a key's in every tenant; `onlyTenant` one tenant's
+  instances (an exact `businessKey` and `variables` read the screens' list), an instance, an incident, the jobs (a key's in every tenant; `onlyTenant` one tenant's
   by its id, null those in none) or a history, its facts as compact JSON; `tenantId` names a process
   instead, as on the screens (their jobs too). A process reads its versions in its tenant, and lists
   its runs there where its key is in other tenants too (its feeds' `onlyTenant`, which the tool
@@ -86,7 +86,8 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   `processDefinitionKey`, `tenantId` (without it none, else the key's first tenant by id) and
   `version`; `instance` with `processInstanceId`; `instances` with `scope`, `processDefinitionId`
   (a version's id, on Camunda 8 a number) or `processDefinitionKey` and `tenantId` (a process
-  across its versions; the whole engine without either), `activityId`, `businessKey` and `after`,
+  across its versions; the whole engine without either), `activityId`, `businessKey`, `variables`
+  ([below](#variable-conditions)) and `after`,
   a Camunda 7 list naming its history's gap (`historyGap`); `find` with `text`; `incidents`, open
   root incidents, narrowed by `processInstanceId`, `activityId`, `incidentType`,
   `incidentTimestampAfter` and `incidentTimestampBefore` as `engine_list_incidents` takes them,
@@ -102,6 +103,28 @@ BPM operations across these domains (`category`): `engines`, `process-definition
   for `@miragon/pulse-blocks`; data only, every dialect, by the web app's and the cockpit's
   builders, kept 30 s per caller, a cluster's screens for everyone (the engine's processes,
   incidents, jobs, tasks and a list's process until a write), an instance's not
+
+### Variable conditions
+
+`engine_get_screen` (`screen` `instances`) and `engine_open_cockpit` (`view` `process-instances`)
+take `variables`, up to 5 conditions that all hold, each `{ name, operator, value, as? }`:
+`operator` `equals`, `notEquals`, `like` (`*` a wildcard), `greaterThan` or `lessThan`. Without
+`as` (`text`, `number`, `boolean`, `date`, `null`) the value picks the type: `"1001"` compares as a
+number, digits stored as text need `as: "text"`, a date `as: "date"` and an offset. _"Which running
+instances of `order-handling` have `orderNo = "A-1001"`?"_ is
+`{ "screen": "instances", "scope": "running", "processDefinitionKey": "order-handling", "variables": [{ "name": "orderNo", "operator": "equals", "value": "A-1001" }] }`.
+
+- **Camunda 8:** `like` matches string values only; `greaterThan`, `lessThan` and dates are refused
+  with `REFUSED_CONDITION` before anything is read.
+- **Camunda 7:** conditions read the history's variables of every instance in the version or
+  process, so the server guards the engine: without `processDefinitionId` or
+  `processDefinitionKey`, or past 3 conditions, it refuses the list (`REFUSED_CONDITION`); it reads
+  one such list at a time per engine and stops counting at 5,000, a lower bound (`atLeast`). The
+  editors count exactly.
+
+The chat's cockpit shows conditions as chips that remove them; its key list adds one (`=`, `≠`
+or matches). No allowlist limits the names: `like` and `notEquals` can probe a value, which
+`engine_get_process_instance_variables` reads already.
 
 ### Toolsets
 

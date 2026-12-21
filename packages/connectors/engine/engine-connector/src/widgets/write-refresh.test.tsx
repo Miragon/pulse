@@ -40,6 +40,7 @@ installWritePathHarness()
 const INSTANCE_ROWS: ProcessInstancesData = {
   processDefinitionKey: "invoice",
   processDefinitionName: "Invoice",
+  namesDefinitionId: "invoice:1:invoice",
   totalCount: 1,
   returnedCount: 1,
   fetchedAt: "2026-10-26T08:00:00.000Z",
