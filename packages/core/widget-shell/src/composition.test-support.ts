@@ -29,11 +29,14 @@ export const moduleOf = (
   ...overrides,
 })
 
+/** The operator's yes to a toolset above the floor on a boot without OAuth. */
+export const ALLOWED = { MCP_ALLOW_UNAUTHENTICATED_WRITES: "true" }
+
 export const compose = (
   modules: ComposableModule<TestShared>[] = [moduleOf("alpha"), moduleOf("beta")],
 ) =>
   composeModules<TestShared>({
     label: "test-root",
     modules,
-    appEnvVars: ["MCP_ACTIVE_MODULES", "MCP_URL"],
+    appEnvVars: ["MCP_ACTIVE_MODULES", "MCP_URL", "MCP_OAUTH_AUTH0_DOMAIN"],
   })

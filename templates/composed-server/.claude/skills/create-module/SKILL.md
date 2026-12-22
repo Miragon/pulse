@@ -26,9 +26,9 @@ module already registers the generic engine operations as tools
 (`engine_start_process_instance`, `engine_correlate_message`,
 `engine_set_job_retries` and more), so "start our leasing process" needs no
 new tool. A listing shows only the running toolset: these writes appear with
-OAuth or under `MCP_ACTIVE_MODULES=engine:operations,<yours>`, never
-in the default read-only boot. List them in the MCP Inspector `pnpm dev`
-starts, or headless from `server/` with its CLI
+OAuth or under `MCP_ACTIVE_MODULES=engine:operations,<yours>` with
+`MCP_ALLOW_UNAUTHENTICATED_WRITES=true`, never in the default read-only boot.
+List them in the MCP Inspector `pnpm dev` starts, or headless from `server/` with its CLI
 (`pnpm exec mcp-inspector --cli --server-url http://127.0.0.1:8400/mcp --transport http --method tools/list`). To give the model your processes'
 keys and variables, put them into your module's `instructions` (Step 3)
 without naming `engine_*` tools: the engine module may be off.
@@ -145,11 +145,15 @@ step with your tools.
 every handler as its first parameter; the registrar refuses unknown keys.
 Each call of a write (a tool without `readOnlyHint`) leaves one audit line in
 the server log; `audit: { targets: ["noteId"] }` names the arguments whose ids
-it records, never another argument's value.
+and names it records, never another argument's value: a list of objects as
+`{ list: "topics", by: ["topicName"] }`, a flag that widens the reach where it
+is `true`.
 A write annotated `destructiveHint: true`, or one whose `audit.targets` name a
 list (a bulk write), answers its first call with a plan and sends nothing; only
 a second call with the same arguments and the plan's `planToken` runs its
-handler. Such a tool declares no `outputSchema` (its registration fails), and
+handler. Where only some calls of another write reach many, name them in
+`plan: { when: (args) => args.all === true }`: those plan, the rest write at
+once. Such a tool declares no `outputSchema` (its registration fails), and
 the boot signs its plans with `MCP_PLAN_KEYS`, whichever registrar you build.
 A widget runs it with `useConfirmedWrite` (the `add-widget` skill, its write
 rule), never `useToolMutation`, which fails on the plan and sends nothing.
@@ -261,7 +265,8 @@ Inspector `pnpm dev` starts (open the URL it prints), or headless with its CLI
 the selection path: `MCP_ACTIVE_MODULES=<name> pnpm dev` must expose exactly
 your module's tools (the shell's value beats `.env`). If you declared `toolsets`, that is its read-only floor
 without OAuth and its `authenticatedDefault` with it (the boot log's
-`Toolsets:` line says which).
+`Toolsets:` line says which). A toolset above the floor boots without OAuth only
+beside `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`.
 
 ## Remove the example module
 

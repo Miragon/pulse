@@ -850,8 +850,9 @@ const DOCS_BUDGETS = {
   "cli/output-and-errors.md": 750,
   "cli/safety.md": 350,
   // Raised for the flavor camunda8, its default URL and a cluster's missing engine (#841 L2), for
-  // the client credentials pulse config stores (#841 L3), and for those of an engine (#929).
-  "cli/configuration.md": 1100,
+  // the client credentials pulse config stores (#841 L3), for those of an engine (#929), and for
+  // the log of writes: its lines, its file, the variable, and a run that ended in between.
+  "cli/configuration.md": 1230,
   // Raised for a Camunda 8 cluster's sign-in: none, Basic or a bearer token (#841 L2), and its
   // client credentials: their keys, the token runs share, the hold of a failed request, the exit
   // codes, auth status and logout, and how the CLI differs from the server (#841 L3), and for

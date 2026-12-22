@@ -186,6 +186,9 @@ function registerDeleteProcessInstance(register: EngineToolRegistrar) {
   })
 }
 
+/** What says which token an instruction of a modification moves: its kind and the id it names. */
+const MOVED = ["type", "activityId", "transitionId", "activityInstanceId", "transitionInstanceId"]
+
 function registerModifyProcessInstance(register: EngineToolRegistrar) {
   register({
     name: "engine_modify_process_instance",
@@ -194,7 +197,7 @@ function registerModifyProcessInstance(register: EngineToolRegistrar) {
       "Modify a running process instance by moving tokens. Supports cancel, startBeforeActivity, startAfterActivity, and startTransition instructions.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
-    audit: { targets: ["processInstanceId"] },
+    audit: { targets: ["processInstanceId", { list: "instructions", by: MOVED }] },
     plan: {
       requests: (args) => [
         { method: "POST", path: `/process-instance/${args.processInstanceId}/modification` },
@@ -252,7 +255,7 @@ function registerSetProcessInstanceVariable(register: EngineToolRegistrar) {
     description: `Set a single variable on a process instance; pass back the valueInfo read. ${CUT_VALUE_WRITE_RULE}`,
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: ["c7"],
-    audit: { targets: ["processInstanceId"] },
+    audit: { targets: ["processInstanceId", "variableName"] },
     inputSchema: { ...setProcessInstanceVariableInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) => {
       await setProcessInstanceVariable({

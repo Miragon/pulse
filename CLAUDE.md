@@ -332,16 +332,17 @@ for every workspace package.
      read-only floor holds only `readOnlyHint` tools, and every write states `destructiveHint`,
      since MCP reads an absent hint as `true` (`src/lib/mcp/toolsets.test.ts`,
      `src/plugin.test.ts`). Fix the annotations, not the test.
-   - A write whose annotations say `destructiveHint: true`, or whose audit names a list of target
-     ids, answers a call without `planToken` with its plan, sends nothing, and writes only with the
-     token the server signed for that plan, engine and caller (W7 of #842, `needsPlan` in
-     `packages/core/widget-shell/src/write-plan.ts`; the engine module's set in
-     `packages/connectors/engine/engine-connector/src/tools/write-plans.wire.test.ts`, the
+   - A write whose annotations say `destructiveHint: true`, whose audit names a list of targets or
+     whose `plan.when` names the call answers a call without `planToken` with its plan, sends
+     nothing, and writes only with the token the server signed for that plan, engine and caller (W7
+     of #842, `needsPlan` in `packages/core/widget-shell/src/write-plan.ts`; the engine module's set
+     in `packages/connectors/engine/engine-connector/src/tools/write-plans.wire.test.ts`, the
      destructive half and the one name on the wire in
      `apps/mcp-server/test/strict-input.e2e.test.ts`).
    - Toolsets are FAIL-CLOSED: without a suffix a module runs its read-only floor unauthenticated
-     and its standard toolset (`operations`) under OAuth; `admin` is never implied, an empty or
-     unknown suffix falls back to the floor, nothing resolves to "everything".
+     and `operations` under OAuth; `admin` is never implied, an empty or unknown suffix is the
+     floor, and without OAuth a toolset above it fails the boot unless
+     `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`.
    - Admin-only by decision: `engine_throw_signal`, the worker protocol (`engine_fetch_and_lock`,
      `engine_complete_external_task`, `engine_handle_external_task_failure`) and the reads that
      only feed an admin write (`engine_create_migration_plan`, `engine_get_batch`,
@@ -772,7 +773,7 @@ for every workspace package.
    - **Writes.** A write registers only through the registrar, whose toolset filter decides it
      (`withToolsetFilter`), never an ad-hoc `toolset === …` compare; a profile's `readOnly` holds
      there too, and its transport refuses a write. Each call of a write leaves the registrar's one
-     audit line, its caller, engine, target ids (`audit.targets`) and outcome, never a value
+     audit line, its caller, engine, targets (`audit.targets`) and outcome, never a value
      (`packages/core/widget-shell/src/write-audit.ts`; every engine write's in
      `packages/connectors/engine/engine-connector/src/tools/write-audit.wire.test.ts`). In a
      widget every write runs through ONE
@@ -837,8 +838,8 @@ for every workspace package.
   `test/__golden__/bundle-budget.json`; growth needs a `Ratchet-Exception:` trailer that says why.
 - **Federation happens in an external MCP gateway IN FRONT of this server** (dropped
   deliberately in #162: no upstream/proxy mechanics). A gateway that terminates auth is invisible
-  to the server, which then boots read-only without a caller, so such a deployment names its
-  toolsets in `MCP_ACTIVE_MODULES`.
+  to the server, so such a deployment names its toolsets in `MCP_ACTIVE_MODULES` and sets
+  `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`.
 - **An artifact ships the licences of the works of others it holds** (owner decision
   2026-11-12): a generated `THIRD_PARTY_LICENSES.txt` beside its `LICENSE` (the CLI, the c7
   client, the server image, the web app, the .vsix, the Orca plugin, pulse-ui and widget-shell for
@@ -938,7 +939,7 @@ a tag follows whoever controls the action's repository (`checkActionPins`).
   Code smoke and package, the Orca plugin, the CLI binaries) are named in
   `.github/workflows/ci.yml` and `.github/workflows/docker-build.yml`.
 - **Manual**: `pnpm play`, then the MCP Inspector. The default boot is read-only; writes need
-  `pnpm play --admin` or `MCP_ACTIVE_MODULES=engine:admin`.
+  `pnpm play --admin`.
 
 A green `pnpm build && pnpm typecheck && pnpm test && pnpm lint` (`pnpm check`) is the minimum
 bar for every change, in that order; widget changes also need `test:host` and a manual render

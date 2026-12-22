@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.45.1](https://github.com/Miragon/pulse/compare/v0.45.0...v0.45.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** move to the modeler suite's 2026-12-22 release ([#992](https://github.com/Miragon/pulse/issues/992)) ([b3becfb](https://github.com/Miragon/pulse/commit/b3becfb181aab34de09d87a8690892b7250f9a62))
+
+## [0.45.0](https://github.com/Miragon/pulse/compare/v0.44.0...v0.45.0) (2026-12-21)
+
+
+### Features
+
+* **c7-core,engine-connector:** engine_get_screen's jobs narrow to an element and an instance ([#969](https://github.com/Miragon/pulse/issues/969)) ([43fb53f](https://github.com/Miragon/pulse/commit/43fb53f60afb0d8a5df6c23319cd3ea0a287b5fc))
+* **engine-connector,blocks,web:** past 10,000 processes a cluster's verdict shows on the start page and the engine screen's bar ([#973](https://github.com/Miragon/pulse/issues/973)) ([35eb67f](https://github.com/Miragon/pulse/commit/35eb67fd14910cde3dbaaf9ffe036c5f08eb4ec0))
+* **engine-connector:** a cluster's job without retries offers its ticket draft ([#974](https://github.com/Miragon/pulse/issues/974)) ([b29aaa1](https://github.com/Miragon/pulse/commit/b29aaa1ecf7d50d3795f353b8939d6c472f6fbfe))
+
+
+### Bug Fixes
+
+* bump distroless/nodejs24-debian13 in /apps/cli ([#958](https://github.com/Miragon/pulse/issues/958)) ([ccfa597](https://github.com/Miragon/pulse/commit/ccfa597714f26a2904697127ac7682a7b0c7f63d))
+* bump gradle-wrapper ([#960](https://github.com/Miragon/pulse/issues/960)) ([08d5f69](https://github.com/Miragon/pulse/commit/08d5f6968c7962bc40b94818f03d9ab319179c36))
+* bump node from `be979e5` to `bb1bfa8` in /apps/vscode/test/docker ([#959](https://github.com/Miragon/pulse/issues/959)) ([e37bad4](https://github.com/Miragon/pulse/commit/e37bad459978947406635dc9a7f6bf6fc215a708))
+* bump the github-actions group with 4 updates ([#961](https://github.com/Miragon/pulse/issues/961)) ([19cab4b](https://github.com/Miragon/pulse/commit/19cab4bf976c6608a224d88526480444608d2b88))
+* **c8-core,engine-connector,cli:** pulse status of named processes says null for open user tasks where engine_status does, by c8-core's guard ([#977](https://github.com/Miragon/pulse/issues/977)) ([2cf4989](https://github.com/Miragon/pulse/commit/2cf498976ccb077f652f137763b287af295350eb))
+* **cli,c8-core,scripts:** a login's expiry past every date reads as a date, each dependency rule has a name of its own, and invariant 7 names c7-core's walks ([#964](https://github.com/Miragon/pulse/issues/964)) ([acae046](https://github.com/Miragon/pulse/commit/acae046f3a8289a3d37c32717d44e2275066a85b))
+* **docker:** move Node 26 base image to 26.15.1 for CVE-2026-143945 ([#983](https://github.com/Miragon/pulse/issues/983)) ([712b243](https://github.com/Miragon/pulse/commit/712b243e38a43817b0ab1f85a603556751e53d18))
+* **engine-connector:** a cluster reads the open user tasks at an element an older version holds ([#970](https://github.com/Miragon/pulse/issues/970)) ([d472b4f](https://github.com/Miragon/pulse/commit/d472b4fc18cb0dc7c289a0ca7e9285b0a1643b82))
+* **engine-connector:** engine_process_stats counts a cluster's tenant whose versions run nothing as engine_status of its key does ([#967](https://github.com/Miragon/pulse/issues/967)) ([6767ec5](https://github.com/Miragon/pulse/commit/6767ec59f0c4c7d6871ca0de3e7d763e8cfd8e9d))
+* **engine-connector:** the diagram reading draws an ad-hoc sub-process, a plain task, a transaction and a bpmn2: element ([#972](https://github.com/Miragon/pulse/issues/972)) ([003abdb](https://github.com/Miragon/pulse/commit/003abdbd6f37a1d5010d932efc86ca247eebec0a))
+
+
+### Performance Improvements
+
+* **c8-core,engine-connector:** a call on a cluster sends each job and task count once, and the cockpit's overview reads its version once ([#971](https://github.com/Miragon/pulse/issues/971)) ([57f381a](https://github.com/Miragon/pulse/commit/57f381a91831d3e55cb78daa8c239cc45236211a))
+* **c8-core,engine-connector:** a key's counted versions on a cluster are read without their open incidents ([#976](https://github.com/Miragon/pulse/issues/976)) ([41f9668](https://github.com/Miragon/pulse/commit/41f96683839ae52f48ecea4e655ff808825b3c2f))
+
 ## [0.44.0](https://github.com/Miragon/pulse/compare/v0.43.0...v0.44.0) (2026-12-13)
 
 

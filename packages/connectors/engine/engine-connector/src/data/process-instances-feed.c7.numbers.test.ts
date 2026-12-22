@@ -46,7 +46,7 @@ async function answer(request: RecordedRequest) {
     if (request.query.firstResult === String(VARIABLE_COUNT_MOST)) {
       return { body: body.unfinished ? [rowOf("past")] : [] }
     }
-    return { body: [rowOf("p-2"), rowOf("p-1")] }
+    return { body: [rowOf("pi-2"), rowOf("pi-1")] }
   }
   if (request.path === "/history/process-instance/count") return { body: { count: 7 } }
   if (request.path.endsWith("/count")) return { body: { count: 0 } }

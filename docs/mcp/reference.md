@@ -142,18 +142,20 @@ unknown suffix warns and falls back to read-only, even under OAuth.
 
 `engine_create_deployment` additionally needs `ENGINE_ALLOW_DEPLOYMENTS=true`: deploying a BPMN or
 DMN runs code inside the engine JVM (JUEL expressions, scripts). The full surface is
-`MCP_ACTIVE_MODULES=engine:admin` plus that flag, never on a server the network can reach without
-authentication. A gateway or reverse proxy that terminates auth in front of the server is invisible
-to it, so such a deployment runs read-only until it names its toolsets.
+`MCP_ACTIVE_MODULES=engine:admin` plus that flag. Without an OAuth provider a toolset above
+read-only fails the boot unless `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` allows it: only where
+trusted callers alone reach the server, or a gateway in front terminates auth, which it cannot
+see.
 
-A destructive write (`destructiveHint: true`) or a bulk one (a list of target IDs), today every
-admin write but suspension, answers a call without `planToken` with its plan (requests, IDs, engine,
-environment) and a token the server signs (`MCP_PLAN_KEYS`), sending nothing; the same arguments
-plus that token, from the same caller within 5 minutes, write, each time: the server spends no token
-([Operations](operations.md#observability)). A token for another plan, engine or caller, an expired
-or an altered one is refused (`PLAN_TOKEN_*`). A client that declares form elicitation on a
-2026-07-28 request is asked to run the plan within the call instead (`input_required`, the token its
-request state): the person's yes writes, their no answers `declined` with the plan.
+A destructive write (`destructiveHint: true`) or a bulk one (a list of targets), every admin write
+but suspension, and `correlate_message` with `all: true` answer a call without `planToken` with
+their plan (requests, targets, engine, environment) and a token the server signs (`MCP_PLAN_KEYS`),
+sending nothing; the same arguments plus that token, from the same caller within 5 minutes, write,
+each time: the server spends no token ([Operations](operations.md#observability)). A token for
+another plan, engine or caller, an expired or an altered one is refused (`PLAN_TOKEN_*`). A client
+that declares form elicitation on a 2026-07-28 request is asked to run the plan within the call
+instead (`input_required`, the token its request state): the person's yes writes, their no answers
+`declined` with the plan.
 
 The widgets follow the toolset: an action button whose tool the toolset drops (retry, resolve
 incident, complete task, edit variable, suspend, cancel) is hidden, not disabled: the default

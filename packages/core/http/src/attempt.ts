@@ -8,7 +8,7 @@ import type { Authorization, Credential } from "./credential.js"
 import { HttpFailure } from "./failure.js"
 import { MASK, maskSecrets, secretForms } from "./mask.js"
 import { statusTextOf } from "./status.js"
-import { reasonOfCode, systemCode } from "./thrown.js"
+import { reasonOfThrown, systemCode } from "./thrown.js"
 import type { HttpAnswer, HttpRequest, Platform, TraceEvent } from "./types.js"
 import { targetOf } from "./url.js"
 
@@ -180,7 +180,7 @@ function thrownFailure(
     return new HttpFailure("cancelled", { ...base, mayHaveApplied: false }, error)
   }
   const code = systemCode(error)
-  const reason = reasonOfCode(code)
+  const reason = reasonOfThrown(error)
   const known = code === undefined ? {} : { code }
   return new HttpFailure(
     reason,

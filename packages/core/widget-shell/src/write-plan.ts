@@ -1,15 +1,16 @@
 /**
  * Plan-then-confirm (W7 (c) of #842, the confirmation #343 asked for): a registrar write that is
- * destructive by its annotations (`destructiveHint: true`) or bulk (its audit's targets name a list
- * of ids) answers a call without `planToken` with its plan and
- * sends nothing: the requests it would send (as its `plan.requests` names them), the ids it acts on
- * (its audit's targets), the engine it goes to and that engine's environment (`plan.target`, which
- * refuses as the call itself would), and a token (plan-token.ts) bound to the tool, its arguments,
- * that engine and the caller. Only a call that carries the token in `planToken` writes, and its
- * audit line (write-audit.ts) names that call alone: a plan call that answered leaves none, the
- * request log's line of it names the tool, and one its target refused leaves the line `refused`
- * its write would. A token for another plan, engine or caller, an expired, altered or malformed
- * one is refused with a code of its own, and its call's audit line says `refused`.
+ * destructive by its annotations (`destructiveHint: true`) or bulk (its audit's targets name a
+ * list), and of any other write the calls its `plan.when` names (a message to every match), answers
+ * a call without `planToken` with its plan and sends nothing: the requests it would send (as its
+ * `plan.requests` names them), what it acts on (its audit's targets), the engine it goes to and
+ * that engine's environment (`plan.target`, which refuses as the call itself would), and a token
+ * (plan-token.ts) bound to the tool, its arguments, that engine and the caller. Only a call that
+ * carries the token in `planToken` writes, and its audit line (write-audit.ts) names that call
+ * alone: a plan call that answered leaves none, the request log's line of it names the tool, and
+ * one its target refused leaves the line `refused` its write would. A token for another plan,
+ * engine or caller, an expired, altered or malformed one is refused with a code of its own, and its
+ * call's audit line says `refused`, on a call that needs no plan too.
  */
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import { z } from "zod"
@@ -18,7 +19,7 @@ import type { PlanBinding, PlanSigner } from "./plan-token.js"
 import { PLAN_TOKEN, PLANNED, type PlanFacts, type PlannedRequest } from "./protocol/write-plan.js"
 import { getMcpRequestInfo } from "./request-context.js"
 import type { ToolShape } from "./tool-registrar.js"
-import type { WriteAudit } from "./write-audit.js"
+import { argumentOf, namedTargets, type WriteAudit } from "./write-audit.js"
 
 // What a plan names is the tree both halves share (src/protocol/): a view reads it from the answer.
 export type { PlannedRequest } from "./protocol/write-plan.js"
@@ -29,8 +30,19 @@ export interface PlanTarget {
   readonly environment?: string
 }
 
-/** What a destructive or bulk write's plan shows besides its targets. */
+/** What a write's plan shows besides its targets, and which calls of it plan. */
 export interface WritePlan<TClient, TArgs> {
+  /**
+   * Whether the call with `args` answers its plan first, for a write that is neither destructive
+   * nor bulk but whose arguments can widen its reach: every other call of it writes at once. A
+   * destructive or bulk write plans every call, whatever this says.
+   */
+  readonly when?: (args: TArgs) => boolean
+  /**
+   * What the call reaches, in English, where its targets alone do not say it: how wide a broadcast
+   * goes and which arguments narrow it, by their names, never by a value.
+   */
+  readonly reach?: (args: TArgs) => string
   /** The requests it sends, in their order; the plan names none without it. */
   readonly requests?: (args: TArgs, client: TClient) => readonly PlannedRequest[]
   /** Its engine and environment, refusing a call its module would refuse; the module adds it. */
@@ -66,18 +78,28 @@ function takesList(schema: z.ZodType | undefined): boolean {
   return def?.type === "array"
 }
 
+/** Whether every call of the write `tool` plans: it is destructive, or bulk. */
+function plansEveryCall<TClient, TArgs>(tool: PlannedTool<TClient, TArgs>): boolean {
+  const { annotations, audit, inputSchema = {} } = tool
+  if (annotations?.destructiveHint === true) return true
+  return (audit?.targets ?? []).some((target) => takesList(inputSchema[argumentOf(target)]))
+}
+
 /**
  * Whether `tool` answers a plan first: a write (no `readOnlyHint`) whose annotations say
- * `destructiveHint: true`, or one whose audit names a list of ids among its targets (a bulk
- * write), read from its registration alone. A write that leaves the hint out, which MCP reads as
- * destructive, plans only when bulk: a module states it (the engine module's toolsets test holds
- * every write of it to one).
+ * `destructiveHint: true`, one whose audit names a list among its targets (a bulk write), or one
+ * that names the calls that do (`plan.when`), read from its registration alone. A write that leaves
+ * the hint out, which MCP reads as destructive, plans only when bulk or by `plan.when`: a module
+ * states it (the engine module's toolsets test holds every write of it to one).
  */
 export function needsPlan(tool: PlannedTool<unknown, never>): boolean {
-  const { annotations, audit, inputSchema = {} } = tool
-  if (annotations?.readOnlyHint === true) return false
-  if (annotations?.destructiveHint === true) return true
-  return (audit?.targets ?? []).some((name) => takesList(inputSchema[name]))
+  if (tool.annotations?.readOnlyHint === true) return false
+  return plansEveryCall(tool) || tool.plan?.when !== undefined
+}
+
+/** Whether the call with `args` of `tool`, one `needsPlan` names, answers its plan first. */
+function plansCall<TClient, TArgs>(tool: PlannedTool<TClient, TArgs>, args: TArgs): boolean {
+  return plansEveryCall(tool) || tool.plan?.when?.(args) !== false
 }
 
 /** The input of a tool that plans: its own and the token, which carries no text of its own. */
@@ -111,12 +133,6 @@ function bindingOf<TClient, TArgs>(
   }
 }
 
-/** The ids `tool` acts on, by its audit's targets. */
-function targetsOf<TArgs>(audit: WriteAudit<TArgs> | undefined, args: TArgs): Args {
-  const named = (audit?.targets ?? []).map((name) => [name, (args as Args)[name]] as const)
-  return Object.fromEntries(named.filter(([, value]) => value !== undefined))
-}
-
 /** What `tool`'s call would do where `target` names: its plan, as its answer and its no name it. */
 function factsOf<TClient, TArgs>(
   tool: PlannedTool<TClient, TArgs>,
@@ -124,10 +140,12 @@ function factsOf<TClient, TArgs>(
   args: TArgs,
   target: PlanTarget,
 ): PlanFacts {
+  const reach = tool.plan?.reach?.(args)
   return {
     tool: tool.name,
     ...target,
-    targets: targetsOf(tool.audit, args),
+    targets: namedTargets(tool.audit, args),
+    ...(reach === undefined ? {} : { reach }),
     requests: tool.plan?.requests?.(args, client) ?? [],
   }
 }
@@ -153,8 +171,8 @@ function planOf<TClient, TArgs>(
 export function checkPlannedTool(tool: PlannedTool<unknown, never>): void {
   if (tool.outputSchema === undefined) return
   throw new Error(
-    `Tool "${tool.name}" answers a plan first (it is destructive or bulk), and a plan is no ` +
-      "output of its outputSchema: drop the outputSchema.",
+    `Tool "${tool.name}" answers a plan first (it is destructive or bulk, or has a plan.when), ` +
+      "and a plan is no output of its outputSchema: drop the outputSchema.",
   )
 }
 
@@ -189,26 +207,36 @@ export function planStep<TClient, TArgs>(
   }
 }
 
+/** The ways a call of a tool that plans runs, each audited by the registrar. */
+interface PlannedWays<TClient, TArgs> {
+  /** The write behind its token (`confirmedWrite`). */
+  readonly confirmed: Handler<TClient, TArgs>
+  /** The plan's step (`planStep`). */
+  readonly step: Handler<TClient, TArgs>
+  /** The write as it is, for a call that does not plan (`plan.when`). */
+  readonly direct: Handler<TClient, TArgs>
+}
+
 /**
- * `write` behind its plan: a call without a token runs `step` (`planStep`, audited by the
- * registrar); one with the token, or the person's yes to it, runs `write`, and their no sends
- * nothing and answers the plan they declined.
+ * A write behind its plan: a call without a token runs `step`, or `direct` where only other calls
+ * of its tool plan; one with a token, or the person's yes to it, runs `confirmed`, whichever call it
+ * is, so a token never passes unverified, and their no sends nothing and answers the plan they
+ * declined.
  */
 export function plannedFirst<TClient, TArgs>(
   tool: PlannedTool<TClient, TArgs>,
   plans: PlanSigner,
-  write: Handler<TClient, TArgs>,
-  step: Handler<TClient, TArgs>,
+  { confirmed, step, direct }: PlannedWays<TClient, TArgs>,
 ): Handler<TClient, TArgs> {
   plans.tools.add(tool.name)
   return async (client, args, ctx) => {
     const answer = planAnswer(ctx)
     if (answer !== undefined) {
-      if (answer.run) return write(client, { ...args, [PLAN_TOKEN]: answer.token }, ctx)
+      if (answer.run) return confirmed(client, { ...args, [PLAN_TOKEN]: answer.token }, ctx)
       const target = tool.plan?.target?.(args, client) ?? {}
       return declinedAnswer(factsOf(tool, client, args, target))
     }
-    if ((args as Args)[PLAN_TOKEN] !== undefined) return write(client, args, ctx)
-    return step(client, args, ctx)
+    if ((args as Args)[PLAN_TOKEN] !== undefined) return confirmed(client, args, ctx)
+    return plansCall(tool, args) ? step(client, args, ctx) : direct(client, args, ctx)
   }
 }

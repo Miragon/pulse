@@ -43,6 +43,7 @@ async function startHost() {
   const composed = await createApp({
     ENGINES_JSON: JSON.stringify(ENGINES),
     MCP_ACTIVE_MODULES: "engine:operations",
+    MCP_ALLOW_UNAUTHENTICATED_WRITES: "true",
   })
   const running = await composed.listen({ port: 0, host: "127.0.0.1", drainTimeoutMs: 1000 })
   const client = new Client({ name: "product-shots", version: "1.0.0" })

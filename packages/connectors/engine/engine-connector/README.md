@@ -227,7 +227,9 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
 `engine_throw_signal`, the external-task worker protocol (`engine_fetch_and_lock`,
 `engine_complete_external_task`, `engine_handle_external_task_failure`) and the reads that only
 feed them (`engine_create_migration_plan`, `engine_get_batch`, `engine_get_activity_instance_tree`);
-`engine_list_external_tasks` stays below it. `engine_create_deployment` registers only with
+`engine_list_external_tasks` stays below it. Without an OAuth provider the boot refuses
+`operations` and `admin` until `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` allows them.
+`engine_create_deployment` registers only with
 `ENGINE_ALLOW_DEPLOYMENTS=true` on top of `engine:admin`, since deploying BPMN or DMN is code
 execution inside the engine JVM. The [toolsets reference](https://miragon.github.io/pulse/mcp/reference#toolsets)
 lists every tool.

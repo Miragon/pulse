@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
 import { z } from "zod"
-import { currentOperationReference, runWithMcpRequestInfo } from "./request-context.js"
+import {
+  currentOperationReference,
+  getMcpRequestInfo,
+  runWithMcpRequestInfo,
+} from "./request-context.js"
 import { recordingModuleServer } from "./testing/module-server.js"
 import { createToolRegistrar, type ToolConfig } from "./tool-registrar.js"
+import { endOpenWrites } from "./write-audit.js"
 
 /**
  * The write audit line (W6 of #842): the registrar logs one line per call of a write, whatever it
@@ -148,6 +153,111 @@ describe("the write audit line of a registrar tool", () => {
     await recording.tool("notes_add_note").call({})
     expect(stableLines()).toEqual(["write notes_add_note done ref=N engine=- caller=-"])
     expect(recording.tool("notes_add_note").config).not.toHaveProperty("audit")
+  })
+})
+
+describe("what a write's audit line and its plan name of a list of objects and of a flag", () => {
+  const topics = z.array(z.object({ topicName: z.string(), lockDuration: z.number() }))
+  const input = { workerId: z.string(), topics: topics.optional(), all: z.boolean().optional() }
+
+  /** A worker's fetch, planned and then written, its plan's targets beside the lines it left. */
+  async function fetchAndLock(args: Record<string, unknown>) {
+    const recording = recordingModuleServer()
+    createToolRegistrar(
+      recording.server,
+      {},
+    )({
+      name: "engine_fetch_and_lock",
+      description: "",
+      inputSchema: input,
+      annotations: { destructiveHint: true },
+      audit: {
+        targets: ["workerId", { list: "topics", by: ["topicName", "lockDuration"] }, "all"],
+      },
+      handler: () => Promise.resolve({}),
+    })
+    const call = (more: object) =>
+      recording.tool("engine_fetch_and_lock").call({ ...args, ...more })
+    const { plan, planToken } = (await call({})).structuredContent as {
+      plan: { targets: object }
+      planToken: string
+    }
+    await call({ planToken })
+    return plan.targets
+  }
+
+  const mail = { topicName: "mail", lockDuration: 300_000 }
+
+  it("names each entry by its members that are texts, never the entry whole", async () => {
+    const targets = await fetchAndLock({ workerId: "w-1", topics: [mail, { topicName: "sms" }] })
+    expect(targets).toEqual({ workerId: "w-1", topics: ["mail", "sms"] })
+    expect(stableLines()).toEqual([
+      'write engine_fetch_and_lock done ref=N engine=- caller=- workerId="w-1" topics=["mail","sms"]',
+    ])
+  })
+
+  it("names a flag only where it is set, and nothing of a list left out", async () => {
+    expect(await fetchAndLock({ workerId: "w-1", all: false })).toEqual({ workerId: "w-1" })
+    expect(await fetchAndLock({ workerId: "w-1", all: true })).toEqual({
+      workerId: "w-1",
+      all: true,
+    })
+    const head = 'write engine_fetch_and_lock done ref=N engine=- caller=- workerId="w-1"'
+    expect(stableLines()).toEqual([head, `${head} all=true`])
+  })
+
+  it("never drops the line of a write over an entry that is no object", async () => {
+    await fetchAndLock({ workerId: "w-1", topics: [null, "mail"] })
+    expect(stableLines()).toEqual([
+      'write engine_fetch_and_lock done ref=N engine=- caller=- workerId="w-1" topics=["",""]',
+    ])
+  })
+})
+
+describe("a write still open when its server stops", () => {
+  /** A write as alice that stays open until `settle` ends it. */
+  function openWrite(annotations: object = WRITE) {
+    let settle!: { resolve: () => void; reject: (error: Error) => void }
+    const answer = callAsAlice({
+      annotations,
+      audit: {
+        targets: ["incidentId"],
+        engine: (call) => call.engine,
+        mask: (text) => `${text} as ${String(getMcpRequestInfo()?.authUserId)}`,
+      },
+      handler: () =>
+        new Promise((resolve, reject) => {
+          settle = { resolve: () => resolve({}), reject }
+        }),
+    })
+    return { answer, settle: () => settle }
+  }
+
+  it("leaves its line may-have-applied, by the caller of its own request, and never a second", async () => {
+    const [answered, failed] = [openWrite(), openWrite()]
+    await vi.waitFor(() => expect(failed.settle()).toBeDefined())
+    expect(lines()).toEqual([])
+    endOpenWrites()
+    const line =
+      'write engine_resolve_incident may-have-applied ref=N engine="prod-a as alice" ' +
+      'caller="alice as alice" incidentId="i-1 as alice"'
+    expect(stableLines()).toEqual([line, line])
+    answered.settle().resolve()
+    failed.settle().reject(new Error("closed"))
+    await Promise.all([answered.answer, failed.answer])
+    endOpenWrites()
+    expect(lines()).toHaveLength(2)
+  })
+
+  it("leaves nothing more of a write that answered, and nothing of a read", async () => {
+    await callAsAlice({})
+    const read = openWrite({ readOnlyHint: true })
+    endOpenWrites()
+    expect(stableLines().map((line) => line.split(" ")[2])).toEqual(["done"])
+    await vi.waitFor(() => expect(read.settle()).toBeDefined())
+    read.settle().resolve()
+    await read.answer
+    expect(lines()).toHaveLength(1)
   })
 })
 

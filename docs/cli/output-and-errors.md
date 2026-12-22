@@ -41,12 +41,11 @@ $ pulse process-definition list --key order-process --fields id,key,version --ve
 
 ## Errors and exit codes
 
-Errors go to stderr as one JSON line, the last one; warnings such as a deprecation notice come
-before it (`-o table` or a terminal prints readable text). `hint` names the fix (for unknown
-commands, options and body properties it starts with "Did you mean ...?"); `engineMessage` carries
-the engine's own explanation, also when the engine answers with plain text (such as JSON
-deserialization errors), cut after 500 characters. Each secret of the request (the password, the
-Basic value, the token, a secret header) reads `***` in it, also with `--show-secrets`.
+Errors go to stderr as one JSON line, the last one, after any warnings (`-o table` or a terminal
+prints readable text). `hint` names the fix (for unknown names it starts with "Did you mean ...?");
+`engineMessage` carries the engine's own explanation, also from a plain text answer, cut after 500
+characters. Each secret of the request (the password, the Basic value, the token, a secret header)
+reads `***` in it, also with `--show-secrets`.
 
 ```text
 $ pulse process-instance get abc
@@ -59,9 +58,13 @@ Error: HTTP 404 Not Found: Process instance with id abc does not exist
   Hint: Check the id or key. List the existing ones with `pulse process-instance list`.
 ```
 
-Fields: `code`, `exitCode`, `message`, and when available `status`, `engineType`,
-`engineMessage`, `engineCode`, `hint`, `request` (`method`, `url`) and `data` (e.g. the list of
-validation problems).
+Fields: `code`, `exitCode`, `message`, and when available `status`, `mayHaveApplied`,
+`engineType`, `engineMessage`, `engineCode`, `hint`, `request` (`method`, `url`) and `data` (e.g.
+the list of validation problems).
+
+`mayHaveApplied: true` (absent otherwise) marks a write whose outcome no answer of the engine tells:
+a timeout, a broken connection, a gateway's 502 or 504. **Read the state first, never repeat the
+command blindly**; `hint` names a command for it where one fits.
 
 | Exit | Meaning                                                                                                                    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------- |
@@ -76,10 +79,9 @@ validation problems).
 | 8    | network error or timeout, also `RETRY_LATER`: the token endpoint's 429, 408 or 425                                         |
 | 9    | expected state not reached (workflow commands): `WAIT_TIMEOUT`, `INCIDENT`, `INSTANCE_ENDED`, `JOB_FAILED`, `CHECK_FAILED` |
 
-Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a task that is already
-completed or a deployment that still has running instances. Read `engineMessage` and fix the cause
-instead of retrying. A query value the engine cannot read (`maxResults=abc`) comes back as 404
-`QueryParamException`; `pulse` reports it as exit 6, not as a missing resource.
+Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a task already completed:
+read `engineMessage` and fix the cause instead of retrying. A query value the engine cannot read
+(`maxResults=abc`), its 404 `QueryParamException`, is exit 6.
 
 `pulse` never follows redirects: a write redirected to a login page must not look successful,
 and credential headers must not travel to another host. A 3xx answer is the error `HTTP_REDIRECT`

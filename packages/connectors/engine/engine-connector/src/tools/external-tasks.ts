@@ -89,7 +89,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "there is no unlock. To inspect external tasks without locking them, use engine_list_external_tasks.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
-    audit: { targets: [] },
+    audit: { targets: ["workerId", { list: "topics", by: ["topicName"] }] },
     plan: { requests: () => [{ method: "POST", path: "/external-task/fetchAndLock" }] },
     inputSchema: { ...fetchAndLockInput.shape, ...engineParamShape },
     handler: withEngine(async (client, args) =>
@@ -112,7 +112,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "worker, optionally setting variables. The process continues as if the worker had done the work.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
-    audit: { targets: ["externalTaskId"] },
+    audit: { targets: ["externalTaskId", "workerId"] },
     plan: {
       requests: (args) => [
         { method: "POST", path: `/external-task/${args.externalTaskId}/complete` },
@@ -140,7 +140,7 @@ export function registerExternalTaskTools(register: EngineToolRegistrar) {
       "message, the REQUIRED remaining retries and the retry timeout; retries = 0 raises an incident at once.",
     annotations: { destructiveHint: true, openWorldHint: true },
     dialects: ["c7"],
-    audit: { targets: ["externalTaskId"] },
+    audit: { targets: ["externalTaskId", "workerId"] },
     plan: {
       requests: (args) => [
         { method: "POST", path: `/external-task/${args.externalTaskId}/failure` },

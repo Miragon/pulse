@@ -23,9 +23,9 @@ import {
   chooseWait,
 } from "./advance-plan.js"
 
-import { loadInstance, loadView } from "./inspect.js"
+import { loadInstance, loadViewAfter } from "./inspect.js"
 import { executeJob } from "./jobs.js"
-import { type JobFailure, jobFailedError } from "./outcomes.js"
+import { jobFailedError } from "./outcomes.js"
 import { checkSelection, type Selection, selectInstance } from "./select.js"
 import type { InstanceView, PlannedWrite, WorkflowResult } from "./types.js"
 import { checkUntil } from "./until-check.js"
@@ -38,6 +38,8 @@ interface AdvancedView {
   readonly id: string
   readonly via?: readonly string[]
   readonly executedBy?: "jobExecutor"
+  /** The last request of `via` may have been applied (its error follows), those before it were. */
+  readonly mayHaveApplied?: true
 }
 
 export interface AdvanceView {
@@ -57,22 +59,39 @@ export interface AdvanceOptions extends AdvanceInput {
 interface Sent {
   readonly via: string[]
   readonly executedBy?: "jobExecutor"
-  readonly failure?: JobFailure
+  /** The job failed, or the write after the lock has an unknown outcome. */
+  readonly failure?: PulseCliError
 }
 
-/** Lock, then complete (or fail); a failed write after the lock unlocks the task (best effort). */
-async function lockAndSend(port: EnginePort, steps: readonly PlannedWrite[]): Promise<void> {
+/**
+ * A write that failed after the lock unlocks the task (best effort). One with an unknown outcome
+ * is returned and leaves the lock: an unlock could make the engine roll back a completion still on
+ * its way, or hand the task to another worker that does its work again. The lock expires by itself.
+ */
+async function failedAfterLock(
+  port: EnginePort,
+  step: PlannedWrite,
+  error: unknown,
+): Promise<PulseCliError> {
+  if (error instanceof PulseCliError && error.details.mayHaveApplied) return error
+  await port.call("unlock", { pathArgs: step.input.pathArgs, query: {} }).catch(() => undefined)
+  throw error
+}
+
+/** Lock, then complete (or fail): the error of a write after the lock with an unknown outcome. */
+async function lockAndSend(
+  port: EnginePort,
+  steps: readonly PlannedWrite[],
+): Promise<PulseCliError | undefined> {
   for (const [index, step] of steps.entries()) {
     try {
       await port.call(step.operationId, step.input)
     } catch (error) {
-      if (index > 0) {
-        const unlock = { pathArgs: step.input.pathArgs, query: {} }
-        await port.call("unlock", unlock).catch(() => undefined)
-      }
-      throw error
+      if (index === 0) throw error
+      return failedAfterLock(port, step, error)
     }
   }
+  return undefined
 }
 
 async function send(
@@ -86,11 +105,11 @@ async function send(
     const outcome = await executeJob(port, wait.jobId, deps.sleep)
     if (outcome.result === "executed")
       return { via, ...compact({ executedBy: outcome.executedBy }) }
-    return { via, failure: omit(outcome, "result") }
+    const known = compact({ processInstanceId: wait.processInstanceId })
+    return { via, failure: jobFailedError([{ ...known, ...omit(outcome, "result") }]) }
   }
   if (wait.kind === "externalTask") {
-    await lockAndSend(port, steps)
-    return { via }
+    return { via, ...compact({ failure: await lockAndSend(port, steps) }) }
   }
   for (const step of steps) await port.call(step.operationId, step.input)
   return { via }
@@ -101,12 +120,12 @@ async function after(
   deps: WaitDeps,
   id: string,
   options: AdvanceOptions,
-  failed: boolean,
+  failure: PulseCliError | undefined,
 ): Promise<Partial<WaitResult>> {
   const inspect = { variables: options.variablesShown, history: false, stacktrace: false }
   try {
-    if (options.wait === undefined || failed)
-      return { view: await loadView(deps.port, id, inspect) }
+    if (options.wait === undefined || failure !== undefined)
+      return { view: await loadViewAfter(deps.port, id, inspect, failure) }
     return await waitAndInspect(deps, { id, known: true }, options.wait, inspect)
   } catch (error) {
     if (error instanceof PulseCliError) return { failure: error }
@@ -140,10 +159,14 @@ export async function advance(
   }
   if (options.dryRun) return { kind: "dry-run", plan: advanced, requests: steps }
   const sent = await send(deps, wait, steps)
-  const result = await after(deps, id, options, sent.failure !== undefined)
-  const failure: PulseCliError | undefined =
-    sent.failure === undefined ? result.failure : jobFailedError([sent.failure])
-  const done = { ...advanced, via: sent.via, ...compact({ executedBy: sent.executedBy }) }
+  const result = await after(deps, id, options, sent.failure)
+  const failure = sent.failure ?? result.failure
+  const { mayHaveApplied } = sent.failure?.details ?? {}
+  const done: AdvancedView = {
+    ...advanced,
+    via: sent.via,
+    ...compact({ executedBy: sent.executedBy, mayHaveApplied }),
+  }
   const report: AdvanceView = { advanced: done, ...compact({ instance: result.view }) }
   return { kind: "view", view: report, ...compact({ failure }) }
 }

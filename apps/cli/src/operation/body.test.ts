@@ -30,6 +30,7 @@ function deps(files: Record<string, string> = {}, stdin = ""): InputDeps {
       return Promise.resolve(encoder.encode(content))
     },
     writeFile: () => Promise.resolve(),
+    append: () => Promise.resolve(),
     mkdir: () => Promise.resolve(),
     exists: (path) => Promise.resolve(path in files),
     remove: () => Promise.resolve(false),

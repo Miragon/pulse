@@ -21,7 +21,7 @@ list with meanings and variables: `pulse ping --help`.
 | `PULSE_CLI_ENGINE`        | Named process engine                                                                                                |
 | `PULSE_CLI_FLAVOR`        | Engine product: `operaton`, `cibseven`, `camunda7` (default) or `camunda8`, see [Engines](#engines)                 |
 | `PULSE_CLI_PROFILE`       | Profile to use instead of the default profile; a URL without `--profile` leaves it out                              |
-| `PULSE_CLI_CONFIG`        | Config file location; the file must exist, and no project file is used                                              |
+| `PULSE_CLI_CONFIG`        | Location of the [config file](#config-file); no project file is used then                                           |
 | `PULSE_CLI_OUTPUT`        | `json` or `table`                                                                                                   |
 | `PULSE_CLI_TIMEOUT`       | Request timeout in milliseconds                                                                                     |
 | `PULSE_CLI_AUTH`          | Authentication type: `none`, `basic`, `oauth`, `bearer` or `clientCredentials`                                      |
@@ -32,6 +32,7 @@ list with meanings and variables: `pulse ping --help`.
 | `PULSE_CLI_OAUTH_*`       | OAuth settings, see [OAuth](authentication.md#oauth) and [client credentials](authentication.md#client-credentials) |
 | `PULSE_CLI_HEADERS`       | Extra headers `Name: value`, one per line, e.g. an API key                                                          |
 | `PULSE_CLI_READ_ONLY`     | `1`/`true`/`yes`/`on` or `0`/`false`/`no`/`off`; anything else is an error                                          |
+| `PULSE_CLI_WRITE_LOG`     | File of the [log of writes](#log-of-writes), or `off` to keep none                                                  |
 
 ## Config file
 
@@ -80,6 +81,24 @@ The CLI validates every value and writes the file with mode `0600`; you can also
   key twice) fails when a command uses it, naming why, as `config list` does; the others work.
   Only text that gives no profiles (invalid JSON, a wrong outer shape) fails the whole file.
 
+## Log of writes
+
+Each write request leaves a JSON line right before it goes out (`sent`) and one with the same `id`
+once it is settled: `done`, `failed` or `may-have-applied`. A `sent` that no other line settles
+belongs to a run that ended in between, its outcome unknown.
+
+```text
+{"time":"2026-12-22T02:14:07.311Z","id":"9f2c41d07be6a853","state":"may-have-applied","method":"POST","target":"https://camunda.example.com/engine-rest/job/4711/execute","status":504,"command":"job execute","user":"operator","profile":"prod","flavor":"cibseven","version":"0.45.0"}
+```
+
+- A line holds no body, variable value, query, header, password or token, nor the engine's message.
+- The file is `writes.jsonl` in the directory of the default config file (mode `0600`).
+  `PULSE_CLI_WRITE_LOG` names another or is `off`; no project file can do either.
+- It only grows: delete or rotate it whenever you like.
+- When it cannot be written, the writes go out all the same and the run warns once on stderr.
+- In the [container image](installation.md#container-image) it goes with the container: name a file
+  in a mounted directory.
+
 ## Engines
 
 `flavor` says which product runs behind the URL: `operaton`, `cibseven`, `camunda7` or
@@ -87,10 +106,9 @@ The CLI validates every value and writes the file with mode `0600`; you can also
 the commands, help and `describe`. Without it the CLI uses `camunda7`, which works for the three
 engines of the Camunda 7 REST API. Without a URL it reaches `http://localhost:8080/engine-rest`, a
 cluster `http://localhost:8080/v2`. `engine` is the name of a process engine (`/engine/{name}`),
-which a cluster lacks: any but `default` is an error there. An engine and a cluster sign in
-with client credentials too: `pulse config set` stores their token endpoint, client, secret
-variable, audience and scopes with `--auth clientCredentials` and the `--oauth-*` options
-([client credentials](authentication.md#client-credentials)). An unknown flavor is an error that
+which a cluster lacks: any but `default` is an error there. Both sign in with
+[client credentials](authentication.md#client-credentials) too, which `pulse config set` stores
+with `--auth clientCredentials` and the `--oauth-*` options. An unknown flavor is an error that
 lists the known ones.
 
 ```sh

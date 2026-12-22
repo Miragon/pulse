@@ -1,7 +1,7 @@
 {
   "name": "@miragon/pulse-runtime-view",
   "private": true,
-  "version": "0.44.0",
+  "version": "0.45.1",
   "description": "The engine-neutral runtime view of Pulse's editor hosts (VS Code, Orca) over the engine contract of @miragon/pulse-engine-core: the ports a host and an engine family plug in, the core, the protocol, the webview, the local model reader and the host rules every editor host shares.",
   "license": "MIT",
   "repository": {
@@ -47,7 +47,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
-    "@miragon/modeler-shell": "0.15.0",
+    "@miragon/modeler-shell": "0.19.0",
     "@miragon/pulse-blocks": "workspace:*",
     "@miragon/pulse-board": "workspace:*",
     "@miragon/pulse-engine-core": "workspace:*",

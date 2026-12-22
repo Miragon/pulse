@@ -1,14 +1,14 @@
 /**
- * What both halves know of a write's plan (W7 (c) of #842): a destructive or bulk write answers
- * its first call with a plan and a token (the server's write-plan.ts), and writes only on a second
- * call that carries the token back in the one argument of that name on every such tool. A view's
- * write that a person confirmed in its dialog runs the second call itself: a widget's
- * `useConfirmedWrite` shows the plan in that dialog first, the engine module's `useEngineAction`
- * asks before the plan's call. Where the call's client elicits, the person is asked within the call
- * (plan-elicitation.ts): their no answers `declined` with the plan they declined, and an ask the
- * client hands back as it came is MCP's `input_required` with the plan's token as its state;
- * neither sent anything. A view reads them only in those shapes, so a write's own answer that says
- * `declined` stays the write's.
+ * What both halves know of a write's plan (W7 (c) of #842): a destructive or bulk write, or a call
+ * its tool's `plan.when` names, answers first with a plan and a token (the server's write-plan.ts),
+ * and writes only on a second call that carries the token back in the one argument of that name on
+ * every such tool. A view's write that a person confirmed in its dialog runs the second call
+ * itself: a widget's `useConfirmedWrite` shows the plan in that dialog first, the engine module's
+ * `useEngineAction` asks before the plan's call. Where the call's client elicits, the person is
+ * asked within the call (plan-elicitation.ts): their no answers `declined` with the plan they
+ * declined, and an ask the client hands back as it came is MCP's `input_required` with the plan's
+ * token as its state; neither sent anything. A view reads them only in those shapes, so a write's
+ * own answer that says `declined` stays the write's.
  */
 
 /** The argument that carries a plan's token back to its write, on every tool that plans. */
@@ -29,14 +29,16 @@ export interface PlannedRequest {
 
 /**
  * What a plan says its write does, the `plan` of its answer: the tool, the engine it goes to and
- * that engine's environment (where its module names them), the ids it acts on (its audit's
- * targets) and the requests it sends.
+ * that engine's environment (where its module names them), what it acts on (its audit's
+ * targets), how far it reaches where that is not its targets alone, and the requests it sends.
  */
 export interface PlanFacts {
   readonly tool: string
   readonly engine?: string
   readonly environment?: string
   readonly targets: Readonly<Record<string, unknown>>
+  /** What the call reaches, in English ("every match on the engine"); no argument's value. */
+  readonly reach?: string
   readonly requests: readonly PlannedRequest[]
 }
 
@@ -49,12 +51,13 @@ export function planFactsOf(
 ): { facts: PlanFacts; expiresAt: string | undefined } | undefined {
   if (planTokenOf(answer) === undefined) return undefined
   const { plan, expiresAt } = answer as { plan?: unknown; expiresAt?: unknown }
-  const { tool, engine, environment, targets, requests } = isRecord(plan) ? plan : {}
+  const { tool, engine, environment, targets, reach, requests } = isRecord(plan) ? plan : {}
   const facts: PlanFacts = {
     tool: textOf(tool) ?? "",
     ...(typeof engine === "string" ? { engine } : {}),
     ...(typeof environment === "string" ? { environment } : {}),
     targets: isRecord(targets) ? targets : {},
+    ...(typeof reach === "string" ? { reach } : {}),
     requests: Array.isArray(requests) ? requests.filter(isPlannedRequest) : [],
   }
   return { facts, expiresAt: textOf(expiresAt) }

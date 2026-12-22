@@ -60,9 +60,10 @@ docker run --rm -p 127.0.0.1:8400:8400 --network pulse_default \
   ghcr.io/miragon/pulse-server:latest
 ```
 
-To exercise write paths locally, set `MCP_ACTIVE_MODULES=engine:admin` in `.env` (plus
-`ENGINE_ALLOW_DEPLOYMENTS=true` for deployments). The host simulation of the built widget bundle
-is in [`test-host/`](test-host/README.md), and so is the web app's suite on this server (`test:web`).
+To exercise write paths locally, set `MCP_ACTIVE_MODULES=engine:admin` and, without OAuth,
+`MCP_ALLOW_UNAUTHENTICATED_WRITES=true` in `.env` (plus `ENGINE_ALLOW_DEPLOYMENTS=true` for
+deployments). The host simulation of the built widget bundle is in
+[`test-host/`](test-host/README.md), and so is the web app's suite on this server (`test:web`).
 
 ## Operator tasks
 

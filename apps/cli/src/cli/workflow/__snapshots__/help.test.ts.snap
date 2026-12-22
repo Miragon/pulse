@@ -804,7 +804,8 @@ DESCRIPTION
   Deploys files and directories (scanned for *.bpmn, *.bpmn20.xml, *.dmn, *.dmn11.xml and *.form,
   skipping dot-directories and node_modules) with the same deployment name and source every time, so
   unchanged files are skipped and keep their version. Reports per resource whether it was deployed
-  now and the definitions in effect. --start or --start-key starts an instance and prints it.
+  now and the definitions in effect. --start or --start-key starts an instance and prints it, unless
+  a read of the deployment failed.
 
 ARGUMENTS
   <paths...>  BPMN, DMN and form files and directories to deploy
@@ -1185,7 +1186,11 @@ DESCRIPTION
   (--process-definition-key alone, a bulk operation that needs --yes), of its versions in one tenant
   with --tenant-id, of those without a tenant with --without-tenant-id. Propagated incidents are
   replaced by their root cause; other incident types are skipped with a hint. --now executes the
-  jobs at once and reports a job that failed again as "failed" with its root cause.
+  jobs at once and reports a job that failed again as "failed" with its root cause. A request that
+  fails makes its entry an "error", with "retriesSet" where only the execution failed and
+  "mayHaveApplied" where its outcome is unknown. After an execution request that failed --now
+  executes no further job: the entries it did not get to say "executed": false, and the job executor
+  runs their jobs unless they are suspended.
 
 ARGUMENTS
   [process-instance-id]  Process instance id; or select it with --business-key /

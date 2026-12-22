@@ -2,7 +2,15 @@ import { isUnknownEndpoint } from "@miragon/pulse-c7-core"
 import fc from "fast-check"
 import { describe, expect, it } from "vitest"
 import { HINTS, REQUEST, response } from "../../test/support/http-errors.js"
-import { errorCodeForStatus, httpError, parseEngineError, redirectError } from "./errors.js"
+import { findByOperationId, loadCatalog } from "../catalog/catalog.js"
+import { commandRef } from "../operation/command-ref.js"
+import {
+  errorCodeForStatus,
+  httpError,
+  parseEngineError,
+  redirectError,
+  unknownOutcomeHint,
+} from "./errors.js"
 
 describe("errorCodeForStatus", () => {
   it.each([
@@ -226,6 +234,35 @@ describe("job execute hints", () => {
     expect(error.details.hint).toBe(
       "Check the id or key. List the existing ones with `pulse job list`.",
     )
+  })
+})
+
+describe("unknownOutcomeHint", () => {
+  const LATER =
+    "The engine may still be working on it, so an unchanged state proves nothing yet: check again later."
+  const catalog = loadCatalog()
+
+  it.each([
+    ["complete", "task list"],
+    ["createDeployment", "deployment list"],
+    ["startProcessInstanceByKey", "process-instance list"],
+    ["deliverMessage", "process-instance list"],
+    ["throwSignal", "process-instance list"],
+    ["restartProcessInstanceAsyncOperation", "batch list` and `pulse historic-batch list"],
+    ["setRetriesByProcess", "batch list` and `pulse historic-batch list"],
+    ["setVariablesAsyncOperation", "batch list` and `pulse historic-batch list"],
+  ])("names for %s the command that shows the state: %s", (operationId, command) => {
+    const ref = commandRef(findByOperationId(catalog, operationId)!, catalog)
+    expect(unknownOutcomeHint(ref)).toBe(
+      `Check the state before you send this write again, e.g. with \`pulse ${command}\`: it may have been applied. ${LATER}`,
+    )
+  })
+
+  it("names none where no list shows the change, or the command is unknown", () => {
+    const plain = `Check the state before you send this write again: it may have been applied. ${LATER}`
+    const variable = findByOperationId(catalog, "setProcessInstanceVariable")!
+    expect(unknownOutcomeHint(commandRef(variable, catalog))).toBe(plain)
+    expect(unknownOutcomeHint(undefined)).toBe(plain)
   })
 })
 

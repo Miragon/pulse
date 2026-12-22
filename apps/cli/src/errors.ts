@@ -75,6 +75,11 @@ const EXIT_CODE_BY_ERROR: Readonly<Record<ErrorCode, number>> = {
 export interface ErrorDetails {
   readonly hint?: string
   readonly status?: number
+  /**
+   * The request was a write and its outcome is unknown: no answer came, or one that is not the
+   * engine's own. Read the state before it goes out again. Absent otherwise.
+   */
+  readonly mayHaveApplied?: true
   /** Exception class reported by the engine, e.g. `InvalidRequestException`. */
   readonly engineType?: string
   readonly engineMessage?: string

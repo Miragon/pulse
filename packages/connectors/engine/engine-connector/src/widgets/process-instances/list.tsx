@@ -140,7 +140,7 @@ function matchingOf({ list, data }: Pick<InstancesParts, "list" | "data">): Coun
 }
 
 /** The bar's row wraps at any width, its rows its gap apart: a chip each condition. */
-const WRAPPING = "[&>div]:flex-wrap [&>div]:py-1"
+const WRAPPING = "*:flex-wrap *:py-1"
 
 /**
  * The view's bar, then the list's filters under it, from edge to edge: the scope segments first,

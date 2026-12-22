@@ -34,7 +34,7 @@ afterEach(async () => {
 const VERSION = "order:3:a1"
 
 const ROW = {
-  id: "p-1",
+  id: "pi-1",
   processDefinitionId: VERSION,
   processDefinitionKey: "order",
   processDefinitionVersion: 3,

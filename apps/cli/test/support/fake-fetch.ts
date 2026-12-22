@@ -61,6 +61,22 @@ export function connectionRefused(): TypeError {
   return new TypeError("fetch failed", { cause })
 }
 
+/** The error undici's fetch throws when the connection breaks after the request left. */
+export function connectionReset(): TypeError {
+  const cause = Object.assign(new Error("read ECONNRESET"), { code: "ECONNRESET" })
+  return new TypeError("fetch failed", { cause })
+}
+
+/** The error page of a gateway that gave up on the engine: HTML, no exception of the engine. */
+export function gatewayTimeout(): Response {
+  return text("<html><h1>504 Gateway Time-out</h1></html>", "text/html", 504)
+}
+
+/** An engine that takes the request and never answers: the deadline of the request ends it. */
+export function noAnswer(): Promise<Response> {
+  return new Promise(() => undefined)
+}
+
 function relativePath(url: URL, baseUrl: string): string {
   const base = new URL(baseUrl)
   const prefix = base.pathname.replace(/\/+$/, "")

@@ -125,7 +125,7 @@ describe("the deadline", () => {
     expect(e.message).toBe("engine prod-a did not respond within 50 ms (timeout)")
     expect(e.kind).toBe("timeout")
     expect((await failure(start(client(50), "hang"))).message).toBe(
-      "engine prod-a did not respond within 50 ms (timeout) — the POST may still have been applied; check the current state before retrying",
+      "engine prod-a did not respond within 50 ms (timeout) — the POST may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it",
     )
   })
 })

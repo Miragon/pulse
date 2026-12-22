@@ -158,6 +158,13 @@ describe("the presets", () => {
   it("widens the toolset with --admin and registers deployments with --deploy", () => {
     assert.equal(serverPreset().MCP_ACTIVE_MODULES, "engine")
     assert.equal(serverPreset({ admin: true }).MCP_ACTIVE_MODULES, "engine:admin")
+    // The server refuses to boot for writes without OAuth or this yes; beside OAuth it warns of it.
+    assert.equal(serverPreset().MCP_ALLOW_UNAUTHENTICATED_WRITES, undefined)
+    assert.equal(serverPreset({ admin: true }).MCP_ALLOW_UNAUTHENTICATED_WRITES, "true")
+    for (const signedIn of [{ auth: true }, { web: true }]) {
+      const preset = serverPreset({ admin: true, ...signedIn })
+      assert.equal(preset.MCP_ALLOW_UNAUTHENTICATED_WRITES, undefined)
+    }
     assert.equal(serverPreset({ admin: true }).ENGINE_ALLOW_DEPLOYMENTS, undefined)
     assert.equal(serverPreset({ admin: true, deploy: true }).ENGINE_ALLOW_DEPLOYMENTS, "true")
   })
@@ -315,6 +322,23 @@ describe("the presets", () => {
       PATH: "/bin",
     })
     assert.deepEqual(overridden, ["ENGINE_ID"])
+  })
+
+  it("says yes to writes without OAuth only where the server listens on loopback", () => {
+    const allowed = (env) =>
+      withPreset(serverPreset({ admin: true }), env).env.MCP_ALLOW_UNAUTHENTICATED_WRITES
+    for (const HOST of [undefined, "127.0.0.1", "localhost", "::1", "[::1]"]) {
+      assert.equal(allowed(HOST === undefined ? {} : { HOST }), "true", HOST)
+    }
+    for (const HOST of ["0.0.0.0", "::", "", "devbox", "127.0.0.1.example.com"]) {
+      assert.equal(allowed({ HOST }), undefined, HOST)
+    }
+    // A tunnel in front of the loopback server opens it as well.
+    assert.equal(allowed({ MCP_URL: "https://abc.trycloudflare.com" }), undefined)
+    assert.equal(allowed({ MCP_ALLOWED_HOSTS: "localhost,pulse.example.com" }), undefined)
+    assert.equal(allowed({ MCP_URL: "http://localhost:8400", MCP_ALLOWED_HOSTS: "" }), "true")
+    const own = { HOST: "0.0.0.0", MCP_ALLOW_UNAUTHENTICATED_WRITES: "true" }
+    assert.equal(allowed(own), "true")
   })
 
   it("names the engine sources of the caller that outrank the playground engines", () => {

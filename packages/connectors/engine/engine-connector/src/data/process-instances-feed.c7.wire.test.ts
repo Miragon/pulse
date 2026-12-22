@@ -30,7 +30,7 @@ afterEach(async () => {
 const VERSION = "order:3:a1"
 
 const ROW = {
-  id: "p-1",
+  id: "pi-1",
   processDefinitionId: VERSION,
   processDefinitionKey: "order",
   processDefinitionVersion: 3,
@@ -100,7 +100,7 @@ describe("the cockpit's Camunda 7 instance list by variable conditions", () => {
 
     const data = await list({ processDefinitionKey: "order", variables: ORDER_ID })
 
-    expect(data.instances.map(({ id }) => id)).toStrictEqual(["p-1"])
+    expect(data.instances.map(({ id }) => id)).toStrictEqual(["pi-1"])
     expect(data.allCount).toBe(VARIABLE_COUNT_MOST)
     expect(data.atLeast).toEqual(expect.arrayContaining(["allCount", "totalCount"]))
     expect(data.suspendedCount).toBeNull()

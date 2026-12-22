@@ -2,7 +2,7 @@
 # Mirrors the stock Pulse server image (two-stage pnpm build). Requires a
 # committed pnpm-lock.yaml: run `pnpm install` and commit it if it changed.
 
-FROM node:26-slim AS base
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
 
 RUN npm install -g pnpm@10.32.1
 ENV PNPM_HOME=/pnpm

@@ -27,6 +27,7 @@ function fakeFs(files: Record<string, string>): FileSystem & { reads: string[] }
       return Promise.resolve(new TextEncoder().encode(content))
     },
     writeFile: () => Promise.resolve(),
+    append: () => Promise.resolve(),
     mkdir: () => Promise.resolve(),
     exists: (path) => Promise.resolve(path in files),
     remove: () => Promise.resolve(false),

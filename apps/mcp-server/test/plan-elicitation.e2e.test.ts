@@ -5,12 +5,12 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { bootServer, type BootedServer } from "./boot-server.js"
 
 /**
- * A destructive write confirmed within its call (W7 (c) of #842) over the real boot (`createApp`)
+ * A write that plans confirmed within its call (W7 (c) of #842) over the real boot (`createApp`)
  * and the official client: a client that declares form elicitation on the 2026-07-28 protocol is
  * asked to run the plan inside one `callTool`, the SDK carrying the plan's token between the rounds
  * as the request state, while the server, which builds a server per request, holds nothing; the
- * engine takes the cancel only on the person's yes. A client without elicitation gets the plan and
- * its token, as every other test's.
+ * engine takes the cancel, or a message to every match, only on the person's yes. A client without
+ * elicitation gets the plan and its token, as every other test's.
  */
 
 /** An engine that records each request and answers a cancel with 204. */
@@ -104,6 +104,25 @@ describe("a destructive write its client asks the person to run", () => {
       },
     })
     expect(engine.requests).toEqual([])
+  })
+
+  it("asks before a message to every match, and correlates one with a single match unasked", async () => {
+    const { client, shown } = await elicitingClient(true)
+    const correlate = (more: object) =>
+      client.callTool({
+        name: "engine_correlate_message",
+        arguments: { messageName: "Paid", ...more },
+      })
+    await correlate({ processInstanceId: "pi-1" })
+    expect(shown).toEqual([])
+    expect(engine.requests).toEqual(["POST /engine-rest/message"])
+    await correlate({ all: true })
+    expect(shown).toEqual([
+      "engine_correlate_message on default sends POST /message for " +
+        'messageName "Paid", all true. It reaches every match on the engine: no ' +
+        "processInstanceId, businessKey or correlationKeys narrows it. Nothing was sent yet.",
+    ])
+    expect(engine.requests).toEqual(["POST /engine-rest/message", "POST /engine-rest/message"])
   })
 
   it("answers the plan and its token to a client without elicitation, sending nothing", async () => {

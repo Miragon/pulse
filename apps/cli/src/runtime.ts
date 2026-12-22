@@ -32,6 +32,12 @@ export interface FileSystem {
     data: string | Uint8Array,
     options?: { mode?: number; exclusive?: boolean },
   ): Promise<void>
+  /**
+   * Appends to a private file, created when it is missing: `data` goes out in one write at the end
+   * of the file, so lines that parallel processes append stay whole. A file others can read gets
+   * `mode` first, and anything but a file fails at once (a pipe would wait for its reader).
+   */
+  append(path: string, data: string, mode: number): Promise<void>
   /** Creates the directory and its parents; `mode` applies to the directories it creates. */
   mkdir(path: string, options?: { mode?: number }): Promise<void>
   exists(path: string): Promise<boolean>

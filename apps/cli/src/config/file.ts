@@ -12,6 +12,7 @@ import { isRecord } from "../util.js"
 import { configError } from "./config-error.js"
 import { readProfileFile, refusalOf } from "./profile-file.js"
 import { invalidFileError } from "./profile-problems.js"
+import { FALSE_VALUES, TRUE_VALUES } from "./switch-words.js"
 import { type ConfigFile, ENV } from "./types.js"
 
 type Env = Readonly<Record<string, string | undefined>>
@@ -81,6 +82,20 @@ export function tokenPath(directory: string, fileName: string, platform: string)
 }
 
 /**
+ * The log of the writes pulse sends: PULSE_CLI_WRITE_LOG > writes.jsonl beside the token
+ * directory. The variable takes the words of PULSE_CLI_READ_ONLY too: `off` keeps none, `on` is
+ * the default file, never a file of that name. Read from the environment alone: a repository's
+ * project file can neither move the log nor switch it off.
+ */
+export function writeLogPath(env: Env, location: Location): string | undefined {
+  const chosen = given(env[ENV.writeLog])
+  const word = chosen?.trim().toLowerCase() ?? "on"
+  if (FALSE_VALUES.includes(word)) return undefined
+  if (!TRUE_VALUES.includes(word)) return chosen
+  return pathModule(location.platform).join(configDirectory(env, location), "writes.jsonl")
+}
+
+/**
  * The config file's profiles from its text. Only text that gives no profiles fails the file
  * (CONFIG); a profile the format refuses fails when a command uses it.
  */
@@ -91,7 +106,7 @@ export function parseConfigFile(text: string, path: string): ConfigFile {
 }
 
 /** `EACCES`, `EISDIR`, ... of a file system error, else its message. */
-function reasonOf(error: unknown): string {
+export function reasonOf(error: unknown): string {
   const code = isRecord(error) ? error.code : undefined
   if (typeof code === "string") return code
   return error instanceof Error ? error.message : String(error)

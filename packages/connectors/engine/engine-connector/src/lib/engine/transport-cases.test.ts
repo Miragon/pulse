@@ -56,7 +56,7 @@ function failed(error: unknown): Observed {
     return {
       outcome,
       ...(error.httpStatus === undefined ? {} : { status: error.httpStatus }),
-      mayHaveApplied: false,
+      mayHaveApplied: error.mayHaveApplied,
       text,
     }
   }

@@ -3,12 +3,13 @@
  * reason as data (`HttpFailure`) and masks the request's secrets in every text the engine sent
  * back; hey-api hands an error answer's parsed body to the client's error interceptor. Both
  * become an {@link EngineRequestError} here, worded for the model: the engine by its id, never
- * its URL, the engine's own text cut at 500 characters, the write caveat only where the transport
- * says a write may have applied. Every engine call of the module goes through this one wording
- * (`createEngineConnection` installs it), the read composites' included.
+ * its URL, the engine's own text cut at 500 characters, the write caveat only where a write may
+ * have applied: the transport lost its answer, or the error answer is none of the engine's own
+ * (`isOutcomeUnknown`, a proxy's 502 or 504). Every engine call of the module goes through this one
+ * wording (`createEngineConnection` installs it), the read composites' included.
  */
 
-import { failureOf, isUnknownEndpoint } from "@miragon/pulse-c7-core"
+import { failureOf, intentOf, isOutcomeUnknown, isUnknownEndpoint } from "@miragon/pulse-c7-core"
 import {
   decodeText,
   type FailureReason,
@@ -32,6 +33,7 @@ export type EngineFailureKind =
  * - `[500] empty response body (engine prod-a)`
  * - `engine prod-a unreachable (ECONNREFUSED)`
  * - `connection to engine prod-a failed (UND_ERR_SOCKET) — the POST may still have been applied; …`
+ * - `[504] <html>… (engine prod-a) — the PUT may still have been applied; …`
  * - `engine prod-a did not respond within 30000 ms (timeout)`
  *
  * The HTTP status is `httpStatus`, deliberately NOT `status` (and the engine's numeric error code
@@ -50,6 +52,8 @@ export class EngineRequestError extends Error {
   readonly engineCode?: number
   /** Id of the configured engine the request went to. */
   readonly engineId: string
+  /** A write whose outcome is unknown, which its audit line reads here; never a read. */
+  readonly mayHaveApplied: boolean
 
   constructor(
     message: string,
@@ -60,6 +64,7 @@ export class EngineRequestError extends Error {
       httpStatus?: number
       type?: string
       engineCode?: number
+      mayHaveApplied?: boolean
       cause?: unknown
     },
   ) {
@@ -71,6 +76,7 @@ export class EngineRequestError extends Error {
     this.engineMessage = details.engineMessage
     this.engineCode = details.engineCode
     this.engineId = details.engineId
+    this.mayHaveApplied = details.mayHaveApplied === true
   }
 }
 
@@ -79,7 +85,7 @@ export interface EngineErrorContext {
   readonly engineId: string
   /** The sentence a 401 adds (`unauthorizedHint` of credentials.ts). */
   readonly unauthorizedHint: () => string
-  /** Whether a request of the SDK only reads (the route table); a write when unset. */
+  /** Whether a request of the SDK only reads (the route table); its method says so when unset. */
   readonly intentOf?: (request: Request) => Intent
 }
 
@@ -87,7 +93,7 @@ export interface EngineErrorContext {
 const MAX_ENGINE_TEXT = 500
 
 /** An `ExceptionDto.type` worth echoing: a (qualified) Java class name, nothing longer. */
-const EXCEPTION_TYPE = /^[\w$.]{1,120}$/
+const EXCEPTION_TYPE = /^[\p{L}\p{N}_$.]{1,120}$/u
 
 /** Engine text on one line, cut at {@link MAX_ENGINE_TEXT}; the transport masked it already. */
 function clip(text: string): string {
@@ -153,24 +159,50 @@ function hintOf(status: number, type: string | undefined, ctx: EngineErrorContex
 }
 
 /**
+ * The caveat of a write whose outcome is unknown. A state read at once may be older than the
+ * write: the engine commits a long one after its caller gave up.
+ */
+const caveat = (method: string): string =>
+  ` — the ${method} may still have been applied; check the current state before retrying, and ` +
+  "again later while it looks unchanged: the engine may still be working on it"
+
+/**
+ * The method of a request that may have changed the engine, or undefined for a read: by the route
+ * table, so a reading POST reads, or by the method alone where the request is not at hand.
+ */
+function writeMethodOf(
+  method: string,
+  request: Request | undefined,
+  ctx: EngineErrorContext,
+): string | undefined {
+  const intent = (request && ctx.intentOf?.(request)) ?? intentOf(undefined, method)
+  return intent === "read" ? undefined : method
+}
+
+/**
  * An engine error answer: its status, the exception type and the engine's text. `body` is what
- * hey-api read from it: the parsed JSON, else the text.
+ * hey-api read from it: the parsed JSON, else the text. `writeMethod`: a write's method, which
+ * carries the caveat where the answer is none of the engine's own (`isOutcomeUnknown`).
  */
 function answerError(
   answer: { readonly status: number; readonly statusText: string },
   body: unknown,
   ctx: EngineErrorContext,
+  writeMethod: string | undefined,
 ): EngineRequestError {
   const { status } = answer
   const { type, engineMessage, engineCode } = describeBody(body, status, answer.statusText)
   const head = `[${String(status)}${type ? ` ${type}` : ""}] ${engineMessage} (engine ${ctx.engineId})`
-  return new EngineRequestError(`${head}${hintOf(status, type, ctx)}`, {
+  const unknown = writeMethod !== undefined && isOutcomeUnknown(failureOf(status, { type }))
+  const tail = unknown ? caveat(writeMethod) : hintOf(status, type, ctx)
+  return new EngineRequestError(`${head}${tail}`, {
     kind: "http",
     httpStatus: status,
     type,
     engineMessage,
     engineCode,
     engineId: ctx.engineId,
+    mayHaveApplied: unknown,
   })
 }
 
@@ -184,11 +216,9 @@ function bodyOf(answer: HttpAnswer): unknown {
   }
 }
 
-/** The caveat of a write whose outcome is unknown; the transport says when: never for a read. */
+/** The caveat of a write whose answer never came whole; the transport says when: never for a read. */
 function caveatOf(failure: HttpFailure): string {
-  return failure.mayHaveApplied
-    ? ` — the ${failure.method} may still have been applied; check the current state before retrying`
-    : ""
+  return failure.mayHaveApplied ? caveat(failure.method) : ""
 }
 
 const codeOf = (failure: HttpFailure): string => failure.code ?? "network error"
@@ -282,7 +312,11 @@ export function transportSentence(failure: HttpFailure, engineId: string): strin
     : undefined
 }
 
-type Worded = (failure: HttpFailure, ctx: EngineErrorContext) => EngineRequestError
+type Worded = (
+  failure: HttpFailure,
+  ctx: EngineErrorContext,
+  request?: Request,
+) => EngineRequestError
 
 /** A wording as the SDK's error: its kind, its engine message and its sentence. */
 const worded =
@@ -292,6 +326,7 @@ const worded =
       kind,
       engineMessage: engineMessage(failure),
       engineId: ctx.engineId,
+      mayHaveApplied: failure.mayHaveApplied,
       cause: failure,
     })
 
@@ -317,11 +352,12 @@ const redirect: Worded = (failure, ctx) => {
 }
 
 /** An error answer a transport call failed with (`call`, `json`); `send` answers them instead. */
-const answered: Worded = (failure, ctx) =>
+const answered: Worded = (failure, ctx, request) =>
   answerError(
     { status: failure.status ?? 0, statusText: failure.answer?.statusText ?? "" },
     failure.answer ? bodyOf(failure.answer) : "",
     ctx,
+    writeMethodOf(failure.method, request, ctx),
   )
 
 /** Each reason of the transport in the model's words, total over `FailureReason`. */
@@ -344,9 +380,13 @@ const WORDING: Readonly<Record<FailureReason, Worded>> = {
   ),
 }
 
-/** A transport failure in the model's words. */
-export function failureError(failure: HttpFailure, ctx: EngineErrorContext): EngineRequestError {
-  return WORDING[failure.reason](failure, ctx)
+/** A transport failure in the model's words; `request` as the SDK sent it, where it did. */
+export function failureError(
+  failure: HttpFailure,
+  ctx: EngineErrorContext,
+  request?: Request,
+): EngineRequestError {
+  return WORDING[failure.reason](failure, ctx, request)
 }
 
 /**
@@ -354,12 +394,11 @@ export function failureError(failure: HttpFailure, ctx: EngineErrorContext): Eng
  * write caveat when the request may have changed the engine.
  */
 function invalidAnswer(response: Response, request: Request, ctx: EngineErrorContext) {
-  const intent = ctx.intentOf?.(request) ?? "write"
   const failure = new HttpFailure("invalid-answer", {
     method: request.method,
     target: "",
     status: response.status,
-    mayHaveApplied: intent !== "read",
+    mayHaveApplied: writeMethodOf(request.method, request, ctx) !== undefined,
   })
   return failureError(failure, ctx)
 }
@@ -379,8 +418,10 @@ export function toEngineToolError(
   request?: Request,
 ): unknown {
   if (error instanceof EngineRequestError) return error
-  if (error instanceof HttpFailure) return failureError(error, ctx)
-  if (response && !response.ok) return answerError(response, error, ctx)
+  if (error instanceof HttpFailure) return failureError(error, ctx, request)
+  if (response && !response.ok) {
+    return answerError(response, error, ctx, request && writeMethodOf(request.method, request, ctx))
+  }
   if (error instanceof SyntaxError && response && request) {
     return invalidAnswer(response, request, ctx)
   }

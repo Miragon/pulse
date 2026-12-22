@@ -9,10 +9,13 @@
  *
  * - The outcome: `done` (the tool answered), `refused` (Pulse refused it before sending, as the
  *   tool's `audit.refused` says, or refused its plan's token), `may-have-applied` (the failure, or
- *   one it was caused by, says the write may have left: the transport's `mayHaveApplied`), else
- *   `failed` (an error answer, or no engine reached). A destructive or bulk write's call that only
- *   answers its plan (write-plan.ts) writes nothing and leaves no line; one refused before its
- *   plan answered leaves the line its write would, `refused` by the same rule.
+ *   one it was caused by, says so by its `mayHaveApplied`: the transport's of an answer lost after
+ *   the write left, or the module's of an error answer that is not the engine's own, a proxy's 504
+ *   say), else `failed` (the engine's error answer, or no engine reached). A destructive or bulk
+ *   write's call that only answers its plan (write-plan.ts) writes nothing and leaves no line; one
+ *   refused before its plan answered leaves the line its write would, `refused` by the same rule. A
+ *   write still open when the server stops leaves its one line then, `may-have-applied`
+ *   (`endOpenWrites`).
  * - The reference: minted per write, at least 1 and below 2^53, so every JSON writer keeps its
  *   digits (Camunda 8's `operationReference` is an int64 of at least 1). The handler reads it
  *   (`currentOperationReference`) to send it with a cluster write that takes one.
@@ -20,8 +23,9 @@
  * - The caller: `callerUserId` of the server's own OAuth, read once per request
  *   (request-context.ts); a page's call through the web app reaches `/mcp` with its session's
  *   token and so names the same user. `-` without OAuth.
- * - The ids: the values of the arguments the tool's `audit.targets` names, a list's first 100 and
- *   how many more.
+ * - What it acted on: the ids and names in the arguments the tool's `audit.targets` names, a
+ *   list's first 100 and how many more, and a flag that widens the reach (`all=true`) where it is
+ *   set.
  * - The reason (W11 (a)): the argument `audit.reason` names, keyed by the reference on its line,
  *   cut at 500 characters (the longest reason the editors take).
  *
@@ -39,6 +43,7 @@
  * A hook that throws neither fails the write nor drops its line: an engine it cannot name is `-`,
  * a text it cannot mask is withheld whole (`***`), a failure it cannot class is `failed`.
  */
+import { AsyncResource } from "node:async_hooks"
 import { randomBytes } from "node:crypto"
 import type { ServerContext, ToolAnnotations } from "@modelcontextprotocol/server"
 import { cut, sanitize } from "./log-text.js"
@@ -47,10 +52,21 @@ import { getMcpRequestInfo, runAsWrite } from "./request-context.js"
 
 type WriteOutcome = "done" | "refused" | "may-have-applied" | "failed"
 
+/**
+ * An argument that says what a write acts on: one that holds an id, a name, a list of them or a
+ * flag that widens the reach, or a `list` of objects (a worker's topics), whose entries are named by
+ * their members `by`, the texts among them joined by a space, never whole.
+ */
+export type AuditTarget<TArgs> =
+  (keyof TArgs & string) | { readonly list: keyof TArgs & string; readonly by: readonly string[] }
+
 /** What a write tool's audit line names besides the tool, the caller and the outcome. */
 export interface WriteAudit<TArgs> {
-  /** The arguments that hold the ids the write acts on: the line names theirs, no other's. */
-  readonly targets?: readonly (keyof TArgs & string)[]
+  /**
+   * The arguments that say what the write acts on, which the line names and its plan shows
+   * (write-plan.ts), no other: never a value it writes, a business key, a payload or free text.
+   */
+  readonly targets?: readonly AuditTarget<TArgs>[]
   /** The argument that holds the write's reason. */
   readonly reason?: keyof TArgs & string
   /** The engine the call goes to by its arguments, as its module routes it. */
@@ -61,7 +77,7 @@ export interface WriteAudit<TArgs> {
   readonly mask?: (text: string, args: TArgs) => string
 }
 
-/** The longest caller, engine or id the line writes; a reason's is the editors' cap. */
+/** The longest caller, engine, id or name the line writes; a reason's is the editors' cap. */
 const TEXT_MAX = 200
 const REASON_MAX = 500
 const IDS_MAX = 100
@@ -104,8 +120,43 @@ const clean = (text: string, max: number, mask: Mask) => sanitize(cut(mask(text)
 
 const quoted = (text: string, max: number, mask: Mask) => JSON.stringify(clean(text, max, mask))
 
-/** An id, or a list's first ids and how many more; nothing for any other value. */
-function idsField(value: unknown, mask: Mask): string | undefined {
+/** The argument `target` names. */
+export const argumentOf = <TArgs>(target: AuditTarget<TArgs>): string =>
+  typeof target === "string" ? target : target.list
+
+/** Each of `entries` by its members `by` that are texts; none for what is no list. */
+function entryNames(entries: unknown, by: readonly string[]): string[] | undefined {
+  if (!Array.isArray(entries)) return undefined
+  return entries.map((entry: Record<string, unknown> | null) =>
+    by
+      .map((member) => entry?.[member])
+      .filter((text) => typeof text === "string")
+      .join(" "),
+  )
+}
+
+/**
+ * What the call with `args` acts on by `audit`'s targets, each under its argument's name, as its
+ * line and its plan name it. An argument it leaves out says nothing, and so does a flag not set.
+ */
+export function namedTargets<TArgs>(
+  audit: WriteAudit<TArgs> | undefined,
+  args: TArgs,
+): Record<string, unknown> {
+  const named = (audit?.targets ?? []).map((target) => {
+    const name = argumentOf(target)
+    const value = (args as Record<string, unknown>)[name]
+    return [name, typeof target === "string" ? value : entryNames(value, target.by)] as const
+  })
+  return Object.fromEntries(named.filter(([, value]) => value !== undefined && value !== false))
+}
+
+/**
+ * An id or a name, a list's first ones and how many more, or a flag that is set; nothing for any
+ * other value.
+ */
+function targetField(value: unknown, mask: Mask): string | undefined {
+  if (value === true) return "true"
   if (typeof value === "string") return quoted(value, TEXT_MAX, mask)
   if (!Array.isArray(value)) return undefined
   const ids = value.filter((id): id is string => typeof id === "string")
@@ -133,9 +184,9 @@ function writeAuditLine<TArgs>(call: AuditedCall<TArgs>, outcome: WriteOutcome):
     `engine=${field(hooked(() => audit.engine?.(call.args), undefined))}`,
     `caller=${field(getMcpRequestInfo()?.authUserId)}`,
   ]
-  for (const name of audit.targets ?? []) {
-    const ids = idsField(args[name], mask)
-    if (ids !== undefined) parts.push(`${name}=${ids}`)
+  for (const [name, value] of Object.entries(namedTargets(audit, call.args))) {
+    const target = targetField(value, mask)
+    if (target !== undefined) parts.push(`${name}=${target}`)
   }
   const reason = audit.reason === undefined ? undefined : args[audit.reason]
   if (typeof reason === "string") parts.push(`reason=${quoted(reason, REASON_MAX, mask)}`)
@@ -148,6 +199,21 @@ type Handler<TClient, TArgs> = (
   ctx?: ServerContext,
 ) => Promise<unknown>
 
+/** The writes under way, each as what leaves its line with an outcome. */
+const openWrites = new Set<(outcome: WriteOutcome) => void>()
+
+/**
+ * Leaves the line of every write still under way as `may-have-applied`, once the server stops
+ * waiting for them (composed-server.ts, `drain`): each may have reached its engine, and none
+ * leaves a second line if its handler still ends.
+ */
+export function endOpenWrites(): void {
+  for (const leaveLine of openWrites) {
+    openWrites.delete(leaveLine)
+    leaveLine("may-have-applied")
+  }
+}
+
 interface AuditedTool<TArgs> {
   readonly name: string
   readonly annotations?: ToolAnnotations
@@ -157,7 +223,8 @@ interface AuditedTool<TArgs> {
 /**
  * `handler` of a write with its audit line: a reference minted per call, the handler run as that
  * write (`currentOperationReference`), and one line once it failed, or once it answered where
- * `answered` logs, which never changes what it answered. A read's handler as it is.
+ * `answered` logs, which never changes what it answered. A read's handler as it is. Only what logs
+ * its answer is a write under way (`openWrites`): a plan's step sends nothing.
  */
 function audited<TClient, TArgs>(
   tool: AuditedTool<TArgs>,
@@ -174,6 +241,12 @@ function audited<TClient, TArgs>(
       reference: mintOperationReference(),
     }
     return runAsWrite(call.reference, async () => {
+      // Bound to its request, whose caller the line names, also where the server's stop leaves it.
+      const leaveLine = AsyncResource.bind((outcome: WriteOutcome) =>
+        console.log(writeAuditLine(call, outcome)),
+      )
+      const isWrite = answered !== undefined
+      if (isWrite) openWrites.add(leaveLine)
       let outcome: WriteOutcome | undefined = "failed"
       try {
         const result = await handler(client, args, ctx)
@@ -183,7 +256,8 @@ function audited<TClient, TArgs>(
         outcome = hooked(() => failedOutcome(error, audit.refused), "failed")
         throw error
       } finally {
-        if (outcome !== undefined) console.log(writeAuditLine(call, outcome))
+        const hasLine = isWrite && !openWrites.delete(leaveLine)
+        if (outcome !== undefined && !hasLine) leaveLine(outcome)
       }
     })
   }

@@ -14,8 +14,8 @@ import { startRealm } from "./realm.js"
 const FIXTURE_JS = path.join(import.meta.dirname, "fixtures", "mcp-app.js")
 
 /**
- * What a developer's shell may export that the boot reads only to warn: the former JSON variable
- * `MCP_OAUTH`, an unread `MCP_OAUTH_*`.
+ * What a developer's shell may export that no setting reads: the former JSON variable `MCP_OAUTH`,
+ * of which the boot only warns, and an unread `MCP_OAUTH_*`, which it refuses.
  */
 const STRAY = /^MCP_OAUTH(?:$|_)/
 
@@ -46,6 +46,9 @@ async function connectClient(port: number, authorization?: string): Promise<Clie
   return client
 }
 
+/** The yes a boot without OAuth needs for a toolset above read-only; here only the test reaches it. */
+const UNAUTHENTICATED = { MCP_ALLOW_UNAUTHENTICATED_WRITES: "true" }
+
 /** The public URL a signed-in boot names: its tokens' audience is its `/mcp`. */
 const SIGNED_IN_URL = "http://localhost"
 
@@ -60,7 +63,10 @@ export interface BootedServer {
 }
 
 export interface BootOptions {
-  /** Over the neutral env: a wider surface is an explicit `MCP_ACTIVE_MODULES` suffix. */
+  /**
+   * Over the neutral env: a wider surface is an explicit `MCP_ACTIVE_MODULES` suffix, which a boot
+   * that is not `signedIn` gets allowed.
+   */
   env?: Record<string, string | undefined>
   /**
    * Under OAuth: the boot verifies tokens against a loopback Keycloak realm (realm.ts), and the
@@ -77,15 +83,15 @@ export interface BootOptions {
  */
 export async function bootServer(options: BootOptions = {}): Promise<BootedServer> {
   const realm = options.signedIn === true ? await startRealm() : undefined
-  const oauth =
+  const auth =
     realm === undefined
-      ? {}
+      ? UNAUTHENTICATED
       : {
           MCP_URL: SIGNED_IN_URL,
           MCP_OAUTH_KEYCLOAK_SERVER_URL: realm.url,
           MCP_OAUTH_KEYCLOAK_REALM: "platform",
         }
-  stubNeutralEnv({ ...oauth, ...options.env })
+  stubNeutralEnv({ ...auth, ...options.env })
   const composed = await createApp(process.env, { bundle: { jsPath: FIXTURE_JS } })
   const running = await composed.listen({
     port: 0,

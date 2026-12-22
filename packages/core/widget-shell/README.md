@@ -64,7 +64,7 @@ widgets follow the host's theme, then the OS.
 | --------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Server boot     | `./server`          | `createComposedServer` and `runComposedServer`: module selection (`MCP_ACTIVE_MODULES`, `module:toolset`), OAuth from `MCP_OAUTH_*`, the web app under `/app` (`MCP_WEB_*`), the Host/Origin guard, `/mcp`, `/health/*`, `/metrics`, the served fonts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | Module port     | `./server`          | `ComposableModule`, `ModulePlugin`, `ModuleEntry`, `ModuleServer` (the official SDK's `registerTool`/`registerPrompt`/`registerResource`), `createToolsetVocabulary` for toolsets that fail closed (`ToolsetVocabulary`, its `EffectiveSelection` and `ToolsetSource`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Tool authoring  | `./server`          | The registrar (`createToolRegistrar`, its `ToolConfig` (over an input `ToolShape`) with a handler's `ToolArgs` and the SDK's `ToolAnnotations` and `ServerContext`, with each write's audit line and its `audit` config, a destructive or bulk write answering its plan first (`needsPlan`; its token comes back as `planToken`, signed with `MCP_PLAN_KEYS`; such a tool declares no `outputSchema`), `withToolErrors`), `showToolBinding`, `OwnViewBinding`, `AppResourceCsp` and its Apps SDK spelling `WidgetCspMeta`, `appOnly`, `forViews`, `strictToolInput`, `buildViewResult` and `buildDataFeedResult` (each takes any object as its data), `decodeToolResult`, `createTranslator`                                                                                                                                                                                                                                                        |
+| Tool authoring  | `./server`          | The registrar (`createToolRegistrar`, its `ToolConfig` (over an input `ToolShape`) with a handler's `ToolArgs` and the SDK's `ToolAnnotations` and `ServerContext`, with each write's audit line and its `audit` config, a destructive or bulk write, or a call its `plan.when` names, answering its plan first (`needsPlan`; its token comes back as `planToken`, signed with `MCP_PLAN_KEYS`; such a tool declares no `outputSchema`), `withToolErrors`), `showToolBinding`, `OwnViewBinding`, `AppResourceCsp` and its Apps SDK spelling `WidgetCspMeta`, `appOnly`, `forViews`, `strictToolInput`, `buildViewResult` and `buildDataFeedResult` (each takes any object as its data), `decodeToolResult`, `createTranslator`                                                                                                                                                                                                                      |
 | Server helpers  | `./server`          | The BPMN-name readers (`readBpmnNames`, `parseBpmnNames`), the per-caller request info (`callerCacheKey`, `getMcpRequestInfo`, `runWithMcpRequestInfo`), the tool call under way (`currentMcpCall`), the reference of a write under way (`currentOperationReference`), `composedEnvVars`, `viewResourceUri`, `viewPrelude`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | Bundle build    | `./server`          | `VIEW_BUNDLE_DEDUPE`, `viewBundleWatchPlugin`, and the served fonts (`installFontAssets`, `fontAssetsCsp`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | View runtime    | `./widgets`         | `mountViews`, `mountView` for one view in a document of its own, `mountApp`, `PageView` and `mountPage` for a page outside a chat (its words of what to do on a page outside Pulse: `NEUTRAL_PAGE_HINTS`), the view host (`useViewHost`, `HostModelContext`), the query hooks (`useToolQuery`, `useToolQueries`, `useToolMutation`, `useViewData`), `TestViewHost` for tests (what its `host` reports: `ShellHost`), a page's reads (`useSectionRead`, `usePageReads`, `PageGate`, `describePageFailure`, `createPageReader`) and its recordings (`playRecording`, `recordToolCalls`, `recordedRead`, `pageToolRefusals`, `recordedToolList`)                                                                                                                                                                                                                                                                                                       |
@@ -90,9 +90,9 @@ so the row keeps its 28 px. A chat host posts a hand-off only where it advertise
 its own tool only with the arguments its host passed (`ui/notifications/tool-input`), never with
 none: without them its frame asks for the view again in the chat.
 
-A widget's write through a registrar tool that plans first (a destructive or bulk one,
-`needsPlan`) runs on `useConfirmedWrite(tool, { feedback, invalidateKeys })` from `./widgets`:
-`run(args)` sends the first call, which answers the plan and sends nothing, the plan waits in
+A widget's write through a registrar tool that plans first (a destructive or bulk one, or one
+whose `plan.when` names the call, `needsPlan`) runs on
+`useConfirmedWrite(tool, { feedback, invalidateKeys })` from `./widgets`: `run(args)` sends the first call, which answers the plan and sends nothing, the plan waits in
 `plan` for the person's yes in a `ConfirmDialog`, which may show what it says (`plan.targets`,
 `plan.environment`), and `confirm()` sends the same arguments with its `planToken`, whose answer
 is the write's outcome. The hook says the outcome once: a toast after the write, after a first
@@ -114,7 +114,8 @@ design kit itself (primitives, tones, formatters) comes from `@miragon/pulse-ui`
 brand gates and the product glossary every widget package checks its catalogs against
 (`@miragon/pulse-ui/testing`). No module renders another's widget, and the view root keeps no map
 for one. Without an OAuth provider the boot runs unauthenticated with one warning, and a module
-with toolsets runs its read-only floor; the providers and what fails the boot are under
+with toolsets runs its read-only floor: one above it fails the boot without
+`MCP_ALLOW_UNAUTHENTICATED_WRITES=true`; the providers and what fails the boot are under
 [Security](https://miragon.github.io/pulse/mcp/operations#security), and what to set up at
 Keycloak, Microsoft Entra ID, ADFS, Okta and the other identity providers under
 [Identity providers](https://miragon.github.io/pulse/mcp/identity-providers).
@@ -125,6 +126,8 @@ Keycloak, Microsoft Entra ID, ADFS, Okta and the other identity providers under
 | OpenID Connect | Any other provider that issues JWT access tokens (ADFS, Okta, authentik, Zitadel, PingOne): `MCP_OAUTH_OIDC_ISSUER` exactly as its discovery names it, and optionally `_AUDIENCE`, `_SCOPES` (required), `_SUBJECT_CLAIM` (default `sub`), `_ALGORITHMS`, `_CLIENT_IDS` and `_REQUIRED_CLAIMS` |
 | Entra ID       | Microsoft Entra ID, one tenant: `MCP_OAUTH_ENTRA_TENANT_ID` (a GUID) and `_API_CLIENT_ID` (the API registration's), and optionally `_SCOPE` (default `user_impersonation`), `_APP_ID_URI` (App ID URIs, default `api://<API client id>`), `_AUTHORITY` (the cloud) and `_CLIENT_IDS`           |
 
+The boot refuses an `MCP_OAUTH_*` variable the server does not read, naming the one meant where one
+is close.
 The Keycloak provider takes only a signed-in user's token: one without `sid` or `auth_time` (a
 service account's, by client credentials, which anyone may get where clients register themselves,
 with a `sid` where its client keeps a session for it; a password grant's) gets 401.
@@ -133,12 +136,11 @@ from the provider's discovery at the first token, so `/mcp` answers 503 until th
 answers (a failed read held 5 s, a document it cannot use a minute), and keeps what it found when a
 later read fails, for a day after its last good read. The boot refuses a caller claim whose
 value can change (`email`, `upn`, `unique_name`, `preferred_username`, `name`), an `HS*` or `none`
-algorithm, an audience that is no https URL (a client's or a project's id, Okta's `api://default`)
+algorithm and an audience that is no https URL (a client's or a project's id, Okta's `api://default`)
 without a required scope beyond OpenID Connect's own, since an ID token or another app's token
 carries such an audience (ADFS's `microsoft:identityserver:<identifier>` of a Web API needs none,
-only that Web API's access tokens carry it), and a variable under `MCP_OAUTH_OIDC_` it does not read;
-`MCP_WEB_CLIENT_ID` joins a client allowlist, and `_REQUIRED_CLAIMS` names claims every token must
-carry (Keycloak's `sid` and `auth_time`). Its metadata names the issuer alone: the protected resource metadata
+only that Web API's access tokens carry it); `MCP_WEB_CLIENT_ID` joins a client allowlist, and
+`_REQUIRED_CLAIMS` names claims every token must carry (Keycloak's `sid` and `auth_time`). Its metadata names the issuer alone: the protected resource metadata
 names it, and `/.well-known/oauth-authorization-server` answers 404.
 
 The Entra ID provider takes the tenant's v2 access tokens of its v2.0 and its `oauth21/2026-08`
@@ -149,8 +151,7 @@ and `roles` are the permissions. It refuses a v1 token for the API (saying to se
 `requestedAccessTokenVersion` 2) and one for another API, Microsoft Graph's, by its `aud`, a `tid`
 of another tenant and a token without `scp` (an app-only token, an ID token), and at
 boot `common`, `organizations`, `consumers`, the personal accounts' tenant id, Microsoft's services'
-tenant id, a domain name in place of the tenant's id and a variable under `MCP_OAUTH_ENTRA_` it does
-not read. The protected resource metadata names the oauth21
+tenant id and a domain name in place of the tenant's id. The protected resource metadata names the oauth21
 authority and the full scope, and there is no copy of the server's metadata; the web sign-in goes
 through the v2.0 authority without a resource, its scopes at every grant.
 

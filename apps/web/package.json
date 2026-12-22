@@ -1,6 +1,6 @@
 {
   "name": "@miragon/pulse-web",
-  "version": "0.44.0",
+  "version": "0.45.1",
   "private": true,
   "description": "Pulse's web app: the MCP server's views as pages of the server under /app, signed in through its OAuth provider.",
   "license": "MIT",
@@ -38,7 +38,7 @@
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
-    "vite": "8.4.0",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   }
 }

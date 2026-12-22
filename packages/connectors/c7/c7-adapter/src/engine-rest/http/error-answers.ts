@@ -1,5 +1,11 @@
-import { failureOf, isUnknownEndpoint } from "@miragon/pulse-c7-core"
-import { type HttpAnswer, type Problem, problemOf, statusTextOf } from "@miragon/pulse-http"
+import { failureOf, isOutcomeUnknown, isUnknownEndpoint } from "@miragon/pulse-c7-core"
+import {
+  type HttpAnswer,
+  type Intent,
+  type Problem,
+  problemOf,
+  statusTextOf,
+} from "@miragon/pulse-http"
 import { Present } from "../present.js"
 import { EngineRequestError } from "./engine-request-error.js"
 import { SecretTexts } from "./secret-texts.js"
@@ -7,6 +13,7 @@ import type { TokenSender } from "./token-failures.js"
 
 export interface AnswerContext {
   readonly cause?: unknown
+  readonly intent?: Intent
   readonly loginSent?: boolean
   readonly tokenSent?: TokenSender
   readonly secrets?: SecretTexts
@@ -34,6 +41,8 @@ export class ErrorAnswers {
       Present.fields({
         engineType: problem.type,
         hint: ErrorAnswers.hintOf(answer.status, problem, context),
+        mayHaveApplied:
+          context.intent === "write" && isOutcomeUnknown(failureOf(answer.status, problem)),
         cause: context.cause,
       }),
     )

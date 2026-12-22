@@ -49,10 +49,11 @@ async function engineWith(routes?: Parameters<typeof startFakeEngine>[0]) {
 }
 
 describe("the engine writes that plan first", () => {
-  it("are the destructive ones, the bulk ones among them (the admin toolset's alone)", () => {
+  it("are the destructive ones, the bulk ones among them (admin's), and a message to all", () => {
     expect(PLANNING.map(({ name }) => name).sort()).toEqual([
       "engine_cancel_process_instance",
       "engine_complete_external_task",
+      "engine_correlate_message",
       "engine_create_deployment",
       "engine_delete_process_instance",
       "engine_fetch_and_lock",
@@ -62,6 +63,8 @@ describe("the engine writes that plan first", () => {
       "engine_set_job_retries_batch",
       "engine_throw_signal",
     ])
+    const some = PLANNING.filter(({ annotations }) => annotations?.destructiveHint !== true)
+    expect(some.map(({ name }) => name)).toEqual(["engine_correlate_message"])
   })
 
   it.each(PLANNING.map(({ name, plan }) => [name, plan] as const))(
@@ -121,14 +124,15 @@ describe("a plan through the engine module", () => {
     const planning = [...recording.tools.values()].filter(({ config }) =>
       Object.hasOwn((config.inputSchema as z.ZodObject).shape, PLAN_TOKEN),
     )
-    const call = async (args: Record<string, unknown>) => {
+    const callOf = (tool: string) => async (args: Record<string, unknown>) => {
       const result = await runWithMcpRequestInfo({ authUserId: "alice" }, () =>
-        recording.tool("engine_delete_process_instance").call(args),
+        recording.tool(tool).call(args),
       )
       return { ...result, planToken: result.structuredContent?.planToken as string }
     }
+    const call = callOf("engine_delete_process_instance")
     const sent = () => [prod, test, archive].flatMap(({ requests }) => requests)
-    return { prod, call, sent, planning }
+    return { prod, call, correlate: callOf("engine_correlate_message"), sent, planning }
   }
 
   it("sends nothing, names the engine, its environment and the request, and takes its token", async () => {
@@ -155,8 +159,65 @@ describe("a plan through the engine module", () => {
     expect(prod.requests.map(({ method, path }) => `${method} ${path}`)).toEqual([
       "DELETE /process-instance/pi-1",
     ])
-    expect(planning).toHaveLength(9)
+    expect(planning).toHaveLength(10)
   })
+
+  it("plans a message to every match, naming its reach, and correlates it with one at once", async () => {
+    const { prod, correlate, sent } = await admin()
+    const all = { messageName: "Paid", businessKey: "bk-1", all: true }
+    const plan = await correlate(all)
+    expect(sent()).toEqual([])
+    expect(plan.structuredContent).toMatchObject({
+      status: "planned",
+      plan: {
+        tool: "engine_correlate_message",
+        engine: "prod-a",
+        targets: { messageName: "Paid", all: true },
+        reach: "every match of the given businessKey",
+        requests: [{ method: "POST", path: "/message" }],
+      },
+    })
+    const { planToken } = plan
+    const others = [
+      { messageName: "Paid", businessKey: "bk-1" },
+      { messageName: "Paid", businessKey: "bk-1", all: false },
+      { messageName: "Paid", all: true },
+    ]
+    for (const other of others) {
+      const refused = await correlate({ ...other, planToken })
+      expect(refused.content[0].text).toMatch(/^\[PLAN_TOKEN_OTHER_PLAN\] /)
+    }
+    expect(sent()).toEqual([])
+    await correlate({ ...all, planToken })
+    await correlate(others[0])
+    expect(prod.requests.map(({ body }) => (body as { all?: boolean }).all)).toEqual([
+      true,
+      undefined,
+    ])
+  })
+
+  it.each([
+    [
+      { correlationKeys: {}, processVariables: {} },
+      "every match on the engine: no processInstanceId, businessKey or correlationKeys narrows it",
+    ],
+    [
+      { correlationKeys: { order: { value: "4711" } }, processInstanceId: "pi-1" },
+      "every match of the given processInstanceId, correlationKeys",
+    ],
+    [
+      { businessKey: "bk-1", processVariables: { paid: { value: true } } },
+      "every match of the given businessKey; it sets variables on each",
+    ],
+  ])(
+    "says of a message to every match with %j what it reaches, without a value",
+    async (args, reach) => {
+      const { correlate } = await admin()
+      const plan = await correlate({ messageName: "Paid", all: true, ...args })
+      expect(plan.structuredContent).toMatchObject({ plan: { reach } })
+      expect(JSON.stringify(plan.structuredContent)).not.toMatch(/4711|bk-1/)
+    },
+  )
 
   it("refuses the token on another engine, with the same arguments: PLAN_TOKEN_OTHER_ENGINE", async () => {
     const { call, sent } = await admin()

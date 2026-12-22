@@ -5,6 +5,7 @@
 
 import * as core from "@miragon/pulse-c7-core"
 import type { EnginePort } from "../engine-port/engine-port.js"
+import type { PulseCliError } from "../errors.js"
 import { renderedAsync } from "./error-text.js"
 import { nextCommand } from "./next-text.js"
 import { checkSelection, type Selection, selectInstance } from "./select.js"
@@ -38,6 +39,22 @@ export async function loadView(
 ): Promise<InstanceView | core.EndedInstance> {
   const view = await core.loadView(port, id, options)
   return "next" in view ? cliView(view) : view
+}
+
+/**
+ * The view read after `failure`, which followed a write. After one with an unknown outcome the
+ * instance may be older than the write, so its one next step reads it again: the command that
+ * moves it on would send that write a second time.
+ */
+export async function loadViewAfter(
+  port: EnginePort,
+  id: string,
+  options: core.InspectOptions,
+  failure: PulseCliError | undefined,
+): Promise<InstanceView | core.EndedInstance> {
+  const view = await loadView(port, id, options)
+  if (failure?.details.mayHaveApplied !== true || !("next" in view)) return view
+  return { ...view, next: [`pulse inspect ${id}`] }
 }
 
 /** `pulse inspect`: the first round only with `--dry-run`, else the view. */

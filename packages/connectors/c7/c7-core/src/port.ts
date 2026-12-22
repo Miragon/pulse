@@ -133,6 +133,28 @@ export function isMissing(failure: EngineFailure | undefined): boolean {
   )
 }
 
+/**
+ * The name of a Java class, as an ExceptionDto states it: the simple name of whatever was thrown,
+ * a delegate's own exception included, so it need not end in Exception (Spring's `NotFound`) nor be
+ * ASCII (`GeschäftsfehlerException`). A gateway's own `type` (a URI, "error") is none.
+ */
+const CLASS_NAME = /^(?:[\p{L}\p{N}_$]+\.)*[\p{Lu}$][\p{L}\p{N}_$]*$/u
+
+/**
+ * Whether the error answer of a write leaves its outcome unknown: a 500 that names no exception,
+ * or any status above it. The engine answers an exception with 500 or below and states its type,
+ * and it rolled that write back; a 502 or 504 of a proxy, whatever type its body states, or a
+ * servlet container's error page says nothing about the write behind it, which may have been
+ * applied. Below 500 nothing was applied.
+ * The ONE rule of the family for a write's error answer (a deadline or a broken connection is the
+ * transport's `mayHaveApplied`): no surface calls such a write failed, and none sends it again
+ * before it read the state.
+ */
+export function isOutcomeUnknown(failure: EngineFailure | undefined): boolean {
+  if (failure === undefined || failure.status < 500) return false
+  return failure.status > 500 || !CLASS_NAME.test(failure.engineType ?? "")
+}
+
 /** The rows of a request: `firstResult` and `maxResults`, the engine's paging. */
 export interface OffsetWindow {
   readonly firstResult: number

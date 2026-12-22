@@ -3,13 +3,11 @@
  * built from the helpers of text.ts. Pure.
  */
 
-import type { EndedInstance } from "@miragon/pulse-c7-core"
 import type { AdvanceView } from "./advance.js"
 import type { BatchView } from "./batch.js"
 import type { DeployView } from "./deploy.js"
 import type { RetryView } from "./retry.js"
 import type { StatusView } from "./status-command.js"
-import type { InstanceView } from "./types.js"
 import {
   formatElapsed,
   type HeaderRow,
@@ -25,12 +23,11 @@ function text(lines: readonly string[]): string {
   return `${lines.join("\n")}\n`
 }
 
-/** The instance view below a blank line, when there is one. */
-function instanceBlock(
-  instance: InstanceView | EndedInstance | undefined,
-  maxWidth: number,
-): string[] {
-  return instance === undefined ? [] : ["", ...instanceLines(instance, maxWidth)]
+/** The instance view below a blank line, when there is one; its id for one that was not read. */
+function instanceBlock(instance: DeployView["instance"], maxWidth: number): string[] {
+  if (instance === undefined) return []
+  if (instance.state === undefined) return ["", ...headerBlock([["Process instance", instance.id]])]
+  return ["", ...instanceLines(instance, maxWidth)]
 }
 
 export function advanceText(view: AdvanceView, maxWidth: number): string {
@@ -38,8 +35,23 @@ export function advanceText(view: AdvanceView, maxWidth: number): string {
   const via =
     advanced.via === undefined || advanced.via.length === 0 ? "" : ` via ${advanced.via.join(", ")}`
   const by = advanced.executedBy === undefined ? "" : " (executed by the job executor)"
-  const header = headerBlock([["Advanced", `${advanced.activityId} (${advanced.kind})${via}${by}`]])
+  const unknown = advanced.mayHaveApplied ? " (outcome unknown)" : ""
+  const header = headerBlock([
+    ["Advanced", `${advanced.activityId} (${advanced.kind})${via}${by}${unknown}`],
+  ])
   return text([...header, ...instanceBlock(view.instance, maxWidth)])
+}
+
+/** The cause of an entry: its job's, its failed request after what is known of it, or no run. */
+function entryCause(entry: RetryView["incidents"][number]): string {
+  const { error, retriesSet, mayHaveApplied, executed } = entry
+  if (executed === false) return "not executed"
+  if (error === undefined) return entry.rootCause ?? ""
+  const known = [
+    ...(retriesSet ? ["retries set"] : []),
+    ...(mayHaveApplied ? ["outcome unknown"] : []),
+  ]
+  return known.length === 0 ? error : `${known.join(", ")}: ${error}`
 }
 
 export function retryText(view: RetryView, maxWidth: number): string {
@@ -52,7 +64,7 @@ export function retryText(view: RetryView, maxWidth: number): string {
         TYPE: entry.type,
         ACTIVITY: entry.activityId,
         RESULT: entry.result,
-        "ROOT CAUSE": entry.rootCause ?? entry.error ?? "",
+        "ROOT CAUSE": entryCause(entry),
       })),
       fixed: ["INCIDENT"],
     },

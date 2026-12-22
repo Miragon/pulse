@@ -73,7 +73,9 @@ export interface FailureDetails {
   /**
    * True only for a write (any request not marked as a read) that failed after it may have left
    * (deadline, connection, too large, invalid answer): its outcome is unknown. A read never
-   * carries it, a reading POST included.
+   * carries it, a reading POST included. An error answer (`status`) is the dialect's to judge, by
+   * the `answer` handed over: false there does not say that nothing was applied, since a proxy's
+   * 502 or 504 may stand before a write the server applied.
    */
   readonly mayHaveApplied: boolean
   readonly status?: number

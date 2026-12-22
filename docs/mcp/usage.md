@@ -63,18 +63,18 @@ engine's own words under its **Details**. A row of a table opens what it names o
 other actions sit at its end. Inline a view stays a compact card: a list shows its first rows and
 how many there are, and **Show all** opens it fullscreen where your chat app offers that. An
 instance list by [variable conditions](reference.md#variable-conditions) shows them as chips, each
-removing its condition; the key list before the search adds one.
+removing its condition; its key list adds one.
 
 What the assistant may _change_ depends on the deployment's toolset. A read-only deployment (the
 playground, or any server without login unless its operator widened it) answers every question but
 offers no write tools and no action buttons. Starting instances, completing tasks, retries and
 resolving incidents need `operations` (the default with login); deletions, modifications, migrations
 and signals need `admin`, which an operator has to enable explicitly. A Camunda 8 cluster takes
-three writes where its profile says `"readOnly": false` on a server with login, each with the
-rights of the server's own client: the retry of an incident and the change of a variable under
+three writes where its profile says `"readOnly": false` on a server with login, each with the rights
+of the server's own client: the retry of an incident and the change of a variable under
 `operations`, the cancel of a root instance with a reason under `admin`
-([Camunda 8](camunda8.md#a-profile)). Each of those `admin` writes
-runs in two steps: its first call sends nothing and answers a plan (the requests, IDs, engine and
+([Camunda 8](camunda8.md#a-profile)). Each of those `admin` writes, and a message to every match, runs in two
+steps: its first call sends nothing and answers a plan (the requests, targets, engine and
 environment), and each call with the plan's arguments and token, from the same user within five
 minutes, writes, or fails where an earlier one ended its target
 ([Operations](operations.md#observability)); a chat app with MCP elicitation (protocol 2026-07-28)

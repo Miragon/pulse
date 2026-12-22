@@ -153,7 +153,7 @@ async function cluster(routes: Readonly<Record<string, RawRoute>>) {
 }
 
 const auditOf = (outcome: string, reference: string) =>
-  `write engine_change_variable ${outcome} ref=${reference} engine="c8" caller="alice" processInstanceId="${KEY}"`
+  `write engine_change_variable ${outcome} ref=${reference} engine="c8" caller="alice" processInstanceId="${KEY}" variableName="ledger"`
 
 const change = (valueJson = BEYOND_2_53) => ({
   processInstanceId: KEY,

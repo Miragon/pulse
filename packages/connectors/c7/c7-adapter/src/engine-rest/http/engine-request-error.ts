@@ -1,4 +1,4 @@
-import { isMissing } from "@miragon/pulse-c7-core"
+import { type EngineFailure, isMissing, isOutcomeUnknown } from "@miragon/pulse-c7-core"
 
 export type EngineRequestFailure =
   | "refused"
@@ -15,6 +15,7 @@ export type TokenRequestFailure = Exclude<EngineRequestFailure, "refused" | "rea
 export interface EngineRequestDetails {
   readonly engineType?: string
   readonly hint?: string
+  readonly mayHaveApplied?: boolean
   readonly cause?: unknown
 }
 
@@ -24,6 +25,7 @@ export class EngineRequestError extends Error {
   override readonly name = "EngineRequestError"
   readonly engineType: string | undefined
   readonly hint: string | undefined
+  readonly mayHaveApplied: boolean
 
   private constructor(
     message: string,
@@ -34,6 +36,7 @@ export class EngineRequestError extends Error {
     super(message, details.cause === undefined ? {} : { cause: details.cause })
     this.engineType = details.engineType
     this.hint = details.hint
+    this.mayHaveApplied = details.mayHaveApplied === true
   }
 
   static refused(message: string, details: EngineRequestDetails = {}): EngineRequestError {
@@ -76,22 +79,26 @@ export class EngineRequestError extends Error {
     return error instanceof EngineRequestError ? error.hint : undefined
   }
 
+  static namesNoException(error: unknown): boolean {
+    return (
+      error instanceof EngineRequestError && isOutcomeUnknown(EngineRequestError.answerOf(error))
+    )
+  }
+
   static isMissingResource(error: unknown): boolean {
     if (!(error instanceof EngineRequestError)) {
       return false
     }
     const gone = error.status === 500 && error.engineType === RESOURCE_GONE
-    return error.failure === "refused" || EngineRequestError.isMissing404(error) || gone
+    return error.failure === "refused" || isMissing(EngineRequestError.answerOf(error)) || gone
   }
 
-  private static isMissing404(error: EngineRequestError): boolean {
+  private static answerOf(error: EngineRequestError): EngineFailure | undefined {
     if (error.status === undefined) {
-      return false
+      return undefined
     }
-    return isMissing(
-      error.engineType === undefined
-        ? { status: error.status }
-        : { status: error.status, engineType: error.engineType },
-    )
+    return error.engineType === undefined
+      ? { status: error.status }
+      : { status: error.status, engineType: error.engineType }
   }
 }
