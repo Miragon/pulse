@@ -158,6 +158,7 @@ services:
       # READ-ONLY (the boot log names the effective toolsets). To exercise write
       # paths, name the toolset explicitly, e.g. add
       #   - MCP_ACTIVE_MODULES=engine:operations
+      #   - MCP_ALLOW_UNAUTHENTICATED_WRITES=true
       # (engine:admin for delete/modify/migrations/signals; deployments also
       # need ENGINE_ALLOW_DEPLOYMENTS=true). Safe here only because the port is
       # bound to 127.0.0.1; never widen an unauthenticated server reachable

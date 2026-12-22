@@ -49,6 +49,7 @@ import { installMcpRequestContext } from "./request-context.js"
 import { REQUEST_LOG_LEVEL_ENV_VAR, requestLogLevelWarning } from "./request-log.js"
 import { createModuleRegistry, type ModuleRegistrations } from "./tool-registration.js"
 import { registeringWith } from "./tool-registrar.js"
+import { UNAUTHENTICATED_WRITES_ENV_VAR } from "./unauthenticated-writes.js"
 import { viewPrelude } from "./protocol/view-name.js"
 import { labelBootError } from "./boot-error.js"
 import { failureText } from "./log-text.js"
@@ -128,9 +129,9 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 
 /**
  * What the boot itself reads: the listener's port and bind address, the HTTP edge, the OAuth
- * provider variables, the web app's sign-in, the module selection, the switch that logs why a
- * bearer token was refused, the request-log level (the boot warns at debug/trace) and the keys of
- * the write plans' tokens.
+ * provider variables, the web app's sign-in, the module selection, the yes to its writes without
+ * OAuth, the switch that logs why a bearer token was refused, the request-log level (the boot warns
+ * at debug/trace) and the keys of the write plans' tokens.
  */
 const BOOT_ENV_VARS: readonly string[] = [
   "PORT",
@@ -140,6 +141,7 @@ const BOOT_ENV_VARS: readonly string[] = [
   OAUTH_DEBUG_ENV_VAR,
   ...WEB_ENV_VARS,
   "MCP_ACTIVE_MODULES",
+  UNAUTHENTICATED_WRITES_ENV_VAR,
   REQUEST_LOG_LEVEL_ENV_VAR,
   PLAN_KEYS_ENV_VAR,
 ]
@@ -255,9 +257,9 @@ function resolveSelection<TShared extends object>(
   const label = options.info.name
   // An unknown or repeated module name first, before the OAuth line could read like a healthy boot.
   composition.activeModules(env)
-  composition.warnUnknownEnvVars(env)
+  const unread = composition.warnUnknownEnvVars(env)
   const edge = resolveHttpEdgePolicy(env)
-  const oauth = options.oauth ?? oauthFromEnv(env, label)
+  const oauth = options.oauth ?? oauthFromEnv(env, label, unread)
   const resource = oauthResource(oauth, env, label)
   const webSettings = readWebSettings(env, {
     provider: oauth,

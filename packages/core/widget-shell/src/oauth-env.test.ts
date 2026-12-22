@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { OAUTH_DEBUG_ENV_VAR, OAUTH_ENV_VARS, oauthFromEnv } from "./oauth-env.js"
+import { OIDC_ENV } from "./oauth-oidc.js"
 import { describeOAuthTokens } from "./oauth-providers.js"
 
 const KEYCLOAK = {
@@ -9,7 +10,13 @@ const KEYCLOAK = {
 const AUTH0 = { MCP_OAUTH_AUTH0_DOMAIN: "tenant.auth0.com" }
 const OIDC = { MCP_OAUTH_OIDC_ISSUER: "https://fs.example.com/adfs" }
 
-const fromEnv = (env: NodeJS.ProcessEnv) => oauthFromEnv(env, "test-root")
+/** With what the boot's typo warner leaves unread: a server without modules reads only these. */
+const fromEnv = (env: NodeJS.ProcessEnv) =>
+  oauthFromEnv(
+    env,
+    "test-root",
+    Object.keys(env).filter((name) => ![...OAUTH_ENV_VARS, OAUTH_DEBUG_ENV_VAR].includes(name)),
+  )
 
 /** The token the verifier hands `mapAuthInfo` once it verified the JWT. */
 const verified = (payload: Record<string, unknown>) => ({
@@ -55,7 +62,7 @@ describe("oauthFromEnv: the providers", () => {
     expect(fromEnv({})).toBeUndefined()
     expect(warn).toHaveBeenCalledOnce()
     expect(warn.mock.calls[0][0]).toBe(
-      "[test-root] No OAuth provider is configured (MCP_OAUTH_*), so there is no caller identity: a module with toolsets runs its read-only floor unless MCP_ACTIVE_MODULES names a toolset, and a module without toolsets registers every tool. Set one provider's MCP_OAUTH_* variables, or widen with MCP_ACTIVE_MODULES=<module>:<toolset> (anyone who reaches this port gets that surface).",
+      "[test-root] No OAuth provider is configured (MCP_OAUTH_*), so there is no caller identity: a module with toolsets runs its read-only floor unless MCP_ACTIVE_MODULES names a toolset, and a module without toolsets registers every tool. Set one provider's MCP_OAUTH_* variables, or widen with MCP_ACTIVE_MODULES=<module>:<toolset> and MCP_ALLOW_UNAUTHENTICATED_WRITES=true (anyone who reaches this port gets that surface).",
     )
   })
 
@@ -250,16 +257,12 @@ describe("oauthFromEnv: Microsoft Entra ID", () => {
 })
 
 describe("oauthFromEnv: what fails the boot", () => {
-  // The typo warner speaks for these: none of them asks this reader for anything.
+  // The typo warner speaks for these: none of them is under MCP_OAUTH_.
   it.each([
     "MCP_OAUTH",
-    "MCP_OAUTH_KEYCLOAK_AUDIENCE",
-    "MCP_OAUTH_CLERK_FRONTEND_API_URL",
-    "MCP_OAUTH_KEYCLOAK_REALMS",
     "MCP_FOO_OAUTH_KEYCLOAK_AUDIENCE",
     "MCP_OAUH_KEYCLOAK_SERVER_URL",
     "MCP_AUTH0_DOMAIN",
-    "MCP_OAUTH_CALLBACK_URL",
     "MCP_INSPECTOR_OAUTH_STATE_PATH",
   ])(
     "takes %s for no provider: without one it boots without OAuth, next to one it changes nothing",
@@ -276,11 +279,11 @@ describe("oauthFromEnv: what fails the boot", () => {
     ["MCP_OAUTH_OIDC_SCOPE", "MCP_OAUTH_OIDC_SCOPES", "OpenID Connect", "MCP_OAUTH_OIDC_"],
     ["MCP_OAUTH_OIDC_CLIENT_ID", "MCP_OAUTH_OIDC_CLIENT_IDS", "OpenID Connect", "MCP_OAUTH_OIDC_"],
     ["MCP_OAUTH_OIDC_ISUER", "MCP_OAUTH_OIDC_ISSUER", "OpenID Connect", "MCP_OAUTH_OIDC_"],
-    // A tie goes to the first: ISSUER and SCOPES are both six edits away.
-    ["MCP_OAUTH_OIDC_", "MCP_OAUTH_OIDC_ISSUER", "OpenID Connect", "MCP_OAUTH_OIDC_"],
     ["MCP_OAUTH_ENTRA_SCOPES", "MCP_OAUTH_ENTRA_SCOPE", "Entra ID", "MCP_OAUTH_ENTRA_"],
     ["MCP_OAUTH_ENTRA_CLIENT_ID", "MCP_OAUTH_ENTRA_CLIENT_IDS", "Entra ID", "MCP_OAUTH_ENTRA_"],
     ["MCP_OAUTH_ENTRA_TENANT", "MCP_OAUTH_ENTRA_TENANT_ID", "Entra ID", "MCP_OAUTH_ENTRA_"],
+    ["MCP_OAUTH_KEYCLOAK_REALMS", "MCP_OAUTH_KEYCLOAK_REALM", "Keycloak", "MCP_OAUTH_KEYCLOAK_"],
+    ["MCP_OAUTH_WORKOS_DOMAIN", "MCP_OAUTH_WORKOS_SUBDOMAIN", "WorkOS", "MCP_OAUTH_WORKOS_"],
   ])(
     "refuses %s under its provider's prefix, with a provider or without, naming %s",
     (name, meant, provider, prefix) => {
@@ -290,9 +293,61 @@ describe("oauthFromEnv: what fails the boot", () => {
     },
   )
 
-  it("takes a blank variable under such a prefix for unset, as every provider variable", () => {
+  // Nearest to KEYCLOAK_URL is the realm, four edits away: a guess there would mislead.
+  it.each([
+    [
+      "MCP_OAUTH_KEYCLOAK_URL",
+      "Keycloak provider reads MCP_OAUTH_KEYCLOAK_SERVER_URL, MCP_OAUTH_KEYCLOAK_REALM",
+    ],
+    ["MCP_OAUTH_AUTH0_DOMAIN_URL", "Auth0 provider reads MCP_OAUTH_AUTH0_DOMAIN"],
+    ["MCP_OAUTH_BETTER_AUTH_SECRET", "Better Auth provider reads MCP_OAUTH_BETTER_AUTH_URL"],
+    ["MCP_OAUTH_CONVEX_URL", "Convex provider reads MCP_OAUTH_CONVEX_AUTH_URL"],
+    [
+      "MCP_OAUTH_OIDC_ISSUER_URL",
+      `OpenID Connect provider reads ${Object.values(OIDC_ENV).join(", ")}`,
+    ],
+  ])("refuses %s with what its provider reads, where none is close", (name, reads) => {
+    expect(() => fromEnv({ [name]: "pulse" })).toThrow(
+      `${name} is no variable the server reads (the ${reads}): under `,
+    )
+  })
+
+  it.each([
+    ["MCP_OAUTH_KEYCLOK_REALM", " (did you mean MCP_OAUTH_KEYCLOAK_REALM?)"],
+    ["MCP_OAUTH_AUTHO_DOMAIN", " (did you mean MCP_OAUTH_AUTH0_DOMAIN?)"],
+    ["MCP_OAUTH_ENTRAID_TENANT_ID", " (did you mean MCP_OAUTH_ENTRA_TENANT_ID?)"],
+    ["MCP_OAUTH_DEBG", " (did you mean MCP_OAUTH_DEBUG?)"],
+    ["MCP_OAUTH_CLERK_FRONTEND_API_URL", ""],
+  ])(
+    "refuses %s under no provider's prefix, naming the variable meant only where one is close",
+    (name, hint) => {
+      const refusal = `${name} is no variable the server reads${hint}: under MCP_OAUTH_ a misspelled variable would drop the provider, so the boot refuses it. Correct or unset it.`
+      expect(() => fromEnv({ [name]: "pulse" })).toThrow(refusal)
+      expect(() => fromEnv({ ...KEYCLOAK, [name]: "pulse" })).toThrow(refusal)
+    },
+  )
+
+  it.each([
+    "MCP_OAUTH_PROXY_SERVICE_HOST",
+    "MCP_OAUTH_PROXY_SERVICE_PORT",
+    "MCP_OAUTH_PROXY_SERVICE_PORT_HTTP",
+    "MCP_OAUTH_PROXY_PORT",
+    "MCP_OAUTH_PROXY_PORT_80_TCP",
+    "MCP_OAUTH_PROXY_PORT_80_TCP_ADDR",
+    "MCP_OAUTH_KEYCLOAK_SERVICE_HOST",
+  ])("takes %s, which Kubernetes sets for a Service, for no misspelling", (name) => {
+    expect(fromEnv({ [name]: "10.0.0.1" })).toBeUndefined()
+    expect(() => fromEnv({ ...KEYCLOAK, [name]: "10.0.0.1" })).not.toThrow()
+  })
+
+  it("takes a variable something else of the server reads, which the boot does not hand it", () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
-    expect(fromEnv({ MCP_OAUTH_OIDC_SCOPE: " ", MCP_OAUTH_ENTRA_SCOPES: "" })).toBeUndefined()
+    expect(oauthFromEnv({ MCP_OAUTH_CALLBACK_URL: "http://x" }, "test-root", [])).toBeUndefined()
+  })
+
+  it("takes a blank variable the server does not read for unset, as every provider variable", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    expect(fromEnv({ MCP_OAUTH_OIDC_SCOPE: " ", MCP_OAUTH_KEYCLOK_REALM: "" })).toBeUndefined()
   })
 
   // The boot reads the env it was handed; a variable only process.env holds is not its setting.

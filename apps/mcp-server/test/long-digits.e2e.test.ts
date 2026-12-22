@@ -62,6 +62,7 @@ beforeEach(async () => {
   engine = await startEngine()
   stubNeutralEnv({
     MCP_ACTIVE_MODULES: "engine:operations",
+    MCP_ALLOW_UNAUTHENTICATED_WRITES: "true",
     ENGINE_BASE_URL: `${engine.url}/engine-rest`,
   })
   composed = await createApp(process.env, { bundle: { jsPath: FIXTURE_JS } })

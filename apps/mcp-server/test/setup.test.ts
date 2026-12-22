@@ -36,6 +36,23 @@ describe("the app's module list and its wiring", () => {
     },
   )
 
+  it.each([
+    ["read-only without anything", {}, "read-only"],
+    [
+      "for writes without OAuth on the operator's yes",
+      { MCP_ACTIVE_MODULES: "engine:admin", MCP_ALLOW_UNAUTHENTICATED_WRITES: "true" },
+      "admin",
+    ],
+  ])("boots %s", async (_case, env, toolset) => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    stubNeutralEnv(env)
+    const { boot } = await createApp()
+    expect(boot.authenticated).toBe(false)
+    expect(boot.toolsets).toMatchObject([{ module: "engine", toolset }])
+    expect(warn.mock.calls.flat().join("\n")).toContain("anyone who reaches this port")
+  })
+
   // The production path: the env default, no oauth seam, the default bundle path.
   it("boots authenticated from the process env when one provider's variables are set", async () => {
     vi.spyOn(console, "info").mockImplementation(() => {})

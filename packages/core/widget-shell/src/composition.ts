@@ -1,5 +1,7 @@
 import type { ModuleServer } from "./module-server.js"
+import { OAUTH_ENV_PREFIX } from "./oauth-env.js"
 import type { ToolsetSource, ToolsetVocabulary } from "./toolsets.js"
+import { guardUnauthenticatedWrites } from "./unauthenticated-writes.js"
 
 /** What a module hands the boot. */
 export interface ModulePlugin {
@@ -111,7 +113,10 @@ export interface ModuleComposition<TShared> {
   knownEnvVars: ReadonlySet<string>
   /** Unset/`all` = every module; an unknown name fails the boot, listing the known modules. */
   activeModules: (env?: NodeJS.ProcessEnv) => ActiveModuleRef[]
-  /** Call once per boot; derive the plugins and the boot log from the result. */
+  /**
+   * Call once per boot; derive the plugins and the boot log from the result. Without OAuth it
+   * throws on a toolset above its module's read-only floor (`guardUnauthenticatedWrites`).
+   */
   resolveBoot: (env?: NodeJS.ProcessEnv, options?: ResolveBootOptions) => ResolvedBoot
   /** `boot` defaults to an unauthenticated one, as `resolveBoot`'s does. */
   pluginsFor: (entries: ModuleEntry[], shared: TShared, boot?: ModuleBoot) => ModulePlugin[]
@@ -263,6 +268,11 @@ export function composeModules<TShared>(options: {
         },
       }
     })
+    // A module without toolsets has no floor and passes: the boot warns of each write it registers.
+    const aboveFloor = toolsets
+      .filter(({ module, toolset }) => toolset !== registry[module].toolsets?.fallback)
+      .map(({ module, toolset }) => `${module}:${toolset}`)
+    guardUnauthenticatedWrites(env, label, { authenticated, aboveFloor })
     return { authenticated, entries, toolsets }
   }
 
@@ -276,8 +286,11 @@ export function composeModules<TShared>(options: {
         .map((entry) => registry[entry.app].createPlugin(entry.config, shared, boot))
     },
     warnUnknownEnvVars(env = process.env) {
-      // `<KNOWN_VAR>_*` (ENGINE_PASSWORD_FILE, …) addresses OTHER processes, never a typo.
+      // `<KNOWN_VAR>_*` (ENGINE_PASSWORD_FILE, …) addresses OTHER processes, never a typo. Not
+      // under MCP_OAUTH_, which holds no secret to hand over: MCP_OAUTH_OIDC_ISSUER_URL is a typo,
+      // and `oauthFromEnv` refuses it.
       const extendsKnownVar = (name: string) =>
+        !name.startsWith(OAUTH_ENV_PREFIX) &&
         [...knownEnvVars].some((knownName) => name.startsWith(`${knownName}_`))
       const referenced = referencedBy(env)
       const unknown = Object.keys(env).filter(

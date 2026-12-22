@@ -119,9 +119,10 @@ unknown suffix warns and falls back to read-only, even under OAuth.
 
 `engine_create_deployment` additionally needs `ENGINE_ALLOW_DEPLOYMENTS=true`: deploying a BPMN or
 DMN runs code inside the engine JVM (JUEL expressions, scripts). The full surface is
-`MCP_ACTIVE_MODULES=engine:admin` plus that flag, never on a server the network can reach without
-authentication. A gateway or reverse proxy that terminates auth in front of the server is invisible
-to it, so such a deployment runs read-only until it names its toolsets.
+`MCP_ACTIVE_MODULES=engine:admin` plus that flag. Without an OAuth provider a toolset above
+read-only fails the boot unless `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` allows it: only where
+trusted callers alone reach the server, or a gateway in front terminates auth, which it cannot
+see.
 
 A destructive write (`destructiveHint: true`) or a bulk one (a list of target IDs), today every
 admin write but suspension, answers a call without `planToken` with its plan (requests, IDs, engine,
