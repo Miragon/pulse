@@ -23,6 +23,7 @@ import { basename, dirname, join } from "node:path"
 import { setTimeout as delay } from "node:timers/promises"
 import { usageError } from "../errors.js"
 import type { DirectoryEntry, FileSystem, OutputStream, PathKind, Runtime } from "../runtime.js"
+import { append } from "./append.js"
 import { openBrowser } from "./browser.js"
 import { runCommand } from "./command.js"
 import { withLock } from "./lock.js"
@@ -216,6 +217,7 @@ const nodeFileSystem: FileSystem = {
     if (options?.exclusive === true) await writeNewFile(path, data, mode)
     else await (mode === undefined ? writeFile(path, data) : writePrivateFile(path, data, mode))
   },
+  append,
   async mkdir(path, options) {
     await mkdir(path, {
       recursive: true,

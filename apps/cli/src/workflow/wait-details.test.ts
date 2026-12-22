@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest"
 import { depsOf } from "../../test/support/engine-port.js"
-import { engineError, fakeServer, json } from "../../test/support/fake-fetch.js"
+import { engineError, fakeServer, gatewayTimeout, json } from "../../test/support/fake-fetch.js"
 import { WorkflowEngine } from "../../test/support/workflow-engine.js"
 import { IDLE, setup, VIEW } from "../../test/support/workflow-wait.js"
 import { waitAndInspect } from "./wait.js"
@@ -131,6 +131,56 @@ describe("waitAndInspect details", () => {
       code: "INCIDENT",
       details: { data: { incidents: [] } },
     })
+  })
+})
+
+describe("wait --execute-jobs when a request fails", () => {
+  /** The engine at the job of `book`, whose execution `answer` answers; `broken` reads after it fail. */
+  function gatewayAt(broken: RegExp, answer: () => Response = gatewayTimeout) {
+    const engine = new WorkflowEngine("book")
+    let executed = false
+    const fetch: typeof globalThis.fetch = (input, init) => {
+      const url = input instanceof Request ? input.url : String(input)
+      if (url.endsWith("/execute")) {
+        executed = true
+        return Promise.resolve(answer())
+      }
+      return executed && broken.test(url)
+        ? Promise.resolve(engineError(500, "ProcessEngineException", "database gone"))
+        : engine.fetch(input, init)
+    }
+    return depsOf(fetch)
+  }
+  const target = { id: "pi-1", known: true }
+  const settings = { ...IDLE, executeJobs: true }
+  const unknown = { code: "HTTP_SERVER_ERROR", details: { status: 504, mayHaveApplied: true } }
+
+  it("prints the instance, then the error of the execution", async () => {
+    const deps = gatewayAt(/^$/)
+    const result = await waitAndInspect(deps, target, settings, VIEW)
+    // `pulse advance` would execute the job a second time
+    const next = ["pulse inspect pi-1"]
+    expect(result.view).toMatchObject({ id: "pi-1", waitingAt: [{ jobId: "job-1" }], next })
+    expect(result.view).not.toHaveProperty("waited")
+    expect(result.failure).toMatchObject(unknown)
+    expect(deps.sleeps).toEqual([])
+  })
+
+  it("names the instance of a job that failed, also where that job cannot be read after it", async () => {
+    const failed = engineError(500, "ProcessEngineException", "boom")
+    const { failure } = await waitAndInspect(
+      gatewayAt(/\/job\/job-1$/, () => failed),
+      target,
+      settings,
+      VIEW,
+    )
+    expect(failure).toMatchObject({ code: "JOB_FAILED" })
+    expect(failure?.details.hint).toMatch(/^`pulse inspect pi-1 --stacktrace`/)
+  })
+
+  it("keeps that error when the instance cannot be read after it", async () => {
+    const reading = waitAndInspect(gatewayAt(/process-instance/), target, settings, VIEW)
+    await expect(reading).rejects.toMatchObject(unknown)
   })
 })
 

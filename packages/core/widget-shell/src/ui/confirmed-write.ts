@@ -1,6 +1,6 @@
 /**
  * A widget's write through a registrar tool that may plan first (W7 (c) of #842,
- * protocol/write-plan.ts): a destructive or bulk write answers its first call with its plan and
+ * protocol/write-plan.ts): a write that plans answers its first call with its plan and
  * sends nothing, and only a second call with the same arguments and the plan's token writes. The
  * hook does that step itself, so a plan never reads as done: `run` sends the first call, a plan
  * waits in `plan` for the person's yes in the widget's `ConfirmDialog` (which may show what it

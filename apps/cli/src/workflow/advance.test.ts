@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import { depsOf } from "../../test/support/engine-port.js"
-import { engineError, fakeServer, json, noContent } from "../../test/support/fake-fetch.js"
+import {
+  engineError,
+  fakeServer,
+  gatewayTimeout,
+  json,
+  noContent,
+} from "../../test/support/fake-fetch.js"
 import {
   activity,
   activityTree,
@@ -14,6 +20,7 @@ import {
 } from "@miragon/pulse-c7-core/testing"
 import { WorkflowEngine } from "../../test/support/workflow-engine.js"
 import { advance, type AdvanceOptions } from "./advance.js"
+import { advanceText } from "./text-views.js"
 
 const BASE: AdvanceOptions = {
   selection: { id: P, latest: false },
@@ -136,6 +143,50 @@ describe("advance", () => {
     await expect(advance(depsOf(unlockFails.fetch), BASE)).rejects.toMatchObject({
       code: "HTTP_CLIENT_ERROR",
     })
+  })
+
+  it("keeps the lock and reports it when completing has an unknown outcome", async () => {
+    // an unlock could undo a completion still on its way, or hand the task to another worker
+    const server = chargeEngine({ workerId: "pulse-cli" }, gatewayTimeout)
+    const result = await advance(depsOf(server.fetch), {
+      ...BASE,
+      wait: {
+        conditions: [{ kind: "ended" }],
+        timeoutMs: 1000,
+        failOnIncident: true,
+        executeJobs: false,
+      },
+    })
+    if (result.kind !== "view") throw new Error("expected a view")
+    expect(result.view).toMatchObject({
+      advanced: {
+        via: ["POST /external-task/et-1/lock", "POST /external-task/et-1/complete"],
+        mayHaveApplied: true,
+      },
+      instance: {
+        waitingAt: [{ externalTaskId: "et-1", workerId: "pulse-cli" }],
+        next: [`pulse inspect ${P}`],
+      },
+    })
+    expect(result.view.instance).not.toHaveProperty("waited")
+    expect(result.failure).toMatchObject({
+      code: "HTTP_SERVER_ERROR",
+      details: { status: 504, mayHaveApplied: true },
+    })
+    expect(advanceText(result.view, 200)).toMatch(
+      /^Advanced {2}charge \(externalTask\) via POST \S+, POST \S+ \(outcome unknown\)\n/,
+    )
+    expect(
+      server.requests.filter((request) => request.method === "POST").map((request) => request.path),
+    ).toEqual(["/external-task/et-1/lock", "/external-task/et-1/complete"])
+  })
+
+  it("fails with the error alone when the only write has an unknown outcome", async () => {
+    const server = chargeEngine({}).on("POST", "/external-task/et-1/lock", gatewayTimeout)
+    await expect(advance(depsOf(server.fetch), BASE)).rejects.toMatchObject({
+      details: { status: 504, mayHaveApplied: true },
+    })
+    expect(server.requests.filter((request) => request.method === "POST")).toHaveLength(1)
   })
 
   it("refuses a lock of another worker before any write", async () => {

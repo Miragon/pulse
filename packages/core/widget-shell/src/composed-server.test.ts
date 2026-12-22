@@ -192,6 +192,7 @@ describe("createComposedServer: boot", () => {
         "MCP_OAUTH_DEBUG",
         ...WEB_ENV_VARS,
         "MCP_ACTIVE_MODULES",
+        "MCP_ALLOW_UNAUTHENTICATED_WRITES",
         "MCP_LOG_LEVEL",
         "MCP_PLAN_KEYS",
         "ALPHA_URL",

@@ -144,6 +144,17 @@ describe("renderError as JSON", () => {
     )
   })
 
+  it("renders an unknown outcome right after the status", () => {
+    const error = new PulseCliError("HTTP_SERVER_ERROR", "HTTP 504 Gateway Timeout", {
+      hint: "Check the state.",
+      status: 504,
+      mayHaveApplied: true,
+    })
+    expect(renderError(error, "json")).toBe(
+      '{"error":{"code":"HTTP_SERVER_ERROR","exitCode":7,"message":"HTTP 504 Gateway Timeout","status":504,"mayHaveApplied":true,"hint":"Check the state."}}\n',
+    )
+  })
+
   it("renders only code, exit code and message for plain errors", () => {
     expect(renderError(usageError("Missing argument <id>"), "json")).toBe(
       '{"error":{"code":"USAGE","exitCode":2,"message":"Missing argument <id>"}}\n',

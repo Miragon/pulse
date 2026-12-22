@@ -24,12 +24,13 @@ export interface BootedComposition {
  * Boots the REAL composition in-process (`createApp`, exactly what `src/index.ts` runs, with a
  * stand-in widget bundle) and lists its tools. The env is neutral (`stubNeutralEnv`): no OAuth,
  * edge override or toolset from the developer's shell, and a dead engine URL: tools register
- * fine; only actual calls would fail. Undo the env with `vi.unstubAllEnvs()`.
+ * fine; only actual calls would fail. A toolset above the read-only floor boots without OAuth only
+ * with the yes set here; nothing but the test reaches it. Undo the env with `vi.unstubAllEnvs()`.
  */
 export async function bootComposition(
   env: Record<string, string | undefined> = {},
 ): Promise<BootedComposition> {
-  stubNeutralEnv(env)
+  stubNeutralEnv({ MCP_ALLOW_UNAUTHENTICATED_WRITES: "true", ...env })
   const composed = await createApp(process.env, { bundle: { jsPath: FIXTURE_JS } })
   const app = await composed.listen({ port: 0, host: "127.0.0.1" })
   const origin = `http://127.0.0.1:${app.port}`

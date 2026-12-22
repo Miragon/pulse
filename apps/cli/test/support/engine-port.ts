@@ -13,6 +13,8 @@ import { BASE_URL } from "./fake-fetch.js"
 export interface PortOptions {
   readonly engine?: string
   readonly auth?: AuthProvider
+  /** The deadline of a request, for an engine that never answers; default 5000. */
+  readonly timeoutMs?: number
 }
 
 export function portOf(fetch: typeof globalThis.fetch, options: PortOptions = {}): EnginePort {
@@ -27,7 +29,7 @@ export function portOf(fetch: typeof globalThis.fetch, options: PortOptions = {}
       url: BASE_URL,
       fetch,
       auth: options.auth ?? noAuth(),
-      timeoutMs: 5000,
+      timeoutMs: options.timeoutMs ?? 5000,
       now: () => 0,
       isSecretHeader,
     }),
@@ -40,10 +42,11 @@ export { fakeClock }
 export function depsOf(
   fetch: typeof globalThis.fetch,
   onSleep?: () => void,
+  options: PortOptions = {},
 ): WaitDeps & { readonly sleeps: number[] } {
   const clock = fakeClock()
   return {
-    port: portOf(fetch),
+    port: portOf(fetch, options),
     now: clock.now,
     sleeps: clock.sleeps,
     sleep: async (ms) => {

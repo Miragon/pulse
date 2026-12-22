@@ -23,8 +23,8 @@ primary_region = "fra"
   # engine writes. An unauthenticated boot already
   # defaults to read-only; the explicit pin keeps it that way should someone
   # add an OAuth provider or widen a default. Never widen it here and never set
-  # ENGINE_ALLOW_DEPLOYMENTS on this app: deploying a BPMN runs code inside
-  # the engine JVM. A Fly SECRET of the same name
+  # MCP_ALLOW_UNAUTHENTICATED_WRITES or ENGINE_ALLOW_DEPLOYMENTS on this app:
+  # deploying a BPMN runs code inside the engine JVM. A Fly SECRET of the same name
   # overrides [env]: if `fly secrets list -a miragon-ai-playground` shows
   # MCP_ACTIVE_MODULES, keep it in sync with this value (or unset it).
   MCP_ACTIVE_MODULES = "engine:read-only"

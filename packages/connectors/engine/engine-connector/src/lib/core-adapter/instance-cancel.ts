@@ -16,7 +16,8 @@
  *   instance read (a 503 cannot tell an unknown key from a busy cluster), then its cancellation.
  *
  * Each refusal before a write left is `refused` in the audit line; a failure that may have applied
- * (a cluster's 504) says so once. The plan of the call names the requests of the cancel it shows.
+ * (a cluster's 504, a proxy's) says so once. The plan of the call names the requests of the cancel
+ * it shows.
  */
 
 import { deleteProcessInstance } from "@miragon/pulse-c7-client/sdk"

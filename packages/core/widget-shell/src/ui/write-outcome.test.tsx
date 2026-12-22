@@ -16,9 +16,9 @@ afterEach(cleanup)
  */
 
 const TIMED_OUT =
-  "engine prod did not respond within 30000 ms (timeout) — the PUT may still have been applied; check the current state before retrying"
+  "engine prod did not respond within 30000 ms (timeout) — the PUT may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it"
 const CUT_OFF =
-  "connection to engine prod failed (UND_ERR_SOCKET) — the POST may still have been applied; check the current state before retrying"
+  "connection to engine prod failed (UND_ERR_SOCKET) — the POST may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it"
 
 const MAY_HAVE_APPLIED = {
   en: "It may have worked anyway. Check the current state before you try again.",

@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest"
 import { fakeClock, portOf } from "../../test/support/engine-port.js"
 import {
   connectionRefused,
+  connectionReset,
   engineError,
   fakeServer,
+  gatewayTimeout,
   json,
+  noAnswer,
   noContent,
   text,
 } from "../../test/support/fake-fetch.js"
@@ -68,6 +71,41 @@ describe("executeJob", () => {
     })
   })
 
+  describe("when a read after the engine's answer fails", () => {
+    const failing = (message: string) =>
+      fakeServer().on(
+        "POST",
+        "/job/j1/execute",
+        engineError(404, "InvalidRequestException", message),
+      )
+
+    it("is failed with the engine's message: the job ran, whatever its stacktrace says", async () => {
+      const server = failing("boom")
+        .on("GET", "/job/j1", json(JOB))
+        .on("GET", "/job/j1/stacktrace", gatewayTimeout)
+      expect(await run(server).result).toEqual({
+        result: "failed",
+        jobId: "j1",
+        message: "boom",
+        rootCause: "boom",
+        activityId: "book",
+        processInstanceId: "p1",
+      })
+    })
+
+    it("asks for no stacktrace once the job cannot be read", async () => {
+      const server = failing("boom").on("GET", "/job/j1", gatewayTimeout)
+      const failed = { result: "failed", jobId: "j1", message: "boom", rootCause: "boom" }
+      expect(await run(server).result).toEqual(failed)
+      expect(server.requests.map(({ path }) => path)).toEqual(["/job/j1/execute", "/job/j1"])
+    })
+
+    it("is executed by the job executor where the engine's answer knows no such job", async () => {
+      const server = failing("No job found with id 'j1'").on("GET", "/job/j1", gatewayTimeout)
+      expect(await run(server).result).toEqual({ result: "executed", executedBy: "jobExecutor" })
+    })
+  })
+
   it("reads the job again after an optimistic locking conflict: gone means executed", async () => {
     const server = fakeServer()
       .on("POST", "/job/j1/execute", engineError(500, "OptimisticLockingException", "conflict"))
@@ -75,6 +113,14 @@ describe("executeJob", () => {
     const { result, clock } = run(server)
     expect(await result).toEqual({ result: "executed", executedBy: "jobExecutor" })
     expect(clock.sleeps).toEqual([250])
+  })
+
+  it("keeps the engine's conflict where the job cannot be read after it", async () => {
+    const conflict = engineError(500, "OptimisticLockingException", "conflict")
+    const server = fakeServer()
+      .on("POST", "/job/j1/execute", conflict)
+      .on("GET", "/job/j1", gatewayTimeout)
+    expect(await run(server).result).toMatchObject({ result: "failed", message: "conflict" })
   })
 
   it("tries once more after a conflict when the job is still there", async () => {
@@ -116,6 +162,35 @@ describe("executeJob", () => {
     await expect(executeJob(portOf(offline), "j1", fakeClock().sleep)).rejects.toMatchObject({
       code: "NETWORK",
     })
+  })
+})
+
+describe("executeJob without an answer about the job", () => {
+  it.each<[string, () => Response | Promise<Response>, Record<string, unknown>]>([
+    ["a gateway's 504", gatewayTimeout, { status: 504, mayHaveApplied: true }],
+    [
+      "an empty 502",
+      () => new Response(null, { status: 502 }),
+      { status: 502, mayHaveApplied: true },
+    ],
+    ["the deadline", noAnswer, { mayHaveApplied: true }],
+    [
+      "a connection that broke",
+      () => {
+        throw connectionReset()
+      },
+      { mayHaveApplied: true },
+    ],
+    ["a gateway's 429", () => new Response("slow down", { status: 429 }), { status: 429 }],
+    ["a gateway's typed 429", () => engineError(429, "about:blank", "slow down"), { status: 429 }],
+  ])("rethrows %s: the job's old stacktrace says nothing about it", async (_, answer, details) => {
+    const server = fakeServer()
+      .on("POST", "/job/j1/execute", answer)
+      .on("GET", "/job/j1", json(JOB))
+      .on("GET", "/job/j1/stacktrace", text(STACKTRACE, "text/plain"))
+    const port = portOf(server.fetch, { timeoutMs: answer === noAnswer ? 20 : 5000 })
+    await expect(executeJob(port, "j1", fakeClock().sleep)).rejects.toMatchObject({ details })
+    expect(server.requests.map((request) => request.method)).toEqual(["POST"])
   })
 })
 

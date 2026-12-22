@@ -24,6 +24,7 @@ function deps(files: Record<string, string> = {}): InputDeps {
       return Promise.resolve(new TextEncoder().encode(content))
     },
     writeFile: () => Promise.resolve(),
+    append: () => Promise.resolve(),
     mkdir: () => Promise.resolve(),
     exists: () => Promise.resolve(false),
     remove: () => Promise.resolve(false),

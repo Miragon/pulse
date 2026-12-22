@@ -22,8 +22,8 @@ our leasing process" or "retry the failed jobs of X" needs no new module or
 tool: the model calls these. They are writes, so without OAuth they register
 only under the `operations` toolset (`engine:operations` in
 `MCP_ACTIVE_MODULES` next to your other modules, e.g.
-`engine:operations,notes`; invariant 8). The default boot (no OAuth,
-no suffix) runs the read-only floor and lists none of them. To list the
+`engine:operations,notes`, with `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`;
+invariant 8). The default boot (no OAuth, no suffix) runs the read-only floor and lists none of them. To list the
 running toolset's tools, use the MCP Inspector `pnpm dev` starts, or its CLI
 under Verification. A custom module is for your other systems. To teach the model your processes (their keys, the variables a
 start takes), write them into your module's `instructions` without naming
@@ -98,10 +98,10 @@ only in a real host, through a tunnel (the `setup-server` skill, Step 6).
    the valid keys, never a silently dropped filter
    (`server/test/strict-input.e2e.test.ts` probes every tool of every module
    on every toolset it declares). A registrar write annotated
-   `destructiveHint: true`, or whose `audit.targets` name a list, answers its
-   first call with a plan and writes only on a second call with its
-   `planToken`, so it declares no `outputSchema` (its registration fails); the
-   boot signs the plans with `MCP_PLAN_KEYS`. A widget runs such a write with
+   `destructiveHint: true`, or whose `audit.targets` name a list, or a call its
+   `plan.when` names, answers with a plan first and writes only on a second
+   call with its `planToken`, so it declares no `outputSchema` (its registration
+   fails); the boot signs the plans with `MCP_PLAN_KEYS`. A widget runs such a write with
    `useConfirmedWrite` (the `add-widget` skill, its write rule), which shows the
    plan in the widget's `ConfirmDialog` and sends the token on the person's yes;
    `useToolMutation` fails on the plan and sends nothing.
@@ -179,9 +179,10 @@ only in a real host, through a tunnel (the `setup-server` skill, Step 6).
    boot without OAuth warns once per such tool); the boot resolves ONE
    concrete toolset per module per boot and logs it. Without OAuth (the boot
    reads `MCP_OAUTH_*`) a module without a suffix runs its
-   read-only floor, an empty/unknown suffix falls back to it, and an
-   admin-like toolset is only reachable by naming it. Gate a write by the
-   module's toolset rule at registration (the engine module's
+   read-only floor, an empty/unknown suffix falls back to it, an
+   admin-like toolset is only reachable by naming it, and any toolset above the
+   floor fails the boot until `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` allows it.
+   Gate a write by the module's toolset rule at registration (the engine module's
    `withToolsetFilter`/`isToolInToolset` in
    `server/node_modules/@miragon/pulse-engine-connector/src/lib/mcp/toolsets.ts`), never
    on a name compare or on `toolset === undefined`, both of which fail open.

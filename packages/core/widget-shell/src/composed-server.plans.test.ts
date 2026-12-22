@@ -133,7 +133,7 @@ describe("the boot's signer of write plans", OVER_SOCKETS, () => {
     const [first, second] = [await boot({}), await boot({})]
     expect(keyWarnings()).toEqual([
       expect.stringMatching(
-        /^\[plans-test\] MCP_PLAN_KEYS is unset, so the plans of the destructive and bulk writes are signed with a key of this process alone/,
+        /^\[plans-test\] MCP_PLAN_KEYS is unset, so the plans its writes answer first are signed with a key of this process alone/,
       ),
       expect.stringMatching(/^\[plans-test\] MCP_PLAN_KEYS is unset/),
     ])

@@ -24,7 +24,7 @@ import {
   type TokenSource,
 } from "../src/index.js"
 import { readBody } from "../src/body.js"
-import { reasonOfCode } from "../src/thrown.js"
+import { reasonOfCode, reasonOfThrown } from "../src/thrown.js"
 import { jsonAnswer, platformOf, type Step, textAnswer } from "./fake-fetch.js"
 
 const ROOT = "http://engine.test/engine-rest"
@@ -81,6 +81,7 @@ describe("the tables", () => {
         "HOSTNAME_MISMATCH",
         "ERR_TLS_CERT_ALTNAME_INVALID",
         "ERR_TLS_HANDSHAKE_TIMEOUT",
+        "UND_ERR_PRX_TLS",
         "ERR_SSL_WRONG_VERSION_NUMBER",
         "ERR_SSL_UNSUPPORTED_PROTOCOL",
         "ERR_SSL_NO_PROTOCOLS_AVAILABLE",
@@ -102,6 +103,7 @@ describe("the tables", () => {
         "ENETDOWN",
         "EADDRNOTAVAIL",
         "UND_ERR_CONNECT_TIMEOUT",
+        "UND_ERR_PRX_CONN",
       ],
     ],
     [
@@ -130,6 +132,25 @@ describe("the tables", () => {
     ],
   ])("read each code of %s as it", (reason, codes) => {
     for (const code of codes) expect(reasonOfCode(code), code).toBe(reason)
+  })
+
+  /** As Node 22 to 26 throw it: undici cancels the fetch, whose cause names the proxy's answer. */
+  const tunnel = (message: string) =>
+    new TypeError("fetch failed", {
+      cause: Object.assign(new Error("Request was cancelled."), {
+        cause: Object.assign(new Error(message), { code: "UND_ERR_ABORTED" }),
+      }),
+    })
+
+  it("read what failed before sending without a code by its message, and nothing else so", () => {
+    const blocked = new TypeError("fetch failed", { cause: new Error("bad port") })
+    expect(reasonOfThrown(blocked)).toBe("unreachable")
+    const refused = "Proxy response (403) !== 200 when HTTP Tunneling"
+    expect(reasonOfThrown(tunnel(refused))).toBe("unreachable")
+    expect(reasonOfThrown(tunnel(`${refused}, later`))).toBe("connection")
+    expect(reasonOfThrown(tunnel(`the ${refused}`))).toBe("connection")
+    expect(reasonOfThrown(tunnel("Request aborted"))).toBe("connection")
+    expect(reasonOfThrown(new Error("bad port"))).toBe("connection")
   })
 
   it("name every reason and every integer mode", () => {

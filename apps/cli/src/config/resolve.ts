@@ -16,6 +16,7 @@ import {
 import type { PulseCliError } from "../errors.js"
 import { compact, isRecord, withoutTrailingSlashes } from "../util.js"
 import { configError } from "./config-error.js"
+import { FALSE_VALUES, TRUE_VALUES } from "./switch-words.js"
 import { refusalOf } from "./profile-file.js"
 import { defaultProfileError, refusedProfileError } from "./profile-problems.js"
 import { redactUrl } from "./redact.js"
@@ -47,9 +48,6 @@ import {
 
 /** Largest delay a Node.js timer supports (2^31 - 1 ms, about 24.8 days): the profile format's. */
 export { MAX_TIMEOUT_MS }
-
-const TRUE_VALUES: readonly string[] = ["1", "true", "yes", "on"]
-const FALSE_VALUES: readonly string[] = ["0", "false", "no", "off"]
 
 /** Where the name of the selected profile came from. */
 export type ProfileOrigin = "flag" | "env" | "default"

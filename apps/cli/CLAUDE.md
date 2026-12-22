@@ -59,7 +59,9 @@ Every engine request goes out through the transport (`createClient` and `send` i
 maps the resolved configuration onto), which holds the wire's rules (the root `CLAUDE.md`'s
 invariant 7, "One transport"); the CLI's connection sets no cap on an answer and names the secret
 extra headers the transport masks beside the password, the Basic value and the token, and the CLI
-cuts an engine's message after 500 characters. An auth provider wraps the
+cuts an engine's message after 500 characters. `send` also notes each write in the log of writes
+(`apps/cli/src/cli/write-log.ts`), whose lines hold no value, header or answer and which never fails
+a command (`apps/cli/src/cli/write-log.test.ts`). An auth provider wraps the
 transport's credential (`AuthProvider.credential`: Basic from the package, a bearer token whose
 source is the CLI's) and keeps the CLI's preview and hints. The workflow commands send through
 c7-core's `routedTransport`, whose route table is the catalog. A `--verbose` trace shows the

@@ -266,7 +266,9 @@ bundle that dedupes it needs a 1.x copy, and no package manager warns about it.
   `readOnlyHint: true`, naming the tool and the module. The rule is fail-closed: no suffix →
   `floor` without OAuth, `authenticatedDefault` (default: `floor`) with it; an empty or unknown
   suffix → `floor` with a warning; `resolve(undefined)` → `floor`. Nothing resolves to
-  "everything" (a module's widest toolset is reachable only by naming it).
+  "everything" (a module's widest toolset is reachable only by naming it). A boot without OAuth
+  refuses a toolset above `floor` unless `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`
+  (`unauthenticated-writes.ts`).
 - **Server boot** (`./server`): `createComposedServer` (options `info`, `modules`, `shared?`,
   `bundle`, `env?`, `envVarHint?`, `oauth?`) is the one boot sequence every composed server shares:
   env-typo warnings, the HTTP edge policy, OAuth, ONE module selection, the boot log, the plugins of

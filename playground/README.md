@@ -54,7 +54,8 @@ pnpm stack:down     # stop (volumes kept; --wipe drops them)
 - The server boots **read-only** (no OAuth provider, no toolset suffix; the boot
   log names the effective toolsets). To exercise write paths, run
   `pnpm play --admin` (deployments: `--deploy`), or set
-  `MCP_ACTIVE_MODULES=engine:admin` in `.env` for `pnpm dev`;
+  `MCP_ACTIVE_MODULES=engine:admin` and `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`
+  in `.env` for `pnpm dev`;
   deployments additionally need `ENGINE_ALLOW_DEPLOYMENTS=true`.
 - Compose profiles: `--profile multi-engine` (second engine on :8411;
   `pnpm stack:up --multi-engine`, `pnpm play --multi-engine`),
@@ -115,7 +116,8 @@ Afterwards, point an MCP client (e.g. claude.ai custom connector) at
   (`MCP_ACTIVE_MODULES=engine:read-only` in
   `fly/server.fly.toml`): anyone can query the demo engine, nobody
   can change it through the server (no engine writes). Never
-  widen it there and never set `ENGINE_ALLOW_DEPLOYMENTS` on this app
+  widen it there and never set `MCP_ALLOW_UNAUTHENTICATED_WRITES` or
+  `ENGINE_ALLOW_DEPLOYMENTS` on this app
   (deploying a BPMN runs code in the engine JVM).
 - The public host `pulse-playground.miragon.ai` is a custom domain on the
   server app: a Cloudflare record `CNAME pulse-playground →

@@ -3,7 +3,9 @@
  * with the system error as its cause (an AggregateError when every address was tried), so the
  * code decides: a failure before the connection exists (refused, no route, DNS, the TLS
  * handshake) sent nothing; any other one may have come after the server read the request, a TLS
- * error after the handshake (a bad record, a renegotiation) included.
+ * error after the handshake (a bad record, a renegotiation) included. Two failures before sending
+ * carry no code of their own and are told by their message: a port fetch blocks, and a proxy that
+ * refused the tunnel to the server.
  */
 import type { FailureReason } from "./failure.js"
 
@@ -34,6 +36,7 @@ const TLS_CODES: ReadonlySet<string> = new Set([
   "HOSTNAME_MISMATCH",
   "ERR_TLS_CERT_ALTNAME_INVALID",
   "ERR_TLS_HANDSHAKE_TIMEOUT",
+  "UND_ERR_PRX_TLS",
   "ERR_SSL_WRONG_VERSION_NUMBER",
   "ERR_SSL_UNSUPPORTED_PROTOCOL",
   "ERR_SSL_NO_PROTOCOLS_AVAILABLE",
@@ -60,6 +63,8 @@ const UNREACHABLE_CODES: ReadonlySet<string> = new Set([
   "ENETDOWN",
   "EADDRNOTAVAIL",
   "UND_ERR_CONNECT_TIMEOUT",
+  // A proxy that dropped the connection before its tunnel stood (undici 7 and later).
+  "UND_ERR_PRX_CONN",
 ])
 
 /** undici refuses to build the request: nothing reached the network. */
@@ -90,6 +95,21 @@ export function systemCode(error: unknown): string | undefined {
   const errors = fieldOf(cause, "errors")
   const first: unknown = Array.isArray(errors) ? errors[0] : undefined
   return codeOf(cause) ?? codeOf(first) ?? codeOf(error)
+}
+
+/** The Fetch standard's refusal of a port of another protocol (10080), before any connection. */
+const BLOCKED_PORT = "bad port"
+/** undici's error where the proxy answered the CONNECT with another status than 200. */
+const REFUSED_TUNNEL = /^Proxy response \(\d{3}\) !== 200 when HTTP Tunneling$/
+
+/** The reason a thrown error stands for: that of its system code, or of a message known above. */
+export function reasonOfThrown(error: unknown): FailureReason {
+  const cause = fieldOf(error, "cause")
+  if (fieldOf(cause, "message") === BLOCKED_PORT) return "unreachable"
+  // fetch cancels its request then, so the proxy's answer is the cause's own cause.
+  const tunnel = fieldOf(fieldOf(cause, "cause"), "message")
+  if (typeof tunnel === "string" && REFUSED_TUNNEL.test(tunnel)) return "unreachable"
+  return reasonOfCode(systemCode(error))
 }
 
 /** The reason a system code stands for; an unknown or missing code is a broken connection. */

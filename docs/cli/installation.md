@@ -92,9 +92,9 @@ docker run --rm --add-host=host.docker.internal:host-gateway \
 docker run --rm -e PULSE_CLI_URL -e PULSE_CLI_USERNAME -e PULSE_CLI_PASSWORD \
   ghcr.io/miragon/pulse-cli process-instance list --max-results 10
 
-# Files of the current directory: mount it at /work and run as your own user
+# Files of the current directory: mount it at /work, run as your user
 docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" -e PULSE_CLI_URL \
-  ghcr.io/miragon/pulse-cli deployment create invoice.bpmn
+  -e PULSE_CLI_WRITE_LOG=/work/writes.jsonl ghcr.io/miragon/pulse-cli deployment create invoice.bpmn
 
 # Profiles of your config file
 docker run --rm -it --user "$(id -u):$(id -g)" -v "$HOME/.config/pulse-cli:/config:ro" \

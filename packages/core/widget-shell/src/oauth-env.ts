@@ -10,10 +10,8 @@
  * the table's, the generic OpenID Connect provider (`MCP_OAUTH_OIDC_*`, oauth-oidc.ts) or Microsoft
  * Entra ID for one tenant (`MCP_OAUTH_ENTRA_*`, oauth-entra.ts). Two
  * providers, a provider without a required variable or an invalid one fail the boot, naming the
- * variables. So does a variable under the generic or the Entra ID provider's own prefix that the
- * provider does not read, naming the one meant, since a misspelled one there would drop a
- * restriction or the provider unseen. Any other variable it does not read (a misspelled prefix) is
- * the typo warner's, so a misspelled provider boots without OAuth, and the log says so.
+ * variables. So does any variable under `MCP_OAUTH_` that nothing of the server reads, naming the
+ * one meant where one is close: a misspelled one would drop a restriction or the provider unseen.
  */
 import { ENTRA_ENV, oauthEntraProvider, readEntraSettings } from "./oauth-entra.js"
 import { OIDC_ENV, oauthOidcProvider, readOidcSettings } from "./oauth-oidc.js"
@@ -26,6 +24,7 @@ import {
   type OAuthProvider,
   type ProviderOptions,
 } from "./oauth-providers.js"
+import { UNAUTHENTICATED_WRITES_ENV_VAR } from "./unauthenticated-writes.js"
 
 /** What a provider's factory gets besides its variables. */
 interface ProviderContext {
@@ -38,11 +37,8 @@ interface ProviderContext {
 
 interface ProviderSpec {
   name: string
-  /**
-   * The prefix of the provider's variables where they restrict its tokens: a variable under it the
-   * provider does not read fails the boot, since a misspelled one would drop a restriction unseen.
-   */
-  prefix?: string
+  /** What each of the provider's variables starts with: a misspelled one under it means one of them. */
+  prefix: string
   /** Each is required once any variable of the provider is set; the factory gets them in order. */
   required: readonly string[]
   /** The variables it may take besides, by the factory's names; a blank one is unset. */
@@ -67,27 +63,32 @@ const { tenantId: ENTRA_TENANT_ID, apiClientId: ENTRA_API_CLIENT_ID, ...ENTRA_OP
 const PROVIDERS: readonly ProviderSpec[] = [
   {
     name: "Keycloak",
+    prefix: "MCP_OAUTH_KEYCLOAK_",
     required: ["MCP_OAUTH_KEYCLOAK_SERVER_URL", "MCP_OAUTH_KEYCLOAK_REALM"],
     build: ([serverUrl, realm], _, { options }) =>
       oauthKeycloakProvider({ serverUrl, realm, ...options }),
   },
   {
     name: "Auth0",
+    prefix: "MCP_OAUTH_AUTH0_",
     required: ["MCP_OAUTH_AUTH0_DOMAIN"],
     build: ([domain], _, { options }) => oauthAuth0Provider({ domain, ...options }),
   },
   {
     name: "WorkOS",
+    prefix: "MCP_OAUTH_WORKOS_",
     required: ["MCP_OAUTH_WORKOS_SUBDOMAIN"],
     build: ([subdomain], _, { options }) => oauthWorkOSProvider({ subdomain, ...options }),
   },
   {
     name: "Better Auth",
+    prefix: "MCP_OAUTH_BETTER_AUTH_",
     required: ["MCP_OAUTH_BETTER_AUTH_URL"],
     build: ([authURL], _, { options }) => oauthBetterAuthProvider({ authURL, ...options }),
   },
   {
     name: "Convex",
+    prefix: "MCP_OAUTH_CONVEX_",
     required: ["MCP_OAUTH_CONVEX_AUTH_URL"],
     build: ([authURL], _, { options }) => oauthConvexProvider({ authURL, ...options }),
   },
@@ -114,6 +115,9 @@ const variablesOf = ({ required, optional = {} }: ProviderSpec): string[] => [
   ...required,
   ...Object.values<string>(optional),
 ]
+
+/** What every variable of the OAuth provider starts with; one nothing reads fails the boot. */
+export const OAUTH_ENV_PREFIX = "MCP_OAUTH_"
 
 /** The variables the boot reads for OAuth: every provider's, nothing else. */
 export const OAUTH_ENV_VARS: readonly string[] = PROVIDERS.flatMap(variablesOf)
@@ -151,33 +155,49 @@ function editDistance(a: string, b: string): number {
   return previous[b.length]
 }
 
-/** The provider's variable `name` most likely means: the fewest edits away, the first on a tie. */
-function nearestOf(name: string, provider: ProviderSpec): string {
-  const [first, ...others] = variablesOf(provider)
-  return others.reduce(
-    (nearest, candidate) =>
-      editDistance(name, candidate) < editDistance(name, nearest) ? candidate : nearest,
-    first,
+/** The candidate the fewest edits away from `name`, the first on a tie. */
+const nearestOf = (name: string, candidates: readonly string[]): string =>
+  candidates.reduce((nearest, candidate) =>
+    editDistance(name, candidate) < editDistance(name, nearest) ? candidate : nearest,
   )
+
+/** Further away a guess would mislead: MCP_OAUTH_KEYCLOAK_URL is nearest to the realm. */
+const MAX_TYPO_EDITS = 3
+
+/** The variable `name` is a misspelling of where one is close, else those of its `provider`. */
+function hintFor(name: string, provider: ProviderSpec | undefined): string {
+  const candidates = provider ? variablesOf(provider) : [...OAUTH_ENV_VARS, OAUTH_DEBUG_ENV_VAR]
+  const nearest = nearestOf(name, candidates)
+  if (editDistance(name, nearest) <= MAX_TYPO_EDITS) return ` (did you mean ${nearest}?)`
+  return provider ? ` (the ${provider.name} provider reads ${candidates.join(", ")})` : ""
 }
 
-/** A set variable under a provider's own prefix that the provider does not read fails the boot. */
-function refuseStrayVariables(env: NodeJS.ProcessEnv): void {
-  for (const provider of PROVIDERS) {
-    const { prefix } = provider
-    if (prefix === undefined) continue
-    const known = variablesOf(provider)
-    const stray = Object.keys(env).find(
-      (name) =>
-        name.startsWith(prefix) && !known.includes(name) && valueOf(env, name) !== undefined,
-    )
-    if (stray === undefined) continue
-    throw new Error(
-      `${stray} is no variable the server reads (did you mean ${nearestOf(stray, provider)}?): ` +
-        `under ${prefix} a misspelled variable would drop a restriction of the ${provider.name} ` +
-        "provider or the provider itself, so the boot refuses it. Correct or unset it.",
-    )
-  }
+/**
+ * What Kubernetes sets in every pod for a Service of its namespace (`enableServiceLinks`): one
+ * named `mcp-oauth-proxy` gives MCP_OAUTH_PROXY_SERVICE_HOST and MCP_OAUTH_PROXY_PORT_80_TCP. No
+ * provider's variable has that shape, and nobody typed these, so they stay with the boot's warning.
+ */
+const SERVICE_LINK =
+  /_(?:SERVICE_HOST|SERVICE_PORT(?:_[A-Z\d_]+)?|PORT(?:_\d+_(?:TCP|UDP|SCTP)(?:_(?:PROTO|PORT|ADDR))?)?)$/
+
+/** A set variable under `MCP_OAUTH_` that nothing of the server reads fails the boot. */
+function refuseStrayVariables(env: NodeJS.ProcessEnv, unread: readonly string[]): void {
+  const stray = unread.find(
+    (name) =>
+      name.startsWith(OAUTH_ENV_PREFIX) &&
+      !SERVICE_LINK.test(name) &&
+      valueOf(env, name) !== undefined,
+  )
+  if (stray === undefined) return
+  const provider = PROVIDERS.find(({ prefix }) => stray.startsWith(prefix))
+  const dropped = provider
+    ? `a restriction of the ${provider.name} provider or the provider itself`
+    : "the provider"
+  throw new Error(
+    `${stray} is no variable the server reads${hintFor(stray, provider)}: ` +
+      `under ${provider?.prefix ?? OAUTH_ENV_PREFIX} a misspelled variable would drop ${dropped}, ` +
+      "so the boot refuses it. Correct or unset it.",
+  )
 }
 
 const isOrAre = (names: readonly string[]): string => (names.length === 1 ? "is" : "are")
@@ -233,16 +253,21 @@ function build(
 
 /**
  * No provider's variables → `undefined` plus ONE boot warning (prefixed with `label`). Two
- * providers, an incomplete or an invalid one, and a variable under the generic or the Entra ID
- * provider's prefix that it does not read throw. `MCP_OAUTH_DEBUG` is read from the same `env`,
- * and so is `MCP_WEB_CLIENT_ID`, which joins the generic or the Entra ID provider's client allowlist.
+ * providers, an incomplete or an invalid one, and an `MCP_OAUTH_*` variable among `unread` (what
+ * the composition's typo warner found nothing to read) throw. `MCP_OAUTH_DEBUG` is read from the
+ * same `env`, and so is `MCP_WEB_CLIENT_ID`, which joins the generic or the Entra ID provider's
+ * client allowlist.
  */
-export function oauthFromEnv(env: NodeJS.ProcessEnv, label: string): OAuthProvider | undefined {
-  refuseStrayVariables(env)
+export function oauthFromEnv(
+  env: NodeJS.ProcessEnv,
+  label: string,
+  unread: readonly string[],
+): OAuthProvider | undefined {
+  refuseStrayVariables(env, unread)
   const requested = requestedProvider(env)
   if (!requested) {
     console.warn(
-      `[${label}] No OAuth provider is configured (MCP_OAUTH_*), so there is no caller identity: a module with toolsets runs its read-only floor unless MCP_ACTIVE_MODULES names a toolset, and a module without toolsets registers every tool. Set one provider's MCP_OAUTH_* variables, or widen with MCP_ACTIVE_MODULES=<module>:<toolset> (anyone who reaches this port gets that surface).`,
+      `[${label}] No OAuth provider is configured (MCP_OAUTH_*), so there is no caller identity: a module with toolsets runs its read-only floor unless MCP_ACTIVE_MODULES names a toolset, and a module without toolsets registers every tool. Set one provider's MCP_OAUTH_* variables, or widen with MCP_ACTIVE_MODULES=<module>:<toolset> and ${UNAUTHENTICATED_WRITES_ENV_VAR}=true (anyone who reaches this port gets that surface).`,
     )
     return undefined
   }

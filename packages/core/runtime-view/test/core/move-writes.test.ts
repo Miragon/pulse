@@ -278,13 +278,24 @@ describe("moving a token", () => {
     expect(fixture.effects.reportWritten).not.toHaveBeenCalled()
   })
 
-  test("reports other failures without reloading", async () => {
+  const UNKNOWN_OUTCOME = new RuntimeError("engineFailure", "HTTP 504 Gateway Timeout", {
+    hint: "The engine may have applied the change, so check its state before you try again.",
+  })
+
+  test.each([
+    [
+      new RuntimeError("unreachable", "Connection refused."),
+      "Can't reach local. Connection refused.",
+    ],
+    [
+      UNKNOWN_OUTCOME,
+      `local failed to answer. HTTP 504 Gateway Timeout. ${String(UNKNOWN_OUTCOME.hint)}`,
+    ],
+  ])("reports %s without reloading, never as unchanged or sent again", async (error, message) => {
+    const moveToken = vi.fn(() => Promise.reject(error))
     const { fixture, panel, view } = await openPanel("ORD-1002", {
       writable: true,
-      adaptCommands: (given) => ({
-        ...given,
-        moveToken: () => Promise.reject(new RuntimeError("unreachable", "Connection refused.")),
-      }),
+      adaptCommands: (given) => ({ ...given, moveToken }),
     })
     const loads = fixture.calls.filter((call) => call === "getInstanceDetail").length
 
@@ -295,10 +306,8 @@ describe("moving a token", () => {
       reason: REASON,
     })
 
-    expect(view().write).toMatchObject({
-      status: "failed",
-      message: "Can't reach local. Connection refused.",
-    })
+    expect(view().write).toMatchObject({ status: "failed", message })
+    expect(moveToken).toHaveBeenCalledTimes(1)
     expect(fixture.calls.filter((call) => call === "getInstanceDetail").length).toBe(loads)
   })
 

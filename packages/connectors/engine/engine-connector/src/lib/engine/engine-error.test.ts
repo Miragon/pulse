@@ -73,6 +73,15 @@ const ROUTES: Record<string, RawRoute> = {
     ),
   "GET /process-instance/reset": reset,
   "POST /process-definition/key/reset/start": reset,
+  "POST /process-definition/key/proxy/start": text(504, "<html>Gateway Time-out</html>"),
+  "POST /process-definition/key/foreign/start": (res) =>
+    json(res, 503, { type: "about:blank", message: "no upstream" }),
+  "POST /process-definition/key/thrown/start": (res) =>
+    json(res, 500, { type: "ProcessEngineException", message: "boom" }),
+  "POST /process-definition/key/umlaut/start": (res) =>
+    json(res, 500, { type: "GeschäftsfehlerException", message: "abgelehnt" }),
+  "POST /process-definition/key/refused/start": text(429, "slow down"),
+  "POST /history/process-instance": text(504, "<html>Gateway Time-out</html>"),
   // The reading POSTs: queries with a body, and the migration plan.
   "POST /process-instance": reset,
   "POST /process-instance/count": reset,
@@ -183,7 +192,7 @@ describe("network failures", () => {
       client().post({ url: "/process-definition/key/{key}/start", path: { key: "reset" } }),
     )
     expect(write.message).toMatch(
-      /^connection to engine prod-a failed \(\w+\) — the POST may still have been applied; check the current state before retrying$/,
+      /^connection to engine prod-a failed \(\w+\) — the POST may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it$/,
     )
     expect(write.kind).toBe("connection")
     expect((await get("reset")).message).toMatch(/^connection to engine prod-a failed \(\w+\)$/)
@@ -201,6 +210,60 @@ describe("network failures", () => {
     }
     const retries = await failure(client().post({ url: "/job/retries", body: {} }))
     expect(retries.message).toMatch(/— the POST may still have been applied/)
+  })
+})
+
+describe("an error answer that says nothing of the write behind it", () => {
+  const CAVEAT =
+    " — the POST may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it"
+  const post = (url: string) => failure(client().post({ url, body: {} }))
+
+  it("carries the caveat on a write the engine did not answer itself, as text and as data", async () => {
+    const page = await post("/process-definition/key/proxy/start")
+    expect(page.message).toBe(`[504] <html>Gateway Time-out</html> (engine prod-a)${CAVEAT}`)
+    expect(page).toMatchObject({ kind: "http", httpStatus: 504, mayHaveApplied: true })
+    const foreign = await post("/process-definition/key/foreign/start")
+    expect(foreign.message).toBe(`[503] no upstream (engine prod-a)${CAVEAT}`)
+  })
+
+  it("carries none on the engine's own exception, nor below 500", async () => {
+    const thrown = await post("/process-definition/key/thrown/start")
+    expect(thrown.message).toBe("[500 ProcessEngineException] boom (engine prod-a)")
+    expect(thrown.mayHaveApplied).toBe(false)
+    const own = await post("/process-definition/key/umlaut/start")
+    expect(own.message).toBe("[500 GeschäftsfehlerException] abgelehnt (engine prod-a)")
+    expect(own.mayHaveApplied).toBe(false)
+    const refused = await post("/process-definition/key/refused/start")
+    expect(refused.message).toBe("[429] slow down (engine prod-a)")
+    expect(refused.mayHaveApplied).toBe(false)
+  })
+
+  it("carries none on a read, a reading POST by the route table included", async () => {
+    const read = await get("text")
+    expect(read).toMatchObject({ httpStatus: 502, mayHaveApplied: false })
+    const query = await post("/history/process-instance")
+    expect(query.message).toBe("[504] <html>Gateway Time-out</html> (engine prod-a)")
+    expect(query.mayHaveApplied).toBe(false)
+  })
+
+  it("reads the transport's own failure of a status alike, by its request, else its method", () => {
+    const url = "http://e/engine-rest/history/process-instance"
+    const request = new Request(url, { method: "POST" })
+    const status = (method: string) =>
+      new HttpFailure("status", { method, target: url, status: 504, mayHaveApplied: false })
+    const told = (intent: "read" | "write") =>
+      toEngineToolError(
+        status("POST"),
+        undefined,
+        { engineId: "e", unauthorizedHint: () => "", intentOf: () => intent },
+        request,
+      )
+    const plain = "[504] empty response body (engine e)"
+    expect(told("write")).toMatchObject({ message: plain + CAVEAT, mayHaveApplied: true })
+    expect(told("read")).toMatchObject({ message: plain, mayHaveApplied: false })
+    const ctx = { engineId: "e", unauthorizedHint: () => "" }
+    expect(failureError(status("POST"), ctx).message).toBe(plain + CAVEAT)
+    expect(failureError(status("GET"), ctx).message).toBe(plain)
   })
 })
 
@@ -268,7 +331,7 @@ describe("the words of every transport reason", () => {
   it("words what only a transport call or a refusal brings", () => {
     expect(failed("too-large", { limit: 67108864, mayHaveApplied: true }).message).toBe(
       "the answer exceeds 67108864 bytes, the size cap, and was not read (engine e) — the PUT " +
-        "may still have been applied; check the current state before retrying",
+        "may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it",
     )
     expect(failed("credential", { code: "token-syntax" }).message).toBe(
       "the bearer token cannot be sent (token-syntax); nothing was sent (engine e)",

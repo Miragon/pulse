@@ -42,7 +42,7 @@ function round(
   } as unknown as ServerContext
 }
 
-function cancel() {
+function cancel(reach?: () => string) {
   const recording = recordingModuleServer()
   const sent: string[] = []
   createToolRegistrar(
@@ -60,6 +60,7 @@ function cancel() {
         { method: "DELETE", path: `/process-instance/${args.processInstanceId}` },
       ],
       target: () => ({ engine: "prod-a", environment: "prod" }),
+      ...(reach ? { reach } : {}),
     },
     handler: (_client, args) => {
       sent.push(args.processInstanceId)
@@ -92,6 +93,14 @@ describe("a plan its client asks the person to run", () => {
     )
     expect(sent).toEqual([])
     expect(log).not.toHaveBeenCalled()
+  })
+
+  it("shows the person how far the call reaches, where its plan says it", async () => {
+    const { call } = cancel(() => "every match on the engine")
+    const asked = (await call(round())) as unknown as AskToRun
+    expect(asked.inputRequests.confirmPlan.params.message).toMatch(
+      / for processInstanceId "pi-1"\. It reaches every match on the engine\. Nothing was sent yet\.$/,
+    )
   })
 
   it("writes once on the person's yes, its audit line naming that round", async () => {

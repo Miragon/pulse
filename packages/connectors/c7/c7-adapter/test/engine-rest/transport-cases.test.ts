@@ -20,19 +20,15 @@ import {
   UnexpectedAnswerError,
 } from "../../src/engine-rest/index.js"
 import { RequestArguments } from "../../src/engine-rest/request-arguments.js"
+import { ErrorTranslation } from "../../src/errors/error-translation.js"
 
 const ADAPTER: readonly CaseCapability[] = ["basic", "bearer", "renewal", "read-only"]
 const TOKEN_ENDPOINT = "https://login.example.com/token"
 
 const ADAPTER_DEADLINE_MS = 60_000
 const CAP = "the adapter's cap is 64 MiB on every connection; its golden too-large-response pins it"
-const NO_WRITE_CAVEAT =
-  "the adapter reports no write caveat: a write it cannot confirm reads as unreachable or unexpected, which the runtime view takes as an open outcome of a bulk write"
 
 const DECIDED_OTHERWISE: Readonly<Record<string, string>> = {
-  "deadline-exceeded-write": NO_WRITE_CAVEAT,
-  "connection-reset-write": NO_WRITE_CAVEAT,
-  "invalid-answer-write": NO_WRITE_CAVEAT,
   "too-large-response": CAP,
   "too-large-announced": CAP,
   "too-large-write": CAP,
@@ -105,7 +101,7 @@ function failed(error: unknown): Observed {
   }
   const engineType = error instanceof EngineRequestError ? error.engineType : undefined
   const text = [error.message, engineType].join("\n")
-  return { ...outcomeOf(error), mayHaveApplied: false, text }
+  return { ...outcomeOf(error), mayHaveApplied: ErrorTranslation.mayHaveApplied(error), text }
 }
 
 async function withCaseDeadline<T>(kase: TransportCase, attempt: () => Promise<T>): Promise<T> {
@@ -162,18 +158,15 @@ async function observe(kase: TransportCase, origin: string): Promise<Observed> {
 describe("the C7 adapter's wiring of the transport", () => {
   const expressed = casesFor(ADAPTER).filter((kase) => !Object.hasOwn(DECIDED_OTHERWISE, kase.name))
 
-  test("names the cases it leaves out: a caller's token and abort, its fixed cap, a write caveat", () => {
+  test("names the cases it leaves out: a caller's token and abort, its fixed cap", () => {
     const left = TRANSPORT_CASES.filter((kase) => !expressed.includes(kase))
     expect(left.map((kase) => kase.name)).toEqual([
-      "deadline-exceeded-write",
       "cancelled-by-the-caller",
       "cancel-of-a-write-ignored",
-      "connection-reset-write",
       "too-large-response",
       "too-large-announced",
       "too-large-write",
       "unauthorized-passthrough",
-      "invalid-answer-write",
     ])
   })
 

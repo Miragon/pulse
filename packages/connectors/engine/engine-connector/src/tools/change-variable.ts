@@ -29,7 +29,7 @@ export function registerChangeVariableTool(register: EngineToolRegistrar): void 
       `Long's digit string unquoted. ${CUT_VALUE_WRITE_RULE}`,
     annotations: { destructiveHint: false, idempotentHint: true, openWorldHint: true },
     dialects: EVERY_DIALECT,
-    audit: { targets: ["processInstanceId"] },
+    audit: { targets: ["processInstanceId", "variableName"] },
     inputSchema: { ...changeVariableInput.shape, ...engineParamShape },
     handler: (registry: EngineRegistry, args, call?: EngineCallContext) =>
       changeVariableOn(resolveRuntimeEngine(args.engine, registry, call), args),

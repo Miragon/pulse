@@ -247,12 +247,16 @@ outside the bundle, a finished HTML document on the kit, and why
 copy it to `.env` (loaded by `pnpm dev` only; `pnpm start` and Docker take
 their config from the environment). A variable under a watched prefix (`MCP_`,
 `ENGINE_`, `ENGINES_`, plus each module's own) that the server does not
-read prints a warning at boot, so typos surface immediately.
+read prints a warning at boot, and one under `MCP_OAUTH_` fails it, so typos
+surface immediately.
 
 Toolsets fail closed: without OAuth and without a `module:toolset` suffix the
 engine module runs **read-only** (queries and widgets, no writes); with OAuth
 it runs its standard toolset, `operations`. The boot
-log names the effective toolsets. `admin` is never
+log names the effective toolsets. Without OAuth a toolset above read-only
+fails the boot until `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` allows it: only
+where trusted callers alone reach the server, or behind a gateway that
+terminates auth. `admin` is never
 implied, and `engine_create_deployment` additionally needs
 `ENGINE_ALLOW_DEPLOYMENTS=true` (deploying a BPMN runs code in the engine
 JVM). See the `setup-server` skill before widening a server others can reach.
@@ -278,6 +282,7 @@ identity: passthrough engine auth and the per-caller caches key on it.
 | `MCP_METRICS_TOKEN`                         | Bearer token `/metrics` requires (default: open)                                                                                                                                                 |
 | `MCP_OAUTH_*`                               | One OAuth provider's variables (see `.env.example`), needs `MCP_URL`, the only caller identity                                                                                                   |
 | `MCP_ACTIVE_MODULES`                        | Modules (default: all; the copied `.env`: `engine,notes`; one it does not name stays off), e.g. `engine:operations,notes`; no suffix: read-only floor, OAuth → standard; no toolsets: every tool |
+| `MCP_ALLOW_UNAUTHENTICATED_WRITES`          | `true` lets a server without OAuth run a toolset above read-only; without it the boot fails                                                                                                      |
 | `ENGINE_*`, `NOTES_TITLE`                   | Module config, see `.env.example` for the full list                                                                                                                                              |
 
 ## Deploying
@@ -302,8 +307,9 @@ docker run --rm -p 8400:8400 \
   its read-only floor, a module without toolsets every tool it has. Set one
   provider's `MCP_OAUTH_*` variables (plus `MCP_URL`) to require sign-in
   and raise the default toolsets. An authenticating gateway
-  in front is invisible to the server: it still sees no identity, so any
-  widened toolset is open to whoever passes the gateway.
+  in front is invisible to the server: it still sees no identity, so a
+  widened toolset needs `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` and is open to
+  whoever passes the gateway.
 - With OAuth, tokens must carry `<MCP_URL>/mcp` in `aud`
   (`https://mcp.example.com/mcp` here; `MCP_URL` is then an origin without a
   path) and a `sub` claim, else every call gets 401; the boot logs the

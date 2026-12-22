@@ -133,7 +133,7 @@ describe("classifyError: the mapping table", () => {
     expect(reason("[VALIDATION] amount must be positive")).toBe("amount must be positive")
     expect(
       reason(
-        "connection to engine prod failed (UND_ERR_SOCKET) — the POST may still have been applied; check the current state before retrying",
+        "connection to engine prod failed (UND_ERR_SOCKET) — the POST may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it",
       ),
     ).toBe("connection to engine prod failed (UND_ERR_SOCKET)")
     expect(reason("[500] (engine prod)")).toBeNull()
@@ -161,10 +161,21 @@ describe("classifyError: the mapping table", () => {
     expect(reason("[500 X] (engine c8) failed twice (engine c8)")).toBe("(engine c8) failed twice")
   })
 
+  it.each([
+    ["[504] <html>Gateway Time-out</html>", "timeout", "<html>Gateway Time-out</html>"],
+    ["[502] empty response body", "unreachable", "empty response body"],
+  ])("knows a write a proxy answered (%s) may have gone through", (answer, kind, reason) => {
+    const text = `${answer} (engine prod) — the PUT may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it`
+    expect(classifyError(text)).toMatchObject({ kind, reason, mayHaveApplied: true })
+    expect(describeError(text, "en").hint).toBe(
+      "It may have worked anyway. Check the current state before you try again.",
+    )
+  })
+
   it("knows a write whose answer never came may have gone through", () => {
     expect(
       classifyError(
-        "engine prod did not respond within 30000 ms (timeout) — the PUT may still have been applied; check the current state before retrying",
+        "engine prod did not respond within 30000 ms (timeout) — the PUT may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it",
       ).mayHaveApplied,
     ).toBe(true)
     // A read's timeout carries no caveat; an engine refusal never does.

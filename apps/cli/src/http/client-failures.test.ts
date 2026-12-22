@@ -71,6 +71,21 @@ describe("send: failures", () => {
     expect([error.message, error.details.hint]).toEqual([`Cannot reach ${URL_} (${code})`, hint])
   })
 
+  it("says why a write never left, and not that it may have been applied", async () => {
+    const write = { ...REQUEST, method: "POST" as const, intent: "write" as const }
+    const failing = (cause: Error) =>
+      failure(send(write, httpClient(fakeFetch(fetchFailed(cause)).fetch)))
+    const tunnel = new Error("Proxy response (403) !== 200 when HTTP Tunneling")
+    const refused = await failing(new Error("Request was cancelled.", { cause: tunnel }))
+    expect(refused.message).toBe(`Cannot reach ${URL_} (${tunnel.message})`)
+    const blocked = await failing(new Error("bad port"))
+    expect(blocked.message).toBe(`Cannot reach ${URL_} (bad port)`)
+    for (const { code, details } of [refused, blocked]) {
+      expect(code).toBe("NETWORK")
+      expect(details).not.toHaveProperty("mayHaveApplied")
+    }
+  })
+
   it("fails with a network error when reading the body fails", async () => {
     const body = new ReadableStream<Uint8Array>({
       pull(controller) {

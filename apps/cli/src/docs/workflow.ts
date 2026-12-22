@@ -127,7 +127,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
     description:
       "Completes what the process instance waits for, without passing ids around: completes a user task, locks and completes an external task (or reports a failure or BPMN error), triggers a message or signal at the waiting execution, signals a receive task, or executes a timer or an asynchronous job. Name the activity with --activity-id when the instance waits at several places.",
     requests:
-      "the selection and the instance view, then per wait state POST /task/{id}/complete (or /bpmnError); POST /external-task/{id}/lock and /complete (or /failure, /bpmnError; /unlock when that fails); POST /execution/{id}/messageSubscriptions/{name}/trigger; POST /signal; POST /execution/{id}/signal; or POST /job/{id}/execute; " +
+      "the selection and the instance view, then per wait state POST /task/{id}/complete (or /bpmnError); POST /external-task/{id}/lock and /complete (or /failure, /bpmnError; /unlock when that fails, not when its outcome is unknown); POST /execution/{id}/messageSubscriptions/{name}/trigger; POST /signal; POST /execution/{id}/signal; or POST /job/{id}/execute; " +
       `then the instance view, ${CHECKED_WAIT_REQUESTS}`,
     effect: "write",
     effectNote: "--dry-run sends the reads and previews the writes",
@@ -164,7 +164,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
     summary:
       "Retry the failed jobs and external tasks of open incidents, optionally executing the jobs at once",
     description:
-      'Sets the retries of the failed jobs and external tasks behind open incidents: the incidents of a process instance tree, the named incidents (--incident), or every incident of a process definition (--process-definition-key alone, a bulk operation that needs --yes), of its versions in one tenant with --tenant-id, of those without a tenant with --without-tenant-id. Propagated incidents are replaced by their root cause; other incident types are skipped with a hint. --now executes the jobs at once and reports a job that failed again as "failed" with its root cause.',
+      'Sets the retries of the failed jobs and external tasks behind open incidents: the incidents of a process instance tree, the named incidents (--incident), or every incident of a process definition (--process-definition-key alone, a bulk operation that needs --yes), of its versions in one tenant with --tenant-id, of those without a tenant with --without-tenant-id. Propagated incidents are replaced by their root cause; other incident types are skipped with a hint. --now executes the jobs at once and reports a job that failed again as "failed" with its root cause. A request that fails makes its entry an "error", with "retriesSet" where only the execution failed and "mayHaveApplied" where its outcome is unknown. After an execution request that failed --now executes no further job: the entries it did not get to say "executed": false, and the job executor runs their jobs unless they are suspended.',
     requests:
       "the selection, GET /process-instance/{id} (GET /history/process-instance/{id} for an id that is not running) and its tree, GET /incident per instance (or GET /incident/{id}, or GET /incident?processDefinitionKeyIn=, with a tenant GET /process-definition?key=&tenantIdIn= or &withoutTenantId=true and GET /incident?processDefinitionId= per version), GET /incident/{id} for root causes that were not loaded, PUT /job/{id}/retries or PUT /external-task/{id}/retries, with --now POST /job/{id}/execute, " +
       CHECKED_WAIT_REQUESTS,
@@ -202,7 +202,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
     summary:
       "Deploy changed BPMN, DMN and form files, report the versions in effect, optionally start an instance",
     description:
-      "Deploys files and directories (scanned for *.bpmn, *.bpmn20.xml, *.dmn, *.dmn11.xml and *.form, skipping dot-directories and node_modules) with the same deployment name and source every time, so unchanged files are skipped and keep their version. Reports per resource whether it was deployed now and the definitions in effect. --start or --start-key starts an instance and prints it.",
+      "Deploys files and directories (scanned for *.bpmn, *.bpmn20.xml, *.dmn, *.dmn11.xml and *.form, skipping dot-directories and node_modules) with the same deployment name and source every time, so unchanged files are skipped and keep their version. Reports per resource whether it was deployed now and the definitions in effect. --start or --start-key starts an instance and prints it, unless a read of the deployment failed.",
     requests:
       "GET /deployment (the latest of the name), POST /deployment/create (multipart, deploy-changed-only, deployment-source pulse-cli), GET /deployment/{id}/resources, for unchanged resources GET /deployment (the deployments of the name and source) and GET /process-definition, GET /decision-definition and GET /decision-requirements-definition per resource, with --start POST /process-definition/key/{key}/start and the instance view, " +
       WAIT_REQUESTS,

@@ -1,10 +1,9 @@
 # Workflow commands
 
-The generated commands map the REST API one to one. Seven top-level workflow commands combine
-several requests for the questions a developer, an operator or an agent asks most. Inspect, wait,
+Seven top-level workflow commands combine several requests of the REST API. Inspect, wait,
 advance and retry select a process instance by id, `--business-key` or
 `--process-definition-key <key> --latest`. The views list ready-to-run follow-ups under `next`,
-and `pulse describe <command>` lists every option of a command and the requests it sends.
+and `pulse describe <command>` lists every option and the requests it sends.
 
 | Command                | Effect                              | What it does                                                                       |
 | ---------------------- | ----------------------------------- | ---------------------------------------------------------------------------------- |
@@ -16,7 +15,7 @@ and `pulse describe <command>` lists every option of a command and the requests 
 | `pulse status`         | read                                | Engine triage per process: incidents by root cause, overdue jobs, workers, batches |
 | `pulse plan-migration` | read (writes the plan file)         | Writes a migration plan between two versions as a file Pulse for VS Code edits     |
 
-The development loop, without a single id passed around:
+The development loop, without an id:
 
 ```sh
 pulse deploy bpmn --start --business-key B-1 --var amount=250
@@ -49,13 +48,16 @@ Next:
   pulse advance 391a7907-c652-11f1-9fc4-1a2aceba9a9d
 ```
 
-- **Waiting** replaces `sleep` and poll loops: `pulse wait`, and `--wait` / `--until` of
-  advance, retry and deploy, poll until the condition holds or `--wait-timeout` (default `60s`)
-  runs out. An incident ends the wait at once.
-- **Exit code 9**: every request succeeded, but the process did not reach the expected state
-  (`WAIT_TIMEOUT`, `INCIDENT`, `INSTANCE_ENDED`, `JOB_FAILED`, `CHECK_FAILED`). The command still
-  prints its view on stdout.
-- **`--dry-run`**: inspect, wait, status and plan-migration send nothing and write nothing; advance
+- **Waiting** replaces `sleep`: `pulse wait`, and `--wait` / `--until` of advance, retry and
+  deploy, poll until the condition holds or `--wait-timeout` (default `60s`) runs out. An incident
+  ends it at once.
+- **Exit code 9**: every request succeeded, but the process did not reach the expected state; the
+  view still prints.
+- **A failure after a write**: `advance`, `deploy --start` and `retry` print what was done, then
+  the error; else see the [write log](configuration.md#log-of-writes). `retry` marks that
+  entry `error`; a failed execution stops the others (`executed: false`). On
+  [`mayHaveApplied`](output-and-errors.md#errors-and-exit-codes) read the state first.
+- **`--dry-run`**: inspect, wait, status and plan-migration send and write nothing; advance
   and retry send their reads and preview the writes; deploy previews the upload.
 - **Guards**: inspect, wait, status and plan-migration work in read-only mode; advance, deploy,
   retry and `wait --execute-jobs` are writes; `retry --process-definition-key` alone is a bulk
@@ -75,7 +77,7 @@ Next:
 - `advance` needs `--activity-id` when the instance waits at several places; the error lists them.
 - `plan-migration` writes its file on engine problems too and replaces one only with `--replace`;
   `--dry-run` names it only with the target version or `--plan-file`; `--out-file` writes the view.
-- Options worth knowing: `inspect --history --stacktrace` (the path in start order, each step once),
+- Options worth knowing: `inspect --history --stacktrace` (the path in start order),
   `wait --until ended|incident|task[:key]|activity:<id>` (a multi-instance body as
   `<id>#multiInstanceBody`) and `--batch <id>`, `advance --bpmn-error <code>` or
   `--fail <message>`, `retry --now`, `deploy --start-key <key>` and

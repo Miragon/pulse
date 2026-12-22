@@ -1,21 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest"
+import { describe, expect, it } from "vitest"
 import type { z } from "zod"
 import { createServer } from "node:net"
-import {
-  createToolRegistrar,
-  type McpRequestInfo,
-  runWithMcpRequestInfo,
-} from "@miragon/pulse-widget-shell/server"
-import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { FakeEngine as ContractEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
-import { createEngineRegistry, type EngineRegistry } from "../lib/engine/resolve-engine.js"
-import { type EngineToolRegistrar, withServedEngines } from "../lib/engine/served-engines.js"
+import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
 import { reset, startRawEngine } from "../lib/engine/test-support/raw-engine.js"
 import type { EngineAuth } from "../engine-provider.js"
 import { providerForEntry } from "../providers/index.js"
 import { ENGINE_WIDGET_ACTIONS } from "../tool-names.js"
 import { registerTools } from "./index.js"
-import { captureTools, registryFor, startFakeEngine } from "./test-support/fake-engine.js"
+import {
+  auditedWrites,
+  auditLines,
+  closing,
+  fakeEngine,
+  served,
+  TOKEN,
+} from "./test-support/audited-writes.js"
+import { captureTools, registryFor } from "./test-support/fake-engine.js"
 import { RUNTIME_WRITE_CASES } from "./test-support/write-cases.js"
 import { OPERATIONS_WRITE_CASES } from "./test-support/write-cases-operations.js"
 import { INCIDENT_WRITE_CASES } from "./test-support/write-cases-incidents.js"
@@ -23,8 +24,8 @@ import { TASK_WRITE_CASES } from "./test-support/write-cases-tasks.js"
 
 /**
  * The write audit line (S3 of #842) of every engine write, through the registrar and the
- * call-time net: once per call with the engine, the caller, the ids its tool names and the
- * outcome, never a value; none for a read.
+ * call-time net: once per call with the engine, the caller, what its tool names of what it acted
+ * on and the outcome, never a value; none for a read.
  */
 
 const tools = captureTools((register) => registerTools(register, { allowDeployments: true }))
@@ -34,103 +35,92 @@ const CASES = [
   ...OPERATIONS_WRITE_CASES,
   ...INCIDENT_WRITE_CASES,
 ]
-const TOKEN = "eyJhbGciOiJSUzI1NiJ9.c2VjcmV0.c2lnbmF0dXJl"
-const ALICE = { authUserId: "alice", authorization: `Bearer ${TOKEN}` }
+/** An argument an audit line names, or a list of objects by the members that name an entry. */
+type Target = string | { readonly list: string; readonly by: readonly string[] }
 
 /** Each write tool and the arguments its audit line names: a new write names its own here. */
-const TARGETS: Record<string, readonly string[]> = {
+const TARGETS: Record<string, readonly Target[]> = {
   engine_claim_task: ["taskId"],
-  engine_complete_external_task: ["externalTaskId"],
+  engine_complete_external_task: ["externalTaskId", "workerId"],
   engine_complete_task: ["taskId"],
-  engine_correlate_message: ["processInstanceId"],
-  engine_create_deployment: [],
+  engine_correlate_message: ["messageName", "processInstanceId", "all"],
+  engine_create_deployment: ["deploymentName", "tenantId", { list: "resources", by: ["name"] }],
   engine_delete_process_instance: ["processInstanceId"],
   engine_cancel_process_instance: ["processInstanceId"],
-  engine_fetch_and_lock: [],
-  engine_handle_external_task_failure: ["externalTaskId"],
+  engine_fetch_and_lock: ["workerId", { list: "topics", by: ["topicName"] }],
+  engine_handle_external_task_failure: ["externalTaskId", "workerId"],
   engine_migrate_process_instances_async: [
     "sourceProcessDefinitionId",
     "targetProcessDefinitionId",
     "processInstanceIds",
   ],
-  engine_modify_process_instance: ["processInstanceId"],
+  engine_modify_process_instance: [
+    "processInstanceId",
+    {
+      list: "instructions",
+      by: ["type", "activityId", "transitionId", "activityInstanceId", "transitionInstanceId"],
+    },
+  ],
   engine_resolve_incident: ["incidentId"],
   engine_retry_incident: ["incidentId"],
   engine_set_external_task_retries: ["externalTaskId"],
   engine_set_job_retries: ["jobId"],
   engine_set_job_retries_batch: ["jobIds"],
   engine_set_process_instance_suspension: ["processInstanceId"],
-  engine_set_process_instance_variable: ["processInstanceId"],
-  engine_change_variable: ["processInstanceId"],
+  engine_set_process_instance_variable: ["processInstanceId", "variableName"],
+  engine_change_variable: ["processInstanceId", "variableName"],
   engine_set_task_assignee: ["taskId"],
   engine_start_process_instance: ["processDefinitionKey"],
-  engine_throw_signal: [],
+  engine_throw_signal: ["name"],
   engine_unclaim_task: ["taskId"],
 }
 
-let log: MockInstance<(line: string) => void>
-const closers: (() => Promise<void>)[] = []
+auditedWrites()
 
-beforeEach(() => {
-  log = vi.spyOn(console, "log").mockImplementation(() => {})
-})
+/** A shape's field under what makes it optional. */
+function bare(schema: z.ZodType): z.ZodType {
+  const { type, innerType } = schema.def as { type: string; innerType?: z.ZodType }
+  return type === "optional" && innerType ? bare(innerType) : schema
+}
 
-afterEach(async () => {
-  vi.restoreAllMocks()
-  await Promise.all(closers.splice(0).map((close) => close()))
-})
+/** What a list's field holds; undefined for any other. */
+const elementOf = (schema: z.ZodType) => (bare(schema).def as { element?: z.ZodType }).element
 
-const auditLines = () =>
-  log.mock.calls.map(([line]) => String(line).replace(/ ref=\d+ /, " ref=N "))
+/** A shape's field is an id or a name (a string, one of a few), or a list of them. */
+const isName = (schema: z.ZodType): boolean =>
+  ["string", "enum"].includes((elementOf(schema) ?? bare(schema)).def.type)
 
-/**
- * The engine module's tools (and `more`) over `registry`, as the plugin registers them; a call of
- * a write that answers its plan first sends its token back, as a confirmed view's write does.
- */
-function served(
-  registry: EngineRegistry,
-  more?: (register: EngineToolRegistrar) => void,
-  info: McpRequestInfo = ALICE,
-) {
-  const recording = recordingModuleServer()
-  const register = withServedEngines(createToolRegistrar(recording.server, registry), registry)
-  registerTools(register, { allowDeployments: true })
-  more?.(register)
-  return async (name: string, args: Record<string, unknown>) => {
-    const tool = recording.tool(name)
-    // Validated as the SDK validates a call's arguments before the registrar's callback runs.
-    const valid = (tool.config.inputSchema as z.ZodType).parse(args) as Record<string, unknown>
-    const answer = await runWithMcpRequestInfo(info, () => tool.call(valid))
-    const { status, planToken } = answer.structuredContent ?? {}
-    if (status !== "planned") return answer
-    expect(auditLines()).toEqual([])
-    return runWithMcpRequestInfo(info, () => tool.call({ ...valid, planToken }))
+/** The fields of `target` in `shape` that hold a text, or a flag where the target is one. */
+function namesOnly(target: Target, shape: Record<string, z.ZodType>): boolean {
+  if (typeof target === "string") {
+    return isName(shape[target]) || bare(shape[target]).def.type === "boolean"
   }
+  const entry = (elementOf(shape[target.list]) as z.ZodObject).shape as typeof shape
+  return target.by.every((member) => isName(entry[member]))
 }
 
-async function fakeEngine(routes?: Parameters<typeof startFakeEngine>[0]) {
-  const engine = await startFakeEngine(routes)
-  closers.push(engine.close)
-  return engine
-}
-
-/** A shape's field is an id: a string, or a list of strings, optional or not. */
-function isId(schema: z.ZodType): boolean {
-  const def = schema.def as { type: string; innerType?: z.ZodType; element?: z.ZodType }
-  if (def.type === "optional" && def.innerType) return isId(def.innerType)
-  if (def.type === "array" && def.element) return def.element.def.type === "string"
-  return def.type === "string"
+/** What the arguments say of `target`, as an audit line writes it: none, or its one field. */
+function fieldOf(target: Target, args: Record<string, unknown>): string[] {
+  if (typeof target === "string") {
+    const value = args[target]
+    return value === undefined ? [] : [`${target}=${JSON.stringify(value)}`]
+  }
+  const entries = args[target.list] as Record<string, string>[]
+  const names = entries.map((entry) =>
+    target.by.flatMap((member) => (member in entry ? [entry[member]] : [])).join(" "),
+  )
+  return [`${target.list}=${JSON.stringify(names)}`]
 }
 
 describe("what each engine write's audit line names", () => {
   const configs = [...tools.values()]
   const writes = configs.filter((config) => config.annotations?.readOnlyHint !== true)
 
-  it("names the ids of each write tool by its own declaration, and only ids", () => {
+  it("names what each write tool acts on by its own declaration: ids, names and flags alone", () => {
     expect(Object.fromEntries(writes.map((c) => [c.name, c.audit?.targets ?? []]))).toEqual(TARGETS)
     for (const { name, inputSchema = {}, audit } of writes) {
       for (const target of audit?.targets ?? []) {
-        expect(isId(inputSchema[target]), `${name} ${target}`).toBe(true)
+        expect(namesOnly(target, inputSchema), `${name} ${JSON.stringify(target)}`).toBe(true)
       }
     }
     expect(configs.filter((c) => c.annotations?.readOnlyHint === true && c.audit)).toEqual([])
@@ -146,13 +136,85 @@ describe.each(CASES)("$toolName leaves one audit line", (writeCase) => {
     const call = served(registryFor(await fakeEngine(writeCase.routes)))
     const result = await call(writeCase.toolName, writeCase.args)
     expect(result.isError).toBeUndefined()
-    const named = TARGETS[writeCase.toolName].flatMap((target) => {
-      const value = writeCase.args[target]
-      return value === undefined ? [] : [`${target}=${JSON.stringify(value)}`]
-    })
+    const named = TARGETS[writeCase.toolName].flatMap((target) => fieldOf(target, writeCase.args))
     expect(auditLines()).toEqual([
       [`write ${writeCase.toolName} done ref=N engine="fake" caller="alice"`, ...named].join(" "),
     ])
+  })
+})
+
+/** Written out, what an operator reads of the writes whose engine id says too little. */
+const NAMED: [string, Record<string, unknown>, string][] = [
+  [
+    "engine_change_variable",
+    { processInstanceId: "pi-1", variableName: "amount", valueJson: "4711" },
+    'processInstanceId="pi-1" variableName="amount"',
+  ],
+  [
+    "engine_correlate_message",
+    {
+      messageName: "Paid",
+      businessKey: "order-4711",
+      correlationKeys: { customer: { value: "4711" } },
+      processVariables: { iban: { value: "4711" } },
+      all: true,
+    },
+    'messageName="Paid" all=true',
+  ],
+  [
+    "engine_correlate_message",
+    { messageName: "Paid", processInstanceId: "pi-1", all: false },
+    'messageName="Paid" processInstanceId="pi-1"',
+  ],
+  ["engine_throw_signal", { name: "Stop", variables: { iban: { value: "4711" } } }, 'name="Stop"'],
+  [
+    "engine_create_deployment",
+    {
+      deploymentName: "orders",
+      deploymentSource: "4711",
+      tenantId: "north",
+      resources: [
+        { name: "order.bpmn", content: "<definitions id='4711'/>" },
+        { name: "price.dmn", content: "<definitions id='4711'/>" },
+      ],
+    },
+    'deploymentName="orders" tenantId="north" resources=["order.bpmn","price.dmn"]',
+  ],
+  [
+    "engine_fetch_and_lock",
+    { workerId: "w-1", topics: [{ topicName: "mail", variables: ["iban"] }, { topicName: "sms" }] },
+    'workerId="w-1" topics=["mail","sms"]',
+  ],
+  [
+    "engine_handle_external_task_failure",
+    { externalTaskId: "ext-1", workerId: "w-1", errorMessage: "iban 4711", retries: 0 },
+    'externalTaskId="ext-1" workerId="w-1"',
+  ],
+  [
+    "engine_modify_process_instance",
+    {
+      processInstanceId: "pi-1",
+      instructions: [
+        { type: "cancel", activityInstanceId: "ai-1" },
+        { type: "startBeforeActivity", activityId: "A2" },
+      ],
+    },
+    'processInstanceId="pi-1" instructions=["cancel ai-1","startBeforeActivity A2"]',
+  ],
+]
+
+describe("what an engine write's audit line names of what it acted on", () => {
+  it.each(NAMED)("%s with %j", async (tool, args, fields) => {
+    const amount = {
+      "GET /process-instance/pi-1": { body: { id: "pi-1", ended: false } },
+      "GET /process-instance/pi-1/variables/amount": { body: { value: 42, type: "Long" } },
+    }
+    const answer = await served(registryFor(await fakeEngine(amount)))(tool, args)
+    expect(answer.isError).toBeUndefined()
+    const [line] = auditLines()
+    expect(line).toBe(`write ${tool} done ref=N engine="fake" caller="alice" ${fields}`)
+    expect(line).not.toContain("4711")
+    expect(line).not.toContain("iban")
   })
 })
 
@@ -207,8 +269,7 @@ describe("the outcome an engine write's audit line names", () => {
   })
 
   it("logs a write whose connection dropped after it left as may-have-applied", async () => {
-    const engine = await startRawEngine({ "PUT /job/job-1/retries": reset })
-    closers.push(() => engine.close())
+    const engine = closing(await startRawEngine({ "PUT /job/job-1/retries": reset }))
     const registry = createEngineRegistry([{ id: "prod-a", baseUrl: engine.baseUrl }], (e) =>
       providerForEntry(e).createClient(e, { type: "none" }),
     )

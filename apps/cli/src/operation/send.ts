@@ -17,7 +17,7 @@ export async function sendRequest(
   client: Client,
   ref?: CommandRef,
 ): Promise<OperationResult> {
-  const response = await send(request, client)
+  const response = await send(request, client, ref)
   if (response.status >= 400) {
     const { auth } = client
     const { principal, off } = auth

@@ -41,9 +41,10 @@ chat to explain an error or draft a ticket. What else you can ask:
 ## Read-only until you allow more
 
 The server only reads until you name a toolset: `engine:operations` adds retries, task completion
-and other day-to-day changes, `engine:admin` deletions and migrations. Your assistant
-asks before a change as its tool-approval settings say, and a button in a view names what it acts
-on. [Toolsets](https://miragon.github.io/pulse/mcp/reference#toolsets) lists what each one allows.
+and other day-to-day changes, `engine:admin` deletions and migrations. A server that writes needs
+a sign-in through your identity provider, or your explicit yes that it runs without one. Your
+assistant asks before a change as its tool-approval settings say, and a button in a view names what
+it acts on. [Toolsets](https://miragon.github.io/pulse/mcp/reference#toolsets) lists what each one allows.
 
 ## Your whole fleet
 

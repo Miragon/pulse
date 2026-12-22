@@ -67,11 +67,15 @@ export function mergeHeaders(
   return Object.fromEntries(merged.values())
 }
 
+/** `bytes` as lower-case hex. */
+export function hexOf(bytes: Uint8Array): string {
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("")
+}
+
 /** Lower-case hex of the SHA-256 of `data` (text as UTF-8), with WebCrypto. */
 export async function sha256Hex(data: string | Uint8Array): Promise<string> {
   const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))
-  return [...digest].map((byte) => byte.toString(16).padStart(2, "0")).join("")
+  return hexOf(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)))
 }
 
 /** The part of `JSON` that TypeScript's ES2023 lib does not describe (Node.js >= 21 has it). */

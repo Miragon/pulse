@@ -124,9 +124,11 @@ MCP_ACTIVE_MODULES=engine:operations,notes
   JVM (JUEL expressions, scripts). Strict `true`/`false` (empty = unset); junk fails the boot.
 - Widening is a security decision: without OAuth the server listens on
   all interfaces with no auth, so write toolsets are open to anyone who
-  reaches the port. Behind an authenticating gateway the server still sees no
-  identity, which is exactly why the suffix must stay explicit there: identity
-  reaches the server only through its own OAuth.
+  reaches the port. The boot therefore refuses a toolset above `read-only`
+  there until `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` allows it. Set up OAuth
+  instead wherever others can reach the server; the switch is for a trusted
+  network, or for an authenticating gateway in front, whose identity the server
+  never sees.
 - An unknown module name fails the boot, listing the modules; a suffix on a module without
   toolsets (e.g. `notes:read-only`) warns and is ignored; that module
   registers all its tools.
@@ -325,5 +327,6 @@ unknown-var or no-engine warnings) is part of done.
 | Widget or module changes don't show up    | a widget edit rebuilds the bundle and restarts the server by itself, so reopen the view; a module's tools are built once, when `pnpm dev` starts: restart it at the repo root                                                                                               |
 | A tool is missing                         | module not in `MCP_ACTIVE_MODULES` (the copied `.env` names `engine,notes`, not a module you added), or its toolset filtered it; with no suffix and no OAuth it is `read-only` (see the boot log's `Toolsets:` line); deployments also need `ENGINE_ALLOW_DEPLOYMENTS=true` |
 | The boot refuses an unknown module        | `MCP_ACTIVE_MODULES` in `.env` still names a module you removed from `MODULES`, or a typo: take it out of the list                                                                                                                                                          |
+| The boot refuses a toolset that writes    | no OAuth provider is configured: set one provider's `MCP_OAUTH_*` variables, or `MCP_ALLOW_UNAUTHENTICATED_WRITES=true` on a server only trusted callers reach (Step 3)                                                                                                     |
 | Engine tools show, your module's don't    | another server holds 8400 (the stock Pulse image, say): your server logged `listen EADDRINUSE` and did not start; free 8400 or set `PORT`                                                                                                                                   |
 | Claude Desktop shows no tools at all      | a `"url"` entry in `claude_desktop_config.json` (stdio only, use the `mcp-remote` bridge from Step 6), or the app wasn't restarted                                                                                                                                          |

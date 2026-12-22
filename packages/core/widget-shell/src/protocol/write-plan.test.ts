@@ -70,6 +70,7 @@ describe("what a plan says, as a view reads it", () => {
       engine: "prod",
       environment: "production",
       targets: { processInstanceId: "pi-1" },
+      reach: "the instance and those it called",
       requests: [{ method: "DELETE", path: "/process-instance/pi-1", query: { skip: "true" } }],
     }
     expect(planFactsOf(answer(plan, "2026-12-10T10:05:00.000Z"))).toEqual({
@@ -83,11 +84,13 @@ describe("what a plan says, as a view reads it", () => {
       tool: 7,
       engine: null,
       targets: ["pi-1"],
+      reach: 3,
       requests: [{ method: "DELETE" }, { method: "GET", path: "/x", query: { n: 1 } }, "GET /y"],
     }
     const read = planFactsOf(answer(plan, 1))
     expect(read).toEqual({ facts: { tool: "", targets: {}, requests: [] }, expiresAt: undefined })
     expect(read?.facts).not.toHaveProperty("engine")
+    expect(read?.facts).not.toHaveProperty("reach")
   })
 
   it("is nothing for an answer that is no plan", () => {

@@ -34,7 +34,7 @@
         "valueJson": "250",
         "variableName": "amount"
       },
-      "audit": "write engine_change_variable failed ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\"",
+      "audit": "write engine_change_variable failed ref=<ref> engine=\"c8\" caller=\"demo\" processInstanceId=\"9007199254740993\" variableName=\"amount\"",
       "failure": "forbidden",
       "matches": "setVariable 9007199254740993",
       "result": {

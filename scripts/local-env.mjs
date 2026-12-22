@@ -159,8 +159,9 @@ export const webClientProbe = (port = DEFAULT_SERVER_PORT) => {
  * The MCP server's settings against the playground: the playground's public demo login, the
  * engine module, loopback only. One engine is the single-engine settings (ENGINE_BASE_URL and its
  * siblings); `multiEngine` names both as profiles in ENGINES_JSON, each with its own login, the
- * password read from PLAYGROUND_PASSWORD_VARIABLE. `admin` widens the
- * toolset, `deploy` registers deployments, `auth` puts the server behind the playground's
+ * password read from PLAYGROUND_PASSWORD_VARIABLE. `admin` widens the toolset, with the yes the
+ * server asks for its writes where neither `auth` nor `web` brings OAuth (it listens on loopback
+ * only), `deploy` registers deployments, `auth` puts the server behind the playground's
  * Keycloak (.env.example, "Local playground"), with MCP_URL on localhost and the server's
  * `port`: OAuth needs it, and the realm stamps http://localhost:8400/mcp into every token's aud.
  * `boardsDir`, an absolute path (the server resolves a relative one against its own folder), is
@@ -204,13 +205,15 @@ export function serverPreset({
         ENGINE_USERNAME: "demo",
         ENGINE_PASSWORD: "demo",
       }
+  const oauth = auth || web
   return {
     ...engines,
     HOST: "127.0.0.1",
     MCP_ACTIVE_MODULES: admin ? "engine:admin" : "engine",
+    ...(admin && !oauth ? { MCP_ALLOW_UNAUTHENTICATED_WRITES: "true" } : {}),
     ...(deploy ? { ENGINE_ALLOW_DEPLOYMENTS: "true" } : {}),
     ...(boardsDir ? { ENGINE_BOARDS_DIR: boardsDir } : {}),
-    ...(auth || web
+    ...(oauth
       ? {
           MCP_URL: `http://localhost:${port}`,
           MCP_OAUTH_KEYCLOAK_SERVER_URL: "http://localhost:8480",
@@ -249,8 +252,30 @@ export const cliPreset = () => ({
   PULSE_CLI_PASSWORD: "demo",
 })
 
+/** An address only this machine reaches, as HOST names it. */
+const LOOPBACK = /^(?:localhost|127(?:\.\d+){3}|\[?::1\]?)$/
+
+/** The hosts the caller's `env` has the server listen on or answer to: HOST, a tunnel's MCP_URL. */
+function hostsOf({ HOST, MCP_URL, MCP_ALLOWED_HOSTS = "" }) {
+  const named = MCP_ALLOWED_HOSTS.split(",").filter((host) => host.trim() !== "")
+  if (HOST !== undefined) named.push(HOST)
+  if (MCP_URL?.trim()) named.push(URL.canParse(MCP_URL) ? new URL(MCP_URL).hostname : MCP_URL)
+  return named.map((host) => host.trim())
+}
+
 /**
- * `env` over `preset`: a variable the caller already set wins. `overridden` names the preset
+ * `preset` for the caller's `env`: where that opens the server beyond loopback, the preset loses
+ * its yes to writes without OAuth, so the server refuses the toolset and names the variable, and
+ * whoever opened it says it.
+ */
+function presetForHosts(preset, env) {
+  if (hostsOf(env).every((host) => LOOPBACK.test(host))) return preset
+  const { MCP_ALLOW_UNAUTHENTICATED_WRITES: _yes, ...rest } = preset
+  return rest
+}
+
+/**
+ * `env` over `preset`: a variable the caller already set wins (`presetForHosts` for its hosts). `overridden` names the preset
  * variables the caller's environment replaced, `outranking` the engine sources it sets that the
  * engine module reads before the preset's own (ENGINE_SOURCES), so the playground engines are
  * not used (names only, a value may be a secret).
@@ -264,7 +289,7 @@ export function withPreset(preset, env) {
     presetSource < 0
       ? []
       : ENGINE_SOURCES.slice(0, presetSource).filter((name) => env[name]?.trim())
-  return { env: { ...preset, ...env }, overridden, outranking }
+  return { env: { ...presetForHosts(preset, env), ...env }, overridden, outranking }
 }
 
 /**

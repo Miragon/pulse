@@ -111,12 +111,13 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // The default deployment (no OAuth, so the engine module runs read-only) is the
   // widest audience a view has to work for.
   const readOnly = await deploy(engines)
-  // A gateway-fronted deployment naming its toolset: the widget writes are
-  // offered (write-refresh.spec.ts, form-writes.spec.ts).
-  const operations = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:operations" })
+  // A gateway-fronted deployment naming its toolset and saying yes to writes without OAuth: the
+  // widget writes are offered (write-refresh.spec.ts, form-writes.spec.ts).
+  const gateway = { ...engines, MCP_ALLOW_UNAUTHENTICATED_WRITES: "true" }
+  const operations = await deploy({ ...gateway, MCP_ACTIVE_MODULES: "engine:operations" })
   // The admin surface (destructive-writes.spec.ts, #842 S7): the cockpit's cancel answers its
   // plan first, and the view sends the plan's token once the person confirmed.
-  const admin = await deploy({ ...engines, MCP_ACTIVE_MODULES: "engine:admin" })
+  const admin = await deploy({ ...gateway, MCP_ACTIVE_MODULES: "engine:admin" })
   // Real-sized data on its own deployment (inline-fit.spec.ts), so the other
   // scenarios keep their engine landscape.
   const realistic = await deploy({

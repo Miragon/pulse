@@ -336,7 +336,7 @@ describe("the web client's discovery issuer", SIGN_IN, () => {
 describe("the boot's Entra ID provider", SIGN_IN, () => {
   /** A server whose provider comes from the fake tenant's variables, as a deployment's would. */
   async function bootFromEnv() {
-    const provider = oauthFromEnv(fake.env(ORIGIN), "web-test")
+    const provider = oauthFromEnv(fake.env(ORIGIN), "web-test", [])
     if (provider === undefined) throw new Error("the fake tenant's variables name no provider")
     return bootEntra(provider)
   }

@@ -85,6 +85,26 @@ describe("the boot refuses a setting it cannot use, before it logs the toolsets"
       'Entra ID OAuth (MCP_OAUTH_ENTRA_TENANT_ID, MCP_OAUTH_ENTRA_API_CLIENT_ID) is invalid: MCP_OAUTH_ENTRA_TENANT_ID "common" signs in the accounts of every tenant, and Pulse serves one tenant',
     ],
     [
+      "a provider's variable under a misspelled prefix, beside a toolset that writes",
+      { MCP_ACTIVE_MODULES: "engine:admin", MCP_OAUTH_KEYCLOAC_REALM: "platform" },
+      "MCP_OAUTH_KEYCLOAC_REALM is no variable the server reads (did you mean MCP_OAUTH_KEYCLOAK_REALM?)",
+    ],
+    [
+      "the day-to-day writes without an OAuth provider",
+      { MCP_ACTIVE_MODULES: "engine:operations" },
+      "[pulse] MCP_ACTIVE_MODULES asks for engine:operations, but no OAuth provider is configured, so anyone who reaches this server could write.",
+    ],
+    [
+      "the admin surface without an OAuth provider",
+      { MCP_ACTIVE_MODULES: "engine:admin" },
+      "[pulse] MCP_ACTIVE_MODULES asks for engine:admin, but no OAuth provider is configured, so anyone who reaches this server could write.",
+    ],
+    [
+      "a yes to writes without OAuth that is not exactly true",
+      { MCP_ALLOW_UNAUTHENTICATED_WRITES: "1" },
+      'MCP_ALLOW_UNAUTHENTICATED_WRITES must be exactly "true" or "false" (or unset)',
+    ],
+    [
       "the web sign-in's scopes without its client",
       { MCP_WEB_SCOPES: "openid" },
       "MCP_WEB_SCOPES is set, but MCP_WEB_CLIENT_ID is not, so the web app stays off.",

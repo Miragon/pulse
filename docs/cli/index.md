@@ -17,7 +17,7 @@ npx @miragon/pulse-cli guide
 | [Output and errors](./output-and-errors.md) | Formats, previews, error fields, exit codes                             |
 | [Configuration](./configuration.md)         | Options, environment variables, config and project files, profiles      |
 | [Authentication](./authentication.md)       | Basic auth, OAuth logins, bearer tokens, token commands, other headers  |
-| [Safety](./safety.md)                       | Previews, confirmation, read-only mode                                  |
+| [Safety](./safety.md)                       | Previews, confirmation, read-only mode, log of writes                   |
 | [Recipes](./recipes.md)                     | Command lines for everyday tasks                                        |
 | [AI agents](./agents.md)                    | The guide, the Claude Code plugin and its skill                         |
 | [Engines](./engines.md)                     | Compatibility, choosing the engine, adding a difference or an engine    |

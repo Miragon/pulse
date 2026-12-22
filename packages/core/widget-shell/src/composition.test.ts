@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { composeModules, type ResolvedBoot } from "./composition.js"
-import { compose, moduleOf, type TestShared } from "./composition.test-support.js"
+import { ALLOWED, compose, moduleOf, type TestShared } from "./composition.test-support.js"
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -60,6 +60,7 @@ describe("activeModules / resolveBoot entries", () => {
 
   it("threads the EFFECTIVE toolset into every module config; config comes from configFromEnv(env)", () => {
     const { entries } = compose().resolveBoot({
+      ...ALLOWED,
       MCP_ACTIVE_MODULES: "alpha:admin,beta",
       ALPHA_URL: "http://a",
     })
@@ -130,9 +131,10 @@ describe("resolveBoot: the fail-closed toolset rule", () => {
   )
 
   it("an explicit suffix wins over the default in both auth modes", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
     for (const authenticated of [false, true]) {
       const boot = compose().resolveBoot(
-        { MCP_ACTIVE_MODULES: "alpha:admin,beta:read-only" },
+        { ...ALLOWED, MCP_ACTIVE_MODULES: "alpha:admin,beta:read-only" },
         { authenticated },
       )
       expect(toolsetsOf(boot)).toEqual({ alpha: "admin", beta: "read-only" })
@@ -148,7 +150,10 @@ describe("resolveBoot: the fail-closed toolset rule", () => {
   })
 
   it("reports each module's effective toolset and where it came from", () => {
-    const boot = compose().resolveBoot({ MCP_ACTIVE_MODULES: "alpha:operations,beta" })
+    const boot = compose().resolveBoot({
+      ...ALLOWED,
+      MCP_ACTIVE_MODULES: "alpha:operations,beta",
+    })
     expect(boot.toolsets).toEqual([
       { module: "alpha", toolset: "operations", source: "suffix" },
       { module: "beta", toolset: "read-only", source: "default" },
@@ -172,7 +177,10 @@ describe("logEffectiveToolsets", () => {
       moduleOf("gamma", { toolsets: undefined }),
     ]
     const composition = compose(modules)
-    const boot = composition.resolveBoot({ MCP_ACTIVE_MODULES: "alpha:admin,beta:typo,gamma" })
+    const boot = composition.resolveBoot({
+      ...ALLOWED,
+      MCP_ACTIVE_MODULES: "alpha:admin,beta:typo,gamma",
+    })
     const line = composition.logEffectiveToolsets(boot)
     expect(line).toBe(
       "[test-root] Toolsets: alpha:admin (suffix), beta:read-only (fallback), gamma (no toolsets)",
@@ -208,7 +216,9 @@ describe("logEffectiveToolsets", () => {
     const info = vi.spyOn(console, "info").mockImplementation(() => {})
     const composition = compose([moduleOf("alpha"), moduleOf("beta"), moduleOf("gamma")])
     const logFor = (value: string) =>
-      composition.logEffectiveToolsets(composition.resolveBoot({ MCP_ACTIVE_MODULES: value }))
+      composition.logEffectiveToolsets(
+        composition.resolveBoot({ ...ALLOWED, MCP_ACTIVE_MODULES: value }),
+      )
     expect(logFor("beta:admin")).toBe(
       "[test-root] Toolsets: beta:admin (suffix); left off by MCP_ACTIVE_MODULES: alpha, gamma",
     )
@@ -320,6 +330,13 @@ describe("warnUnknownEnvVars", () => {
     })
     expect(unknown).toEqual(["BETA_URLX"])
     expect(warn).toHaveBeenCalledTimes(1)
+  })
+
+  // The boot refuses what this returns under MCP_OAUTH_ (oauth-env.ts), the inspector's name aside.
+  it("exempts no such extension under MCP_OAUTH_, where it is a misspelled provider variable", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    const env = { MCP_OAUTH_AUTH0_DOMAIN_URL: "https://x", MCP_OAUTH_CALLBACK_URL: "http://y" }
+    expect(compose().warnUnknownEnvVars(env)).toEqual(["MCP_OAUTH_AUTH0_DOMAIN_URL"])
   })
 
   // The engine module's profiles name ENGINE_SECRET_* variables: those the operator sets are read.
