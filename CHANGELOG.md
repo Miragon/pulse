@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.45.1](https://github.com/Miragon/pulse/compare/v0.45.0...v0.45.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **deps:** move to the modeler suite's 2026-12-22 release ([#992](https://github.com/Miragon/pulse/issues/992)) ([b3becfb](https://github.com/Miragon/pulse/commit/b3becfb181aab34de09d87a8690892b7250f9a62))
+
 ## [0.45.0](https://github.com/Miragon/pulse/compare/v0.44.0...v0.45.0) (2026-12-21)
 
 
