@@ -382,7 +382,8 @@ told), `getCalledProcesses` 2 in parallel, `searchInstances` 2 per
 page (never per row; the flag 1 per 50 running rows; with an incident first the runtime's ids,
 then the history's page of them), `listVariableNames` 2 (the newest 50
 instances of the version, then the historic variable query without values
-for their ids, at most 2000 variables), `countInstances` 1
+for their ids, at most 2000 variables, the names most of those instances hold first, a tie by
+code unit), `countInstances` 1
 (the historic instance count with the body of the search; with an incident the runtime's count, or
 its ids and the historic count of them under an element or variable condition; for instances
 without an incident the historic count, the runtime's ids with an open incident in the scope (pages of

@@ -52,29 +52,24 @@ const STEP_STATE: Record<HistoryStepState, StateLabelState> = {
 
 /** The step's state as the kit's state label: its tone's icon of its own shape and its word. */
 function StepState({ state }: { state: HistoryStepState }) {
-  const t = useT()
-  // Under 28rem its icon alone, its word read out and in its title.
-  return (
-    <StateLabel state={STEP_STATE[state]} iconOnlyBelow="md">
-      {t(`historyTimeline.step.${state}`)}
-    </StateLabel>
-  )
+  // Under 28rem its icon alone, its word (the kit's) read out and in its title.
+  return <StateLabel state={STEP_STATE[state]} iconOnlyBelow="md" />
 }
 
 /** A historic instance's engine state in words ("ACTIVE" → "läuft"); unknown ones verbatim. */
 export function instanceStateLabel(t: T, state: string): { label: string; tone: ToneVariant } {
   switch (state) {
     case "ACTIVE":
-      return { label: t("historyTimeline.state.active"), tone: SITUATION_TONES.running }
+      return { label: t("common.stateRunning"), tone: SITUATION_TONES.running }
     case "SUSPENDED":
-      return { label: t("historyTimeline.state.suspended"), tone: SITUATION_TONES.suspended }
+      return { label: t("common.stateSuspended"), tone: SITUATION_TONES.suspended }
     case "COMPLETED":
-      return { label: t("historyTimeline.state.completed"), tone: SITUATION_TONES.ended }
+      return { label: t("common.stateCompleted"), tone: SITUATION_TONES.ended }
     // TERMINATED is a Camunda 8 cluster's word, which says not who ended it.
     case "EXTERNALLY_TERMINATED":
     case "INTERNALLY_TERMINATED":
     case "TERMINATED":
-      return { label: t("historyTimeline.state.terminated"), tone: SITUATION_TONES.ended }
+      return { label: t("common.stateCancelled"), tone: SITUATION_TONES.ended }
     default:
       return { label: state, tone: "neutral" }
   }
@@ -171,13 +166,11 @@ export function HistoryTable({
 }) {
   const t = useT()
   const columns: ListTableColumn[] = [
-    { label: t("incidentHistory.columnActivity") },
-    { label: t("incidentHistory.columnStatus"), fit: true },
-    { label: t("incidentHistory.columnStarted"), align: "right", fit: true, hideBelow: "sm" },
+    { label: t("common.activity") },
+    { label: t("common.state"), fit: true },
+    { label: t("common.started"), align: "right", fit: true, hideBelow: "sm" },
     { label: t("incidentHistory.columnDuration"), align: "right", fit: true },
-    ...(renderActions
-      ? [{ label: t("procIncTable.columnActions"), align: "right" as const, fit: true }]
-      : []),
+    ...(renderActions ? [{ label: t("common.actions"), align: "right" as const, fit: true }] : []),
   ]
   return (
     <ListTable ariaLabel={t("incidentHistory.tableAriaLabel")} columns={columns}>

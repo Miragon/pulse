@@ -94,8 +94,8 @@ export function IncidentsBar({
           loading={loading}
           error={error}
           onRetry={refetch}
-          loadingText={t("incidentsKpi.loading")}
-          emptyText={t("incidentsKpi.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
         />
       </WidgetShell>
     )

@@ -174,13 +174,11 @@ export function ClustersSection({
   if (clusters.length === 0) return null
   const title = t("engineHealth.clustersHeading")
   const columns: ListTableColumn[] = [
-    { label: t("engineHealth.colActivity"), fit: true },
+    { label: t("common.activity"), fit: true },
     { label: t("engineHealth.colCause") },
-    { label: t("engineHealth.colIncidents"), align: "right", fit: true },
-    { label: t("engineHealth.colProcess"), hideBelow: "md" },
-    ...(handOffs
-      ? [{ label: t("engineHealth.colActions"), align: "right" as const, fit: true }]
-      : []),
+    { label: t("cockpit.section.incidents"), align: "right", fit: true },
+    { label: t("common.process"), hideBelow: "md" },
+    ...(handOffs ? [{ label: t("common.actions"), align: "right" as const, fit: true }] : []),
   ]
   return (
     <div className="flex flex-col">

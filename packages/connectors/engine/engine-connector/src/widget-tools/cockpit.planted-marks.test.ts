@@ -189,9 +189,7 @@ describe("engine_open_cockpit on clusters alone, by the routes' marks", () => {
     const described = (key: string) => (input.shape[key] as z.ZodType).description
     expect(enumOf("view")).toEqual(["overview", "process-detail", "board", "landing"])
     expect(described("processDefinitionKey")).toBe("process-detail (required).")
-    expect(described("focus")).toBe(
-      "process-detail: focus on its incidents; if none, list processes that have some.",
-    )
+    expect(described("focus")).toBe("process-detail: its incidents; if none, processes with some.")
     plant("overview", "process-detail", "jobs")
     expect((cockpitOnCluster().input.shape.processDefinitionKey as z.ZodType).description).toBe(
       "process-detail (required), jobs.",

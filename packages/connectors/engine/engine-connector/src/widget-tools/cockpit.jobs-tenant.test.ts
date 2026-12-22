@@ -103,7 +103,7 @@ describe("engine_open_cockpit's input of a list's tenant", () => {
     ).toEqual([
       [
         "onlyTenant",
-        'view "process-instances" takes no onlyTenant (it takes processDefinitionKey).',
+        'view "process-instances" takes no onlyTenant (it takes processDefinitionKey, businessKey, variables).',
       ],
     ])
     expect(issues({ ...jobs, onlyTenant: "" })).toHaveLength(1)

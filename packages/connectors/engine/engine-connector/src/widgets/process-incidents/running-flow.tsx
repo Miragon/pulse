@@ -54,14 +54,14 @@ export function RunningFlow({
   if (!data) {
     return (
       <>
-        {toolbar(t("procIncFlow.loading"))}
+        {toolbar(t("common.loading"))}
         <ViewDataState
           loading={running.isLoading}
           error={running.error}
           onRetry={() => void running.refetch()}
-          loadingText={t("procIncFlow.loading")}
+          loadingText={t("common.loading")}
           errorTitle={t("procIncFlow.runningLoadError")}
-          emptyText={t("procIncFlow.noDataAvailable")}
+          emptyText={t("common.noData")}
         />
       </>
     )
@@ -89,8 +89,8 @@ export function RunningFlow({
         <ActivityValues<ActivityStatisticsActivity>
           activities={data.activities}
           columns={[
-            { label: t("procIncFlow.valuesColRunning"), value: (a) => a.running },
-            { label: t("procIncFlow.valuesColIncidents"), value: (a) => a.incidents },
+            { label: t("common.running"), value: (a) => a.running },
+            { label: t("cockpit.section.incidents"), value: (a) => a.incidents },
             // The quiet badge's words, at every width: the canvas draws it as a hidden drawing,
             // so where an element has one this column is its text alternative.
             ...(data.activities.some((a) => a.incidentsInCalledInstances > 0)
@@ -102,7 +102,7 @@ export function RunningFlow({
                 ]
               : []),
             {
-              label: t("procIncFlow.valuesColFailedJobs"),
+              label: t("common.jobsWithoutRetries"),
               value: (a) => a.failedJobs,
               hideBelow: "sm",
             },

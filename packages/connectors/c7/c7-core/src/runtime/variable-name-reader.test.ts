@@ -11,24 +11,34 @@ const INSTANCE = {
 }
 
 describe("VariableNameReader.names", () => {
-  it("names the variables of the newest instances of a version once each, sorted by code unit", async () => {
+  it("names the variables of the newest instances of a version once each, the most held first", async () => {
     const port = fakePort({
       queryHistoricProcessInstances: () => [
         { ...INSTANCE, id: "p1" },
         { ...INSTANCE, id: "p2" },
+        { ...INSTANCE, id: "p3" },
       ],
       queryHistoricVariableInstances: () =>
-        ["route", "amount", "route", "Zone", "reviewNote"].map((name) => ({
-          name,
-          type: "String",
-        })),
+        [
+          ["p1", "reviewNote"],
+          ["p1", "reviewNote"],
+          ["p1", "reviewNote"],
+          ["p1", "route"],
+          ["p2", "route"],
+          ["p3", "route"],
+          ["p2", "amount"],
+          ["p3", "amount"],
+          ["p2", "zone"],
+          ["p2", "Zone"],
+        ].map(([processInstanceId, name]) => ({ name, processInstanceId, type: "String" })),
     })
 
     expect(await new VariableNameReader(port).names(DefinitionId("order:1:a"))).toStrictEqual([
-      "Zone",
-      "amount",
-      "reviewNote",
       "route",
+      "amount",
+      "Zone",
+      "reviewNote",
+      "zone",
     ])
     expect(port.calls.map((call) => call.input)).toStrictEqual([
       {
@@ -45,7 +55,7 @@ describe("VariableNameReader.names", () => {
       {
         pathArgs: [],
         query: { deserializeValues: "false", maxResults: "2000" },
-        body: { processInstanceIdIn: ["p1", "p2"] },
+        body: { processInstanceIdIn: ["p1", "p2", "p3"] },
       },
     ])
     expect(Object.keys(port.calls[1]?.input.query ?? {})).toStrictEqual([
@@ -63,7 +73,8 @@ describe("VariableNameReader.names", () => {
 
   it.each([
     ["no list", {}, "historic variable instances is not a list"],
-    ["a variable without its name", [{ type: "String" }], "name is missing"],
+    ["a variable without its name", [{ processInstanceId: "p1" }], "name is missing"],
+    ["a variable without its instance", [{ name: "route" }], "processInstanceId is missing"],
   ])("fails an answer with %s", async (_name, answer, message) => {
     const port = fakePort({
       queryHistoricProcessInstances: () => [{ ...INSTANCE, id: "p1" }],

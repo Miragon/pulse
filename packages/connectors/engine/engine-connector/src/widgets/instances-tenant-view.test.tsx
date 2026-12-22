@@ -22,6 +22,7 @@ function labelPage(onlyTenant: ListTenant | undefined): ProcessInstancesData {
     processDefinitionKey: "pulse-label",
     ...(onlyTenant === undefined ? {} : { onlyTenant }),
     processDefinitionName: "Label printing",
+    namesDefinitionId: "pulse-label:1:pulse-label",
     totalCount: 1,
     returnedCount: 1,
     allCount: 1,

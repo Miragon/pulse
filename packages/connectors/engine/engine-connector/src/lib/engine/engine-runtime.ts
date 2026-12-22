@@ -13,7 +13,7 @@
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
-import { C7Runtime } from "@miragon/pulse-c7-core/runtime"
+import { C7Runtime, VARIABLE_COUNT_MOST } from "@miragon/pulse-c7-core/runtime"
 import { C8Commands, C8Runtime } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { currentMcpCall } from "@miragon/pulse-widget-shell/server"
@@ -39,12 +39,17 @@ async function cachedDiagramXml(client: Client, definitionId: string): Promise<s
   return (await noneIfMissing(fetchDefinitionXml(client, definitionId))) ?? undefined
 }
 
-/** The runtime of the Camunda 7 REST API, over the client of one call. */
+/**
+ * The runtime of the Camunda 7 REST API, over the client of one call: a count by variable
+ * conditions a lower bound past `VARIABLE_COUNT_MOST` (#980), since the server's callers share
+ * the engine.
+ */
 const RUNTIMES = {
   c7: (client: Client): C7Runtime =>
     C7Runtime.over(enginePortFor(client), {
       failureOf: runtimeErrorOf,
       diagramXml: (definitionId) => cachedDiagramXml(client, definitionId),
+      variableCountMost: VARIABLE_COUNT_MOST,
     }),
 } as const
 

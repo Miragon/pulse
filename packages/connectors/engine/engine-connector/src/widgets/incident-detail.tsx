@@ -111,8 +111,8 @@ export function IncidentDetailWidget({
     args: { incidentId, engine },
     ready: true,
     tool: ENGINE_INCIDENT_DETAIL_DATA,
-    loadingText: t("incidentDetail.loading"),
-    emptyText: t("incidentDetail.noData"),
+    loadingText: t("common.loading"),
+    emptyText: t("common.noData"),
     retryText: t("viewState.retry"),
     title,
   })
@@ -145,7 +145,7 @@ export function IncidentDetailWidget({
         <section>
           <SectionHeading
             as="h2"
-            title={t("incidentDetail.processFlowTitle")}
+            title={t("common.processFlow")}
             hint={t("incidentDetail.processFlowHint", {
               activity: data.activityName ?? data.activityId,
             })}
@@ -158,7 +158,7 @@ export function IncidentDetailWidget({
             />
           ) : (
             <Alert>
-              <AlertDescription>{t("incidentDetail.noBpmnDiagram")}</AlertDescription>
+              <AlertDescription>{t("common.noBpmnDiagram")}</AlertDescription>
             </Alert>
           )}
         </section>
@@ -166,17 +166,17 @@ export function IncidentDetailWidget({
       tabs={[
         {
           id: "stacktrace",
-          label: t("incidentDetail.tabStacktrace"),
+          label: t("common.stacktrace"),
           content: <StacktraceTab data={data} />,
         },
         {
           id: "instance",
-          label: t("incidentDetail.tabInstance"),
+          label: t("common.instance"),
           content: <InstanceTab data={data} engineId={engine} />,
         },
         {
           id: "history",
-          label: t("incidentDetail.tabHistory"),
+          label: t("common.history"),
           /* Mounted on first tab activation. Pages the registrar history
              query itself instead of shipping capped rows in the payload. */
           content: (

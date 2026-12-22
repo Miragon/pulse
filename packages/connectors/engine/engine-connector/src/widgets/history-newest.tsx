@@ -18,7 +18,7 @@ export function NewestStepsNote({
   const total = formatCount(atLeast ? { atLeast: totalActivities } : totalActivities)
   const words =
     activities.length >= totalActivities && !atLeast
-      ? t("historyTimeline.allSteps", { count: total })
+      ? t("common.activityCount", { count: total })
       : t("historyTimeline.newestSteps", { shown: formatCount(activities.length), total })
   return <p className="text-muted-foreground text-small tabular-nums">{words}</p>
 }

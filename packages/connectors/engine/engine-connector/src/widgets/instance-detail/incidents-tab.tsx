@@ -47,7 +47,7 @@ export function IncidentsTab({
   const go = useNav()
   if ((incidents ?? []).length === 0) {
     // Nothing wrong is neutral: the kit's empty note, as the variables' empty tab.
-    return <TableEmptyState>{t("instanceDetail.noIncidents")}</TableEmptyState>
+    return <TableEmptyState>{t("common.noIncidents")}</TableEmptyState>
   }
   return (
     <IncidentTable

@@ -39,9 +39,8 @@ export function registerEngineTools(
     name: ENGINE_LIST_ENGINES,
     category: "engines",
     description:
-      "List the configured engines, grouped by environment (`environments` maps each " +
-      "to its engine ids), plus the default engine (`defaultEngineId`, null when none) and the " +
-      "server's boards, if it has any (`boards`).",
+      "The engines by environment (`environments`), the default one (`defaultEngineId`, null: " +
+      "none) and the boards (`boards`).",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
     // It reads no engine and lists every one.
     dialects: EVERY_DIALECT,
@@ -78,7 +77,7 @@ export function registerEngineTools(
   register({
     name: ENGINE_STATUS,
     category: "engines",
-    description: "Triage of one engine: findings by severity, overall status and counts.",
+    description: "Triage of one engine: findings by severity, status and counts.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // Camunda 7's triage over c7-core, a cluster's over the engine contract (#767, Q2).
     dialects: EVERY_DIALECT,

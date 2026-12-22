@@ -91,10 +91,19 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands, InstanceCanc
   }
 
   listVariableNames(definitionId: DefinitionId): Promise<readonly string[]> {
-    const names = this.state.instances
-      .filter((instance) => instance.summary.definition.id === definitionId)
-      .flatMap((instance) => instance.variables.map((variable) => variable.name))
-    return Promise.resolve([...new Set(names)].sort())
+    const held = new Map<string, number>()
+    for (const instance of this.state.instances) {
+      if (instance.summary.definition.id === definitionId) {
+        for (const name of new Set(instance.variables.map((variable) => variable.name))) {
+          held.set(name, (held.get(name) ?? 0) + 1)
+        }
+      }
+    }
+    return Promise.resolve(
+      [...held]
+        .sort(([name, count], [other, otherCount]) => otherCount - count || (name < other ? -1 : 1))
+        .map(([name]) => name),
+    )
   }
 
   searchInstances(filter: InstanceFilter, page: PageRequest): Promise<Page<InstanceSummary>> {

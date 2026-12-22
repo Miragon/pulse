@@ -40,8 +40,8 @@ export interface InstancePages {
   /** The first page: its counts, its refused kinds, its state of reading. */
   readonly first: ReturnType<typeof useToolQuery<InstancesFeed>>
   /**
-   * Whether the list's filter bar shows: once the version's list answered on this screen, it stays
-   * while another filter reads and where that read fails, so the control the reader used keeps the
+   * Whether the list's filter bar shows: once the version's list answered on this screen or refused
+   * the conditions an address named, whose chips then remove them one by one, it stays while another filter reads and where that read fails, so the control the reader used keeps the
    * focus (its counts unknown until a read of the filter answers).
    */
   readonly barShown: boolean
@@ -58,13 +58,14 @@ export interface InstancePages {
 
 /**
  * Whether the filter bar of `version`'s list shows: from its first page that answered with the
- * scopes' counts on this screen on, whatever a later filter's read does.
+ * scopes' counts on this screen on, or its first refusal of the filter's conditions, whatever a
+ * later filter's read does.
  */
-function useBarShown(version: string, page: InstancesFeed | undefined): boolean {
+function useBarShown(version: string, page: InstancesFeed | undefined, error: unknown): boolean {
   const [answered, setAnswered] = useState<string | null>(null)
-  const counted = page?.counts != null
-  if (counted && answered !== version) setAnswered(version)
-  return counted || answered === version
+  const answers = page?.counts != null || isRefusedCondition(error)
+  if (answers && answered !== version) setAnswered(version)
+  return answers || answered === version
 }
 
 /**
@@ -94,7 +95,7 @@ export function useInstancePages(
     retry: (failures, error) => failures < READ_RETRIES && !isListRefusal(error),
   })
   const { callTool } = useViewHost()
-  const barShown = useBarShown(version, first.data)
+  const barShown = useBarShown(version, first.data, first.error)
   const [later, setLater] = useState<LaterPages>(NONE)
   const base = first.isPlaceholderData ? NONE.base : first.dataUpdatedAt
   const current = later.base === base ? later : NONE

@@ -23,7 +23,7 @@ function summaryCount(summary: Summary, count: NonNullable<Summary["atLeast"]>[n
 function incidentsLabel(summary: EngineHealthData["summary"]) {
   return (summary.outsideAnyProcess?.count ?? 0) > 0
     ? "engineHealth.kpiOpenIncidentsInProcesses"
-    : "engineHealth.kpiOpenIncidents"
+    : "common.openIncidents"
 }
 
 /**
@@ -44,7 +44,7 @@ export function HealthKpis({
       ariaLabel={t("engineHealth.kpiHealth")}
       cells={[
         {
-          label: t("engineHealth.kpiRunningInstances"),
+          label: t("common.runningInstances"),
           // Null where no verdict was decided (a cluster that lists no process): "—", never a 0.
           value: formatCount(summary.runningInstances),
           // The KPI counts instances, so the drill lands on instances, not definitions.

@@ -100,6 +100,8 @@ export const de = {
   "screen.process.list.loading": "Die Instanzen werden geladen…",
   "screen.process.list.failed": "Die Instanzen konnten nicht geladen werden",
   "screen.process.list.refused": "Mit diesen Variablenbedingungen kann die Engine nicht suchen",
+  "screen.process.list.tooMany":
+    "Diese Engine nimmt höchstens {max} Variablenbedingungen. Entferne oben Bedingungen, um die Instanzen zu sehen.",
   "screen.process.list.clear": "Variablenbedingungen entfernen",
   "screen.process.more.failed": "Weitere Instanzen konnten nicht geladen werden",
 

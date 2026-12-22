@@ -70,14 +70,14 @@ export function ThroughputFlow({
   if (!data) {
     return (
       <>
-        {toolbar(t("procIncFlow.loading"))}
+        {toolbar(t("common.loading"))}
         <ViewDataState
           loading={query.isLoading}
           error={query.error}
           onRetry={() => void query.refetch()}
-          loadingText={t("procIncFlow.loading")}
+          loadingText={t("common.loading")}
           errorTitle={t("procIncFlow.throughputLoadError")}
-          emptyText={t("procIncFlow.noDataAvailable")}
+          emptyText={t("common.noData")}
         />
       </>
     )
@@ -140,9 +140,9 @@ export function ThroughputFlow({
               activities={data.activities}
               columns={[
                 { label: t("procIncFlow.valuesColPassed"), value: (a) => a.passed },
-                { label: t("procIncFlow.valuesColRunning"), value: (a) => a.running },
+                { label: t("common.running"), value: (a) => a.running },
                 {
-                  label: t("procIncFlow.valuesColCanceled"),
+                  label: t("common.stateCancelled"),
                   value: (a) => a.canceled,
                   hideBelow: "sm",
                 },

@@ -673,8 +673,9 @@ const DOCS_BUDGETS = {
   // either engine kind, #842 S5, and for the two steps of a destructive write and the elicitation
   // that may ask within the first, #842 S7, and for the three writes a cluster takes, where and
   // under whose rights, which #842 S9 and S8 left unsaid there, and for the open user tasks of
-  // Camunda 7's process flow, #941).
-  "mcp/usage.md": 1940,
+  // Camunda 7's process flow, #941, and for an instance list by variable conditions: an example
+  // question and the cockpit's chips, #980).
+  "mcp/usage.md": 1970,
   // A board in the chat and the cockpit, the server's board files, a board shared with the editors
   // (760 since a cluster's process opens from its tiles in the chat, #767 C4, and its rows open its
   // instance there, C5).
@@ -762,8 +763,10 @@ const DOCS_BUDGETS = {
   // #919: the JSON the model's reads give beside its value, written back as it was read; raised
   // for a person's login (oauth) the server refuses by name while the editors and the CLI take it,
   // owner decisions 2026-12-12, and for the CLI's nightly leg that logs a person in that day;
-  // raised for the ticket draft a cluster's job row hands off, #941).
-  "mcp/camunda8.md": 3930,
+  // raised for the ticket draft a cluster's job row hands off, #941; raised for the cockpit's and
+  // the model's instance lists by variable conditions, which a cluster refuses greater, less and a
+  // date in, #980).
+  "mcp/camunda8.md": 3940,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's
@@ -789,8 +792,11 @@ const DOCS_BUDGETS = {
   // owner decision 2026-12-11, for a variable written back in the form it was read, #919, and for a
   // Camunda 7 profile's client credentials, which it refuses while the editors and the CLI take
   // them, #929, and for the job list's element and instance and the start events' jobs a narrowed
-  // list leaves out, #941) and the common settings.
-  "mcp/reference.md": 2410,
+  // list leaves out, #941, and for the instance list's variable conditions, a section of their own:
+  // the operators, the type a value picks without `as`, an example call, what a cluster refuses,
+  // the guard Camunda 7 takes and why, the chat's chips and why no allowlist limits the names,
+  // #980) and the common settings.
+  "mcp/reference.md": 2620,
   // A Claude artifact on Pulse: what it is, the template's start (its README and agent file carry
   // the rest), the plugin, and a page without a build on the browser bundles of pulse-ui and
   // widget-shell (their imports, pointers to both READMEs); raised for the instance lists and the
@@ -815,8 +821,9 @@ const DOCS_BUDGETS = {
   // an engine's incidents narrowed to it, its Engine filter and a cause's old address, #671 S7b,
   // which raised the architecture's too, for the ways into it from the start page's bar, a
   // process's bar and an incident's cause in its process, #671 S8, and for the address of a
-  // process's jobs in a tenant or in none, owner decision 2026-12-11).
-  "web/index.md": 1570,
+  // process's jobs in a tenant or in none, owner decision 2026-12-11, and for the 3 variable
+  // conditions a process's instances take on Camunda 7 with a link to why, #980).
+  "web/index.md": 1580,
   "web/sign-in.md": 2160,
   "web/architecture.md": 1640,
   // The CLI's pages (docs/cli/).
@@ -941,8 +948,10 @@ const DOCS_BUDGETS = {
   // instance's own variable on a cluster that writes, a row naming how their changes differ (#842,
   // S9), 6220 since the chat cancels a cluster's root instance under admin, the C8 adapter answering
   // the cancel while the extension offers none there (#842, S8), 6250 since Camunda 7's process
-  // flow counts each element's open user tasks too, a row of its own beside the cluster's (#941).
-  "vscode/parity.md": 6250,
+  // flow counts each element's open user tasks too, a row of its own beside the cluster's (#941),
+  // 6270 since the chat's cockpit adds, shows and removes an instance list's variable conditions,
+  // the extension alone offering its dialog's other operators (#980).
+  "vscode/parity.md": 6270,
   // The Orca plugin's pages (docs/orca/).
   // Raised for the variable change a cluster takes beside the retry (#842 S9).
   "orca/index.md": 310,

@@ -3,7 +3,8 @@
  * the body, the rows newest first and then by id, so no page repeats or skips one, each read
  * through `JsonView`; and a row as the engine contract's `InstanceSummary`. A query that names
  * more instance ids than one request carries (500 by default) goes in chunks of them, its count
- * the sum of theirs and its window the merge of theirs (`history-chunks.ts`).
+ * the sum of theirs and its window the merge of theirs (`history-chunks.ts`). Whether a query finds
+ * more than a number of instances is one row read past that number (`findsMoreThan`).
  */
 
 import { InstanceId, type InstanceSummary } from "@miragon/pulse-engine-core"
@@ -112,6 +113,27 @@ export async function readHistoricInstances(
   const rows = { firstResult: 0, maxResults: Math.min(end, chunk) }
   const chunks = await mapLimit(queries, PARALLEL, (part) => readWindow(port, part, rows))
   return mergedNewestFirst(chunks, end).slice(window.firstResult)
+}
+
+/** The order of a probe: by id alone, the engine's default, so no sort by time reads every row first. */
+const BY_ID = [{ sortBy: "instanceId", sortOrder: "asc" }] as const
+
+/**
+ * Whether `query` finds more than `most` instances, in one request: the one row at the offset
+ * `most`, which the database stops reading for once it found it, where a count reads every row the
+ * query finds. For a query that names no more instance ids than one request carries.
+ */
+export async function findsMoreThan(
+  port: EnginePort,
+  query: HistoricInstanceQuery,
+  most: number,
+): Promise<boolean> {
+  const answer = await port.json("queryHistoricProcessInstances", {
+    pathArgs: [],
+    query: { firstResult: String(most), maxResults: "1" },
+    body: { ...query, sorting: BY_ID },
+  })
+  return JsonView.listOf(answer, "historic process instances").length > 0
 }
 
 /** How many instances `query` finds, in one request. */

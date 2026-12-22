@@ -32,7 +32,7 @@ function activitiesCellOf(data: ProcessIncidentsData, t: T): KpiCell {
  * where a Camunda 8 cluster stopped counting; "—" where unread, and nothing to open.
  */
 function failedJobsCellOf(data: ProcessIncidentsData, t: T, go: OnNavigate): KpiCell {
-  const label = t("procIncKpi.failedJobs")
+  const label = t("common.jobsWithoutRetries")
   const { failedJobs } = data
   if (failedJobs === null) return { label, value: formatNumber(failedJobs) }
   const title = data.processDefinitionName ?? data.processDefinitionKey
@@ -60,8 +60,8 @@ export function ProcessDefinitionKpi(scope: DefinitionScope) {
         <ViewDataState
           loading={loading}
           error={error}
-          loadingText={t("procIncKpi.loading")}
-          emptyText={t("procIncKpi.noData")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
           onRetry={refetch}
           retryLabel={t("viewState.retry")}
         />
@@ -76,14 +76,14 @@ export function ProcessDefinitionKpi(scope: DefinitionScope) {
   // jobs without retries alarm by their icon and words. A cluster's count may be a lower bound.
   const cells: KpiCell[] = [
     {
-      label: t("procIncKpi.running"),
+      label: t("common.running"),
       value: formatNumber(data.runningInstances),
       onClick: () => go({ type: "process-instances", ...listsOf(data) }),
       // WCAG 2.5.3: named by its visible label and value.
       actionHint: t("procIncKpi.runningAria", { name: title }),
     },
     {
-      label: t("procIncKpi.openIncidents"),
+      label: t("common.openIncidents"),
       value: (
         <AlarmCount alarm={incidentCount > 0 && "openIncidents"}>
           {formatCount(data.incidentCountAtLeast ? { atLeast: incidentCount } : incidentCount)}

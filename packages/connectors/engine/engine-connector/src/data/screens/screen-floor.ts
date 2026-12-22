@@ -56,6 +56,11 @@ export interface ScreenFloorOptions<T> {
   readonly dropOnWrite?: boolean
   /** When the oldest read an answer holds was sent, which it ages from; default: its own start. */
   readonly readAt?: (value: T) => number
+  /**
+   * Whether a read still out answers every call that asks meanwhile, however long it waits its
+   * engine's turn, the floor running from its answer (`ageFromAnswer` of the cache); default: no.
+   */
+  readonly ageFromAnswer?: boolean
   /** Whether a failed read stays for the floor as an answer does; default: none. */
   readonly keepFailure?: KeepsFailure
 }
@@ -68,6 +73,7 @@ export function screenFloor<T>({
   keep = () => true,
   dropOnWrite = false,
   readAt,
+  ageFromAnswer = false,
   keepFailure = KEEPS_NO_FAILURE,
 }: ScreenFloorOptions<T> = {}): ScreenFloor<T> {
   const options = outcomeOptions<T>({
@@ -77,6 +83,7 @@ export function screenFloor<T>({
     now: () => Date.now(),
     keep,
     dropOnWrite,
+    ageFromAnswer,
     ...(readAt === undefined ? {} : { readAt }),
   })
   const perCaller = createOwnerCache(options)

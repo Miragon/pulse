@@ -43,7 +43,13 @@ import {
 import { enginePortFor } from "../lib/core-adapter/engine-port.js"
 import { countOf, optional, rowsOf } from "./engine-reads.js"
 import { instanceReads, type RawInstance } from "./instance-list-reads.js"
-import { latestOfList, rowDefinitions, tenantField, tenantOfList } from "./list-tenants.js"
+import {
+  latestOfList,
+  rowDefinitions,
+  tenantField,
+  tenantOfList,
+  versionsOfList,
+} from "./list-tenants.js"
 import { readStatistics } from "./statistics-floor.js"
 
 /** A Camunda 7 engine's row: its failed jobs and its incidents by type, which it always counts. */
@@ -214,14 +220,14 @@ export async function buildProcessInstancesData(
   const searched = searchedInstances(filter, args.search)
 
   const tenant = tenantOfList(args)
-  const [raw, totals, definition] = await Promise.all([
+  const [raw, totals, { definition, namesDefinitionId }] = await Promise.all([
     pageSearchedInstances(reads, searched, {
       firstResult: args.firstResult ?? 0,
       maxResults: args.maxResults ?? LIST_PAGE_SIZE,
     }),
     filteredTotals(reads, filter, args.search),
     // An unknown key is the engine's 404, not "0 running instances".
-    latestOfList(client, args.processDefinitionKey, tenant),
+    versionsOfList(client, args.processDefinitionKey, tenant),
   ])
 
   const page = raw.filter((i): i is RawInstance & { id: string } => !!i.id)
@@ -248,6 +254,7 @@ export async function buildProcessInstancesData(
     processDefinitionKey: args.processDefinitionKey ?? null,
     ...(tenant === undefined ? {} : { onlyTenant: tenant }),
     processDefinitionName: definition?.name ?? null,
+    namesDefinitionId,
     totalCount: totals.totalCount,
     returnedCount: instances.length,
     allCount: totals.allCount,

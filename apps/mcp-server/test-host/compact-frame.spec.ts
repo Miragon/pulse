@@ -107,14 +107,17 @@ test.describe("a list's filter bar", () => {
       const card = document.querySelector('[data-slot="widget-shell"]')!.getBoundingClientRect()
       const own = bar.getBoundingClientRect()
       const scope = bar.querySelector('[data-slot="segmented-control"]')!.getBoundingClientRect()
+      const key = bar.querySelector("input[list]")!.getBoundingClientRect()
       const field = bar.querySelector('[data-slot="search-field"]')!.getBoundingClientRect()
       return {
         under: bar.previousElementSibling?.getAttribute("data-slot"),
         left: own.left - card.left,
         right: card.right - own.right,
         scope: scope.left - card.left,
-        // The search after the scope on the same line, 8 px apart (the webview's filter bar).
-        fieldAfterScope: Math.round(field.left - scope.right),
+        // The condition's key, then the search, after the scope on the same line, each 8 px apart
+        // (the webview's filter bar, the key before its search, #980).
+        keyAfterScope: Math.round(key.left - scope.right),
+        fieldAfterKey: Math.round(field.left - key.right),
         oneLine:
           Math.round(field.top + field.height / 2) === Math.round(scope.top + scope.height / 2),
       }
@@ -124,7 +127,8 @@ test.describe("a list's filter bar", () => {
       left: 0,
       right: 0,
       scope: 12,
-      fieldAfterScope: 8,
+      keyAfterScope: 8,
+      fieldAfterKey: 8,
       oneLine: true,
     })
   })

@@ -60,7 +60,7 @@ function BoardRefreshButton({ board }: { readonly board: string }) {
       }}
     >
       <Icon icon={RefreshCw} className={cn(refreshing && "motion-safe:animate-spin")} />
-      {t(refreshing ? "board.refreshing" : "board.refresh")}
+      {t(refreshing ? "common.refreshing" : "common.refresh")}
     </Button>
   )
 }

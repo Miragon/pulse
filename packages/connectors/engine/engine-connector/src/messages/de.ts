@@ -1,14 +1,58 @@
 import type { MessageCatalog } from "@miragon/pulse-widget-shell/widgets"
-import { countOf } from "./plural.js"
+import { countOf, isOne } from "./plural.js"
 
 export const de: MessageCatalog = {
+  // Words several views say alike, one entry each.
+  "common.loading": "Wird geladen…",
+  "common.noData": "Keine Daten verfügbar",
+  "common.actions": "Aktionen",
+  "common.activity": "Aktivität",
+  "common.running": "Laufend",
+  "common.process": "Prozess",
+  "common.instance": "Instanz",
+  "common.crossEngine": "Engine-übergreifende Übersicht",
+  "common.stateRunning": "Läuft",
+  "common.stateSuspended": "Ausgesetzt",
+  "common.stateCancelled": "Abgebrochen",
+  "common.stateCompleted": "Abgeschlossen",
+  "common.history": "Verlauf",
+  "common.errorMessage": "Fehlermeldung",
+  "common.runningInstances": "Laufende Instanzen",
+  "common.retryScheduled": "Neu eingeplant",
+  "common.incident": "Incident",
+  "common.engine": "Engine",
+  "common.jobsWithoutRetries": "Jobs ohne Versuche",
+  "common.openIncidents": "Offene Incidents",
+  "common.keepOpen": "Offen lassen",
+  "common.type": "Typ",
+  "common.businessKey": "Geschäftsschlüssel",
+  "common.noProcessMatch": "Keine Prozesse passen zum Filter.",
+  "common.noBpmnDiagram": "Kein BPMN-Diagramm verfügbar",
+  "common.noIncidents": "Keine offenen Incidents.",
+  "common.processFlow": "Prozessablauf",
+  "common.viewProcess": "Prozess anzeigen",
+  "common.activityTree": "Aktivitätsbaum",
+  "common.variables": "Variablen",
+  "common.stacktrace": "Stacktrace",
+  "common.started": "Gestartet",
+  "common.state": "Status",
+  "common.retryJob": "Job neu versuchen",
+  "common.error": "Fehler",
+  "common.occurred": "Aufgetreten",
+  "common.startedAt": "Gestartet {time}",
+  "common.all": "Alle",
+  "common.environment": "Umgebung",
+  "common.processInstance": "Prozessinstanz",
+  "common.instances": "Instanzen",
+  "common.refresh": "Aktualisieren",
+  "common.refreshing": "Wird aktualisiert…",
+  "common.retry": "Neu versuchen",
+  "common.incidentNoun": ({ count }) => (isOne(count) ? "Incident" : "Incidents"),
+  "common.activityCount": ({ count }) => countOf(count, "Aktivität", "Aktivitäten"),
+  "common.openIncidentCount": ({ count }) => countOf(count, "offener Incident", "offene Incidents"),
   "cockpit.section.overview": "Übersicht",
   "cockpit.section.incidents": "Incidents",
   "cockpit.section.jobs": "Jobs",
-  "cockpit.crumb.overview": "Übersicht",
-  "cockpit.crumb.incidents": "Incidents",
-  "cockpit.crumb.instances": "Instanzen",
-  "cockpit.crumb.jobs": "Jobs",
   // Die {id} kommt bereits gekürzt an (Kit-`truncate` ergänzt die Ellipse).
   "cockpit.crumb.instance": ({ id }) => `Instanz ${String(id)}`,
   "cockpit.crumb.incident": ({ id }) => `Incident ${String(id)}`,
@@ -16,19 +60,15 @@ export const de: MessageCatalog = {
   "cockpit.crumb.processInTenant": ({ process, tenant }) =>
     `${String(process)} · Mandant ${String(tenant)}`,
   "cockpit.crumb.incidentAt": ({ activity }) => `Incident bei ${String(activity)}`,
-  "cockpit.crumb.history": "Verlauf",
   "cockpit.loading.engines": "Engines werden geladen…",
   "cockpit.empty.enginesTitle": "Keine Engines konfiguriert",
   "cockpit.empty.engines":
     "Bitte deine Administration, eine Engine in der Server-Konfiguration einzutragen. Dann erscheint sie hier.",
   "cockpit.signature": "Pulse",
-  "cockpit.nav.crossEngine": "Engine-übergreifende Übersicht",
   "cockpit.aria.breadcrumb": "Navigationspfad",
   "cockpit.aria.sections": "Cockpit-Bereiche",
   "cockpit.aria.activeEngine": "Gewählte Engine",
   "cockpit.aria.engineSwitchHint": "Wähl eine Engine und drück Enter, um zu ihr zu wechseln.",
-  "cockpit.refresh": "Aktualisieren",
-  "cockpit.refreshing": "Wird aktualisiert…",
   "cockpit.landing.title": "Operations Cockpit",
   "cockpit.landing.subtitle": ({ count }) =>
     `${countOf(count, "Engine", "Engines")} konfiguriert. Wähl eine, um mit ihr zu arbeiten.`,
@@ -53,7 +93,6 @@ export const de: MessageCatalog = {
     countOf(count, "Job ohne Versuche", "Jobs ohne Versuche"),
   "cockpit.landing.status.idle": "keine laufenden Instanzen",
   "cockpit.landing.status.healthy": "keine Incidents",
-  "cockpit.landing.fleet.open": "Engine-übergreifende Übersicht",
   "cockpit.landing.engines": "Engines",
   "cockpit.landing.boards": "Boards",
   // Eine Board-Datei, die kein Board ergibt: abgelehnt, wie ein Profil, das der Server nicht nutzt.
@@ -62,7 +101,6 @@ export const de: MessageCatalog = {
   "cockpit.landing.boardRefusedHint":
     "Zu einer abgelehnten Datei zeigt Pulse kein Board. Die Probleme der Datei stehen im Log, das der Server beim Start schreibt. Wer den Server betreibt, kann die Datei korrigieren.",
   "cockpit.crumb.allEngines": "Alle Engines",
-  "cockpit.crumb.fleet": "Engine-übergreifende Übersicht",
   "cockpit.engineGone": ({ engineId }) =>
     `Die Engine ${String(engineId)} ist auf diesem Server nicht mehr konfiguriert.`,
   // Nach einem Engine-Wechsel: der Prozess der Ansicht ist auf der neuen Engine nicht da.
@@ -93,6 +131,30 @@ export const de: MessageCatalog = {
     "Die Suche findet einen ganzen Geschäftsschlüssel, nie einen Teil davon. Achte auf Groß- und Kleinschreibung.",
   "processInstances.suspendedUnread":
     "Ausgesetzte Instanzen eines Camunda-8-Clusters liest Pulse nicht.",
+  // Eine Liste nach exaktem Geschäftsschlüssel oder Variablenbedingungen (#980) liest wie die eines
+  // Clusters: ohne Aussetzung, und Bedingungen, die eine Engine ablehnt, sagen es an Stelle der Liste.
+  "processInstances.suspendedUnreadConditions":
+    "Eine Liste nach Bedingungen liest keine Aussetzung. Entferne sie, um ausgesetzte Instanzen zu sehen.",
+  "processInstances.operatorLike": "passt zu",
+  "processInstances.refused": "Nach diesen Bedingungen kann die Engine nicht suchen",
+  "processInstances.refusedHint": "Es wurde nichts gelesen. Entferne die Bedingungen.",
+  "processInstances.clearConditions": "Bedingungen entfernen",
+  // Die Eingabe einer Bedingung (#980): ein Schlüssel, vorgegeben der Geschäftsschlüssel oder der
+  // Name einer Variablen, dann die Suche oder ein Operator und ein Wert.
+  "processInstances.conditionKey": "Suchen oder filtern nach",
+  "processInstances.operator": "Operator",
+  "processInstances.valuePlaceholder": '42, true oder "Text"',
+  "processInstances.valueMissing": 'Gib einen Wert ein, oder "" für leeren Text.',
+  "processInstances.addCondition": "Bedingung hinzufügen",
+  "processInstances.clearKey": "Schlüssel zurücksetzen",
+  "processInstances.conditionsMost": ({ count }) =>
+    `Diese Liste nimmt höchstens ${countOf(count, "Bedingung", "Bedingungen")}. Entferne eine, um eine andere hinzuzufügen.`,
+  "processInstances.namesNoProcess": "Nach Variablen filterst du in der Liste eines Prozesses.",
+  "processInstances.namesNone": "Die neuesten Instanzen haben keine Variablen.",
+  "processInstances.namesError": "Die Variablennamen konnten nicht geladen werden",
+  // Bedingungen auf einen Schlüssel mehrerer Mandanten durchsuchen einen, die ganze Liste alle (#980).
+  "processInstances.oneTenant":
+    "Bedingungen durchsuchen nur diese Instanzen: {tenant}. Für einen anderen Mandanten öffne dessen Prozess aus der Übersicht.",
   "processInstances.unlisted":
     "Keine Instanzen zu zeigen: kein Prozess bereitgestellt, oder Pulse darf sie nicht lesen.",
   // Die Typen von Incidents, die Camunda 7 selbst auslöst (incidentTypeWords).

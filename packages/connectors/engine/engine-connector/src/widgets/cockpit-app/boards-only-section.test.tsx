@@ -53,6 +53,7 @@ const ENGINES_C8: CockpitEngineInfo[] = [...ENGINES, ON_BOARDS]
 const INSTANCES: ProcessInstancesData = {
   processDefinitionKey: "order",
   processDefinitionName: "Order fulfillment",
+  namesDefinitionId: "order:1:order",
   totalCount: 1,
   returnedCount: 1,
   allCount: 1,

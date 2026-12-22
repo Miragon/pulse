@@ -50,6 +50,7 @@ the cockpit on its incidents view.
 | **Tasks**      | "What tasks are assigned to me?" · "Complete task 12345 with `approved=true`."  |
 | **Incidents**  | "Triage the open incidents." · "Retry all failed jobs from this morning."       |
 | **Diagnosis**  | "Where does order B-1 wait, and why?" · "How is the engine doing right now?"    |
+| **Instances**  | "Which running instances of `order-handling` have `orderNo = "A-1001"`?"        |
 | **Migrations** | "Plan a migration from v1 to v2 of `loan-approval`."                            |
 
 Most data-heavy answers come back as an interactive view: the engine operations cockpit (opened on
@@ -60,7 +61,9 @@ shows, its facts and its actions, and a notice docks under that bar when a refre
 engine's own words under its **Details**. A row of a table opens what it names on a click or Enter
 (Ctrl or Cmd+C copies its ID, a board's incident row its message), as in Pulse for VS Code; its
 other actions sit at its end. Inline a view stays a compact card: a list shows its first rows and
-how many there are, and **Show all** opens it fullscreen where your chat app offers that.
+how many there are, and **Show all** opens it fullscreen where your chat app offers that. An
+instance list by [variable conditions](reference.md#variable-conditions) shows them as chips, each
+removing its condition; its key list adds one.
 
 What the assistant may _change_ depends on the deployment's toolset. A read-only deployment (the
 playground, or any server without login unless its operator widened it) answers every question but

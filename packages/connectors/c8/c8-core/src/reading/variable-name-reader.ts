@@ -1,6 +1,6 @@
 import type { DefinitionId } from "@miragon/pulse-engine-core"
 import { Keys } from "../mapping/keys.js"
-import type { CamundaClient } from "../rest/index.js"
+import type { CamundaClient, VariableView } from "../rest/index.js"
 
 const NEWEST_INSTANCES = 50
 const MOST_VARIABLES = 2000
@@ -23,6 +23,18 @@ export class VariableNameReader {
       instances.items.map((instance) => instance.key),
       MOST_VARIABLES,
     )
-    return [...new Set(variables.map((variable) => variable.name))].sort()
+    return VariableNameReader.mostHeldFirst(variables)
+  }
+
+  private static mostHeldFirst(variables: readonly VariableView[]): string[] {
+    const holders = new Map<string, Set<string>>()
+    for (const { name, instanceKey } of variables) {
+      holders.set(name, (holders.get(name) ?? new Set<string>()).add(instanceKey))
+    }
+    return [...holders]
+      .sort(
+        ([name, held], [other, otherHeld]) => otherHeld.size - held.size || (name < other ? -1 : 1),
+      )
+      .map(([name]) => name)
   }
 }

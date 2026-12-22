@@ -351,7 +351,7 @@ export function LandingChooser({
       onClick={onOpenFleet}
     >
       <Icon icon={Layers} />
-      {tr("cockpit.landing.fleet.open")}
+      {tr("common.crossEngine")}
     </Button>
   )
   return (

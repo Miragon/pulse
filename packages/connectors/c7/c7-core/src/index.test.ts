@@ -149,10 +149,11 @@ describe("the @miragon/pulse-c7-core entries", () => {
     expect(Object.keys(routes)).toEqual(["ROUTES"])
   })
 
-  it("export exactly the runtime, the reads of the commands, the checked views, the id and the cursor rules from ./runtime", () => {
+  it("export exactly the runtime, the reads of the commands, the checked views, the id and the cursor rules and the cap of a count by variables from ./runtime", () => {
     expect(Object.keys(runtime).sort()).toEqual([
       "C7Runtime",
       "JsonView",
+      "VARIABLE_COUNT_MOST",
       "findActivityTree",
       "findHistoricBatch",
       "isEngineId",

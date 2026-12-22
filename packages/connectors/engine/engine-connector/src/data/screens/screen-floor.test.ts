@@ -41,6 +41,38 @@ function counted() {
   }
 }
 
+/** How often two calls read, the second 30 s after the first, whose read still waits its turn. */
+async function readsWhileWaiting(ageFromAnswer: boolean): Promise<number> {
+  vi.useFakeTimers({ toFake: ["Date"] })
+  let answer!: (value: string) => void
+  const waits = new Promise<string>((resolve) => {
+    answer = resolve
+  })
+  const read = vi.fn(() => waits)
+  const floor = screenFloor<string>({ ageFromAnswer })
+  const engine = camunda7()
+  const first = floor(engine, {}, read)
+  vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS)
+  const second = floor(engine, {}, read)
+  answer("read")
+  await Promise.all([first, second])
+  return read.mock.calls.length
+}
+
+describe("a floor over a read that waits its engine's turn", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("shares it however long it waits where the floor runs from its answer", async () => {
+    expect(await readsWhileWaiting(true)).toBe(1)
+  })
+
+  it("reads again past the floor where it runs from the read's start", async () => {
+    expect(await readsWhileWaiting(false)).toBe(2)
+  })
+})
+
 describe("screenFloor", () => {
   it("keeps a Camunda 7 engine's answer for its caller alone", async () => {
     const { readAs, reads } = counted()

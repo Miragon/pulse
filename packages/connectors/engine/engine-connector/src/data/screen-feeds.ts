@@ -1,7 +1,6 @@
 import { z } from "zod"
-import { VariableConditionTypes } from "@miragon/pulse-screens"
 import { pastTheCapToolError } from "../lib/engine/runtime-errors.js"
-import { findText, INSTANCE_SCOPES } from "../schemas/index.js"
+import { findText, INSTANCE_SCOPES, variableConditions } from "../schemas/index.js"
 import { engineDateParam } from "../schemas/shared.js"
 import {
   ENGINE_SCREEN_CAUSES_DATA,
@@ -42,8 +41,9 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * their `engine` parameter resolves to (`resolveRuntimeEngine`), whose numbers the screens' builder
  * makes over the engine contract, the verdict by the contract's rule over the deployment's
  * thresholds (a Camunda 7 engine's over the cockpit overview's scan of its incidents, a cluster's
- * over its own scan, #767). No view of the cockpit reads them, so they are no route's: a page's
- * screen reads a screen feed, and it is never a second view. `widget-tools/data-feeds.ts`
+ * over its own scan, #767). They are no route's: a page's screen reads a screen feed, and it is
+ * never a second view; of the cockpit's views only the instance list's entry of a condition reads
+ * one, a version's variable names (#980). `widget-tools/data-feeds.ts`
  * registers them beside `DATA_FEEDS`, app-only and read-only, so the web app's forward admits a
  * page's call to them. The reads that load the engine's database (the engine's processes with
  * their counts, a version's element statistics, an instance list's search and history counts, a
@@ -86,38 +86,6 @@ const engineScreenFeed = contractFeed({
     }),
 })
 
-/** A date as an instant: its wall clock and its offset, which the builder needs (no zone of the server's). */
-const INSTANT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/
-
-/** A number as an engine compares one: an optional minus, digits, an optional fraction. */
-const NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/
-
-/** What a value of each type a condition compares as must look like; text and null take any. */
-const VALUE_RULES: Readonly<Record<string, RegExp>> = {
-  number: NUMBER,
-  boolean: /^(?:true|false)$/,
-  date: INSTANT,
-}
-
-const variableCondition = z
-  .strictObject({
-    name: z.string().min(1).describe("The variable's name, case sensitive."),
-    operator: z
-      .enum(["equals", "notEquals", "like", "greaterThan", "lessThan"])
-      .describe("How the variable compares with the value; like takes * as a wildcard."),
-    value: z.string().describe("The value, as text; a date an instant with its offset."),
-    as: z
-      .enum(["text", "number", "boolean", "date", "null"])
-      .optional()
-      .describe("The type the value compares as; by the value and the operator without it."),
-  })
-  .refine(
-    (condition) =>
-      condition.operator === "like" ||
-      (VALUE_RULES[VariableConditionTypes.of(condition)]?.test(condition.value) ?? true),
-    { message: "The value does not read as the type it compares as (a date needs its offset)." },
-  )
-
 const processScreenFeed = contractFeed({
   name: ENGINE_SCREEN_PROCESS_DATA,
   title: "Process screen data (internal)",
@@ -152,11 +120,7 @@ const instancesFeed = contractFeed({
       .describe("Which instances: running, running with an open incident, ended, or all."),
     element: z.string().min(1).optional().describe("An element the instances are active at."),
     businessKey: z.string().min(1).optional().describe("The exact business key."),
-    variables: z
-      .array(variableCondition)
-      .max(5)
-      .optional()
-      .describe("Variable conditions, all of which hold."),
+    variables: variableConditions.optional().describe("Variable conditions, all of which hold."),
     after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
   },
   engines: "contract",

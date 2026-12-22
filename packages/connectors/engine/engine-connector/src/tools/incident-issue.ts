@@ -167,9 +167,8 @@ export function registerIncidentIssueTools(
     name: ENGINE_FORMAT_INCIDENT_ISSUE,
     category: "incidents",
     description:
-      "Build a structured, tracker-agnostic ticket draft (title, markdown body, labels) from an open incident. " +
-      "Does NOT file anything: present the draft in the chat for review and reuse; the user decides where it goes " +
-      "(their issue tracker via whatever integration is available, the prefilled GitHub URL of the configured repository, or copy-paste).",
+      "A tracker-agnostic ticket draft (title, markdown body, labels) of an open incident; it " +
+      "files nothing, the user decides where it goes.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     dialects: EVERY_DIALECT,
     inputSchema: { ...formatIncidentIssueInput.shape, ...engineParamShape },

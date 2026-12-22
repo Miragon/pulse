@@ -78,23 +78,26 @@ describe("the C7 variable search", () => {
 })
 
 describe("the C7 variable names", () => {
-  test("names the variables of the newest instances of a version once each, sorted", async () => {
+  test("names the variables of the newest instances of a version once each, the most held first", async () => {
     const instances = JSON.parse(fixture("historic-instances-order.json")) as { id: string }[]
+    const [first = "", second = ""] = instances.map((instance) => instance.id)
     const { runtime, engine } = fakeRuntime([
       { route: "POST /history/process-instance", answer: instances },
       {
         route: "POST /history/variable-instance",
-        answer: ["route", "amount", "route", "reviewNote"].map((name) => ({
-          name,
-          type: "String",
-        })),
+        answer: [
+          [first, "reviewNote"],
+          [first, "route"],
+          [second, "route"],
+          [second, "amount"],
+        ].map(([processInstanceId, name]) => ({ name, processInstanceId, type: "String" })),
       },
     ])
 
     expect(await runtime.listVariableNames(DefinitionId("order:1"))).toEqual([
+      "route",
       "amount",
       "reviewNote",
-      "route",
     ])
     expect(JSON.parse(engine.requests[0]?.body ?? "{}") as unknown).toMatchObject({
       processDefinitionId: "order:1",

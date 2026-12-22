@@ -51,6 +51,18 @@ export const PLACES: readonly (readonly [Place, string])[] = [
     { view: "process-instances", engine: E, processDefinitionKey: "invoice" },
     "/app/engines/prod-a/processes/invoice",
   ],
+  // A process's instances by a business key and variable conditions (#980): the process screen's
+  // list keeps them in its query.
+  [
+    {
+      view: "process-instances",
+      engine: E,
+      processDefinitionKey: "invoice",
+      businessKey: "INV-1",
+      variables: [{ name: "route", operator: "equals", value: "review" }],
+    },
+    "/app/engines/prod-a/processes/invoice?key=INV-1&var=route%7Eequals%7Ereview",
+  ],
   [
     { view: "instance-detail", engine: E, processInstanceId: "pi-1" },
     "/app/engines/prod-a/instances/pi-1",
@@ -86,7 +98,10 @@ export const PLACES: readonly (readonly [Place, string])[] = [
 export function keptPlace(place: Place): Place {
   if (place.view === "cluster-detail") return { view: "incidents", engine: place.engine }
   const listed = place.view === "process-instances" && screenOf(place) !== undefined
-  return listed ? { ...place, view: "process-detail" } : place
+  if (!listed) return place
+  // The list's conditions ride in the process screen's query, not in its place.
+  const kept = Object.entries(place).filter(([key]) => key !== "businessKey" && key !== "variables")
+  return { ...Object.fromEntries(kept), view: "process-detail" }
 }
 
 /** The ids of a place, the texts an address must carry as they are. */

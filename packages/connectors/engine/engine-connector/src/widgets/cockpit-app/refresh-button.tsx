@@ -52,7 +52,7 @@ export function CockpitRefreshRegion({ children }: { children: ReactNode }) {
 export function CockpitRefreshButton({ bar = false }: { bar?: boolean }) {
   const locale = useLocale()
   const { refreshing, refresh } = useCockpitRefresh()
-  const label = translator(locale, refreshing ? "cockpit.refreshing" : "cockpit.refresh")
+  const label = translator(locale, refreshing ? "common.refreshing" : "common.refresh")
   const icon = <Icon icon={RefreshCw} className={cn(refreshing && "motion-safe:animate-spin")} />
   return (
     <Button

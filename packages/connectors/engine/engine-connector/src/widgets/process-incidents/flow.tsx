@@ -29,8 +29,8 @@ function FlowModeToolbar({
 }) {
   const t = useT()
   const options: SegmentedControlOption<FlowMode>[] = [
-    { value: "incidents", label: t("procIncFlow.modeIncidents") },
-    { value: "running", label: t("procIncFlow.modeRunning") },
+    { value: "incidents", label: t("cockpit.section.incidents") },
+    { value: "running", label: t("common.running") },
     {
       value: "throughput",
       // Its window stays in its name; a card under 21rem shows the word alone, on one line.
@@ -121,8 +121,8 @@ export function ProcessDefinitionFlow(scope: DefinitionScope) {
           loading={loading}
           error={error}
           onRetry={refetch}
-          loadingText={t("procIncFlow.loading")}
-          emptyText={t("procIncFlow.noDataAvailable")}
+          loadingText={t("common.loading")}
+          emptyText={t("common.noData")}
         />
       </WidgetShell>
     )
@@ -136,10 +136,10 @@ export function ProcessDefinitionFlow(scope: DefinitionScope) {
     <WidgetShell>
       <section>
         {/* The affected activities are the KPI tile's count, said once (D6). */}
-        <SectionHeading as="h2" title={t("procIncFlow.title")} />
+        <SectionHeading as="h2" title={t("common.processFlow")} />
         {!data.diagramDefinitionId ? (
           <Alert>
-            <AlertDescription>{t("procIncFlow.noBpmnDiagram")}</AlertDescription>
+            <AlertDescription>{t("common.noBpmnDiagram")}</AlertDescription>
           </Alert>
         ) : data.elements !== undefined ? (
           <ClusterFlowBody

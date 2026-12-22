@@ -26,16 +26,16 @@ function countOf(data: ProcessInstancesData, count: InstancesCount): Count {
  * payload on screen, never the request. The count with an incident alarms by its icon, never by a
  * coloured number (invariant 6); its label already says why, so a screen reader hears the label
  * and the exact count, as the webview's segment reads ("With incident 54"). A count a Camunda 8
- * cluster stopped at reads as a lower bound, its suspended count (`cluster`), which Pulse does not
- * read, as unknown, its note saying so.
+ * cluster stopped at reads as a lower bound, a suspended count Pulse does not read (a cluster's, a
+ * list's by conditions) as unknown, its note (`suspensionNote`) saying why.
  */
 export function instanceScopes(
   t: T,
   data: ProcessInstancesData,
-  cluster: boolean,
+  suspensionNote: string | undefined,
 ): SegmentedControlOption<InstanceChip>[] {
   return [
-    { value: CHIP_ALL, label: t("processInstances.chipAll"), count: countOf(data, "allCount") },
+    { value: CHIP_ALL, label: t("common.all"), count: countOf(data, "allCount") },
     {
       value: CHIP_INCIDENTS,
       label: t("processInstances.chipWithIncidents"),
@@ -44,9 +44,9 @@ export function instanceScopes(
     },
     {
       value: CHIP_SUSPENDED,
-      label: t("processInstances.chipSuspended"),
+      label: t("common.stateSuspended"),
       count: data.suspendedCount,
-      ...(cluster ? { note: t("processInstances.suspendedUnread") } : {}),
+      ...(suspensionNote === undefined ? {} : { note: suspensionNote }),
     },
   ]
 }

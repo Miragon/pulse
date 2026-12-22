@@ -29,6 +29,18 @@ export default defineConfig({
     // not apply; its size gate is test/__golden__/bundle-budget.json (gzip, test:host).
     chunkSizeWarningLimit: 2000,
     rolldownOptions: {
+      treeshake: {
+        // The official MCP SDK's packages declare no `sideEffects`, so the protocol schemas, error
+        // classes and OAuth client parts no view uses stayed in the bundle. None of their modules
+        // does anything on import a view relies on: test:host runs the built bundle behind a host
+        // shim. zod and pkce-challenge, measured too, shed nothing.
+        moduleSideEffects: [
+          {
+            test: /[\\/]node_modules[\\/]@modelcontextprotocol[\\/]/,
+            sideEffects: false,
+          },
+        ],
+      },
       input: fileURLToPath(new URL("./src/ui/main.tsx", import.meta.url)),
       output: {
         entryFileNames: "mcp-app.js",

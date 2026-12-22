@@ -95,7 +95,7 @@ function LandingCrumbs({
 export function FleetCrumbs({ locale, onLanding }: { locale: string; onLanding: () => void }) {
   return (
     <LandingCrumbs
-      current={translator(locale, "cockpit.crumb.fleet")}
+      current={translator(locale, "common.crossEngine")}
       locale={locale}
       onLanding={onLanding}
     />

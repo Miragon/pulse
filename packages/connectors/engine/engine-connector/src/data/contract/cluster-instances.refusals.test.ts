@@ -87,11 +87,11 @@ describe("what the instance list of a Camunda 8 cluster refuses", () => {
     expect(built).not.toHaveBeenCalled()
   })
 
-  it("refuses a cluster's cursor on a Camunda 7 engine, asking it nothing", async () => {
+  it("refuses a cursor on a Camunda 7 engine's list without conditions, asking it nothing", async () => {
     const { call, client } = serverOver(() => new FakeEngine(WORLD.state))
     const answer = await call({ engine: "shop", after: "1" })
     expect(answer.error).toBe(
-      'Engine "shop" pages its instance list by firstResult; after is a Camunda 8 cluster\'s cursor, so nothing was read.',
+      'Engine "shop" pages its instance list by firstResult, by after only with businessKey or variables, so nothing was read.',
     )
     expect(client).not.toHaveBeenCalled()
   })

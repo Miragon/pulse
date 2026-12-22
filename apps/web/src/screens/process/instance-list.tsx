@@ -8,10 +8,12 @@ import {
 import type { InstanceListFilterData, VariableConditionKindCode } from "@miragon/pulse-screens"
 import { Button, Icon, TableEmptyState } from "@miragon/pulse-ui"
 import { CanvasBadge } from "@miragon/pulse-ui/bpmn"
+import { variableConditionsMostOf } from "@miragon/pulse-engine-connector/widgets"
 import { isSessionEnded, ViewDataState } from "@miragon/pulse-widget-shell/widgets"
 import { RefreshCw } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { isListRefusal, type InstancePages } from "./instance-pages.js"
+import { useEngineDialect } from "../screen-shown.js"
 import { isRefusedCondition, type InstancesFeed } from "./process-feed.js"
 
 export interface InstanceListProps {
@@ -55,16 +57,19 @@ export function InstanceList(props: InstanceListProps) {
   const t = useT()
   const { data, error } = list.first
   const refreshing = busy || list.first.isFetching
+  const max = variableConditionsMostOf(useEngineDialect(engine))
+  const tooMany = (filter.variables?.length ?? 0) > max
   return (
     <section
       className="flex min-h-0 min-w-0 flex-1 flex-col"
       aria-label={t("screen.process.instances")}
       data-slot="instance-list"
     >
-      {list.barShown && <ListBar {...props} page={data} busy={refreshing} />}
+      {list.barShown && <ListBar {...props} page={data} busy={refreshing} max={max} />}
       {data === undefined ? (
         <ListState
           error={error}
+          most={tooMany ? max : undefined}
           filter={filter}
           onFilter={onFilter}
           onRetry={() => void list.first.refetch()}
@@ -96,10 +101,13 @@ export function InstanceList(props: InstanceListProps) {
 /**
  * The list's filter bar over the first page of its filter (`page`): the counts, the part and the
  * kinds of condition the engine refuses that page names, none while it reads anew or where its read
- * failed, the counts then unknown.
+ * failed, the counts then unknown. Its dialog takes as many conditions as the engine's list does,
+ * by the dialect the engine list names (a Camunda 7 engine's 3, #980).
  */
-function ListBar(props: InstanceListProps & { readonly page: InstancesFeed | undefined }) {
-  const { page, filter, version, onFilter } = props
+function ListBar(
+  props: InstanceListProps & { readonly page: InstancesFeed | undefined; readonly max: number },
+) {
+  const { page, filter, version, onFilter, max } = props
   return (
     <InstanceFilterBar
       filter={filter}
@@ -110,6 +118,7 @@ function ListBar(props: InstanceListProps & { readonly page: InstancesFeed | und
       variables={{
         names: props.names,
         refused: props.refused ?? page?.refusedVariableConditions,
+        max,
         onSuggest: props.onSuggest,
       }}
       legend={<BadgeLegend version={version} Badge={CanvasBadge} />}
@@ -121,15 +130,20 @@ function ListBar(props: InstanceListProps & { readonly page: InstancesFeed | und
 /**
  * The list before the first page of its filter: loading, failed, or a condition the engine refuses,
  * which says so and offers to clear the conditions (the filter bar comes with the version's first
- * page that answers, and stays above this).
+ * page that answers or its first refusal, and stays above this). More conditions than the engine takes (`most`, an
+ * address from before a Camunda 7 engine took 3 at most, #980) it says by their number, the bar
+ * above removing one.
  */
 function ListState({
   error,
+  most,
   filter,
   onFilter,
   onRetry,
 }: {
   readonly error: Error | null
+  /** The most conditions the engine takes, where the filter holds more. */
+  readonly most: number | undefined
   readonly filter: InstanceListFilterData
   readonly onFilter: (filter: InstanceListFilterData) => void
   readonly onRetry: () => void
@@ -151,7 +165,9 @@ function ListState({
           </Button>
         }
       >
-        {t("screen.process.list.refused")}
+        {most === undefined
+          ? t("screen.process.list.refused")
+          : t("screen.process.list.tooMany", { max: most })}
       </TableEmptyState>
     )
   }

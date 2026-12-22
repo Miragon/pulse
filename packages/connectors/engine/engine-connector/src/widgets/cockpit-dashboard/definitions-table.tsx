@@ -45,7 +45,7 @@ function tableRowOf(row: ReturnType<typeof buildRows>[number]): ProcessDefinitio
 
 /** The words of an empty table: no match, a list that says nothing, or none deployed yet. */
 function emptyKey(searched: boolean, unjudged: boolean): string {
-  if (searched) return "cockpitDefs.noMatch"
+  if (searched) return "common.noProcessMatch"
   return unjudged ? "cockpitDefs.unjudged" : "cockpitDefs.emptyState"
 }
 
@@ -73,8 +73,8 @@ function ProcessDefinitionsSection({ view }: { view: ViewDataResult<CockpitDashb
         loading={loading}
         error={error}
         onRetry={refetch}
-        loadingText={t("cockpitDefs.loading")}
-        emptyText={t("cockpitDefs.noData")}
+        loadingText={t("common.loading")}
+        emptyText={t("common.noData")}
       />
     )
   }
@@ -146,11 +146,11 @@ function ProcessDefinitionsSection({ view }: { view: ViewDataResult<CockpitDashb
             }
             // Named by its row, its own word first (F112): a key in two tenants is two rows.
             aria-label={t("rowAction.of", {
-              action: t("cockpitDefs.instancesAction"),
+              action: t("common.instances"),
               row: definitionRowLabel(t, row),
             })}
           >
-            {t("cockpitDefs.instancesAction")}
+            {t("common.instances")}
           </Button>
         )}
       />

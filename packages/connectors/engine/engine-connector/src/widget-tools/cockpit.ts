@@ -16,7 +16,7 @@ import { BOARD_ID } from "../board-files.js"
 import { buildCockpitStart, cockpitFacts, isAppView } from "../data/cockpit-start.js"
 import { namedReads } from "../data/feeds.js"
 import { COCKPIT_ROUTES, type StartParam } from "../data/routes.js"
-import { listTenantParam } from "../schemas/index.js"
+import { listTenantParam, variableConditions } from "../schemas/index.js"
 import { ENGINE_OPEN_COCKPIT } from "../tool-names.js"
 import { webAppUrlOf } from "../lib/engine/cockpit-url.js"
 import {
@@ -41,28 +41,28 @@ const startViewShape = {
     .string()
     .optional()
     .describe("process-detail (required), process-instances, jobs."),
+  businessKey: z.string().min(1).optional().describe("process-instances: exact."),
+  variables: variableConditions.optional().describe("process-instances: as engine_get_screen's."),
   tenantId: z.string().min(1).optional().describe("process-detail."),
-  onlyTenant: listTenantParam.describe("jobs: the key's jobs in this tenant, null: in none."),
+  onlyTenant: listTenantParam.describe("jobs: in this tenant, null: in none."),
   focus: z
     .enum(["incidents"])
     .optional()
-    .describe("process-detail: focus on its incidents; if none, list processes that have some."),
-  activityId: z.string().optional().describe("cluster-detail (required): the failing activity id."),
+    .describe("process-detail: its incidents; if none, processes with some."),
+  activityId: z.string().optional().describe("cluster-detail (required): failing activity."),
   incidentType: z.string().optional().describe("cluster-detail (required)."),
   messageSignature: z
     .string()
     .optional()
-    .describe(
-      "cluster-detail: a failure message signature (the overview's topCluster); omitted: all.",
-    ),
+    .describe("cluster-detail: a topCluster signature; omitted: all."),
   processInstanceId: z.string().optional().describe("instance-detail, history (required)."),
   incidentId: z.string().optional().describe("incident-detail (required)."),
-  failedOnly: z.boolean().optional().describe("jobs: only jobs without retries."),
+  failedOnly: z.boolean().optional().describe("jobs: without retries only."),
   board: z
     .string()
     .regex(BOARD_ID)
     .optional()
-    .describe("board (required): its id, as engine_list_engines lists the boards."),
+    .describe("board (required): its id in engine_list_engines."),
 } satisfies Record<StartParam | "view", z.ZodType>
 
 type StartIds = Partial<z.output<z.ZodObject<typeof startViewShape>>>

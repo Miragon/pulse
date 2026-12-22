@@ -14,6 +14,7 @@ import { readCockpitProcess } from "./cockpit-process.js"
 import {
   type DefinitionById,
   type DefinitionInfo,
+  type LatestVersion,
   definitionVersionFromId,
   fetchDefinitionsById,
   fetchLatestDefinition,
@@ -43,10 +44,39 @@ export function latestOfList(
   client: Client,
   key: string | undefined,
   tenant: ListTenant | undefined,
-): Promise<DefinitionInfo | null> {
+): Promise<LatestVersion | null> {
   if (!key) return Promise.resolve(null)
   if (tenant === undefined) return fetchLatestDefinition(client, key)
   return readCockpitProcess(client, key, tenant).then(({ latest }) => latest)
+}
+
+/** The latest version a list of a key names and the version whose variable names it offers. */
+export interface ListedVersions {
+  readonly definition: LatestVersion | null
+  readonly namesDefinitionId: string | null
+}
+
+/**
+ * The latest version a list of a key names (`latestOfList`) and the version whose variable names
+ * it offers for its conditions (`namesDefinitionId`): the latest of the process it reads, that one
+ * where the list is narrowed to a tenant or the key's newest version names none (the key's process
+ * is then the one without a tenant); where the list spans every tenant and the newest names one,
+ * the latest of the process its key names on every surface (`readCockpitProcess`), as a cluster's
+ * list and the list by conditions name it, read only then. None for a list of every process.
+ * ENRICHMENT: a failed read of that process leaves it null, never the list's failure.
+ */
+export async function versionsOfList(
+  client: Client,
+  key: string | undefined,
+  tenant: ListTenant | undefined,
+): Promise<ListedVersions> {
+  const definition = await latestOfList(client, key, tenant)
+  if (!key || definition === null) return { definition, namesDefinitionId: null }
+  if (tenant !== undefined || definition.tenantId === null) {
+    return { definition, namesDefinitionId: definition.id || null }
+  }
+  const process = await readCockpitProcess(client, key).catch(() => null)
+  return { definition, namesDefinitionId: process?.latest.id || null }
 }
 
 /**

@@ -5,6 +5,7 @@ export { engineViews } from "./views.js"
 export { cockpitAfterFailedStart } from "./cockpit-app/failed-start.js"
 export { cockpitNamesEngine } from "./cockpit-app/page-start.js"
 export { readFailureOf }
+export { variableConditionsMostOf } from "../lib/shared/variable-conditions-most.js"
 
 /**
  * @deprecated Use `readFailureOf`, the same function under the one name of a failed read (owner

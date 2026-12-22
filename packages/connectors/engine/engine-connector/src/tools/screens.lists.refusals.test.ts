@@ -71,7 +71,7 @@ describe("what the screen tool refuses of its lists, before it reads", () => {
       { screen: "instances", scope: "all", processDefinitionId: "" },
       { screen: "find", text: "   " },
       { screen: "find", text: "x".repeat(257) },
-      { screen: "instances", scope: "all", variables: [] },
+      { screen: "instances", scope: "all", variables: [{ name: "a", operator: "has", value: "" }] },
     ]
     for (const args of refused)
       expect(input.safeParse(args).success, JSON.stringify(args)).toBe(false)

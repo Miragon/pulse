@@ -74,7 +74,10 @@ describe("engine_open_cockpit: a process in one tenant", () => {
     expect(
       issues({ view: "process-instances", processDefinitionKey: KEY, tenantId: "north" }),
     ).toEqual([
-      ["tenantId", 'view "process-instances" takes no tenantId (it takes processDefinitionKey).'],
+      [
+        "tenantId",
+        'view "process-instances" takes no tenantId (it takes processDefinitionKey, businessKey, variables).',
+      ],
     ])
     expect(
       issues({ view: "process-detail", processDefinitionKey: KEY, tenantId: "" }),

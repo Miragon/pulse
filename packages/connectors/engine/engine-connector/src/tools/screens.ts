@@ -17,7 +17,10 @@
  * so on Camunda 7 no timer start event's job and no signal start event's asynchronous one, which
  * the whole engine's list alone holds and the description says in one clause (#941). A list of a
  * process across its versions takes its key and its tenant as the process screen does, in a
- * version's place (#767 B7), each a filter of the engine contract. A version's id or a list's
+ * version's place (#767 B7), each a filter of the engine contract. An instance list takes the
+ * instance list feed's variable conditions (#980), which its builder refuses where the engine's
+ * dialect cannot hold them (instance-list-data.ts: a cluster an ordering or a date, Camunda 7 a list
+ * no version or process narrows, or more than three). A version's id or a list's
  * cursor the engine's dialect cannot hold is refused before anything is read
  * (`dialect-arguments.ts`): a BPMN process id, which Camunda 8's own API calls processDefinitionId,
  * would list nothing and count exact zeros, and a cursor no search of the list handed out would
@@ -56,6 +59,7 @@ import {
   getScreenInput,
   type InstanceScope,
   type ScreenKind,
+  type VariableConditionInput,
 } from "../schemas/index.js"
 import { ENGINE_GET_BOARD, ENGINE_GET_SCREEN } from "../tool-names.js"
 import { EVERY_DIALECT } from "../view-models.dialects.js"
@@ -71,6 +75,7 @@ interface ScreenArgs {
   readonly scope?: InstanceScope | undefined
   readonly activityId?: string | undefined
   readonly businessKey?: string | undefined
+  readonly variables?: readonly VariableConditionInput[] | undefined
   readonly incidentType?: string | undefined
   readonly incidentTimestampAfter?: string | undefined
   readonly incidentTimestampBefore?: string | undefined
@@ -94,6 +99,7 @@ const TAKES: Readonly<Record<ScreenKind, readonly ScreenParam[]>> = {
     "scope",
     "activityId",
     "businessKey",
+    "variables",
     "after",
   ],
   find: ["text"],
@@ -181,6 +187,7 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       scope: needed(args, "scope"),
       element: args.activityId,
       businessKey: args.businessKey,
+      variables: args.variables,
       after: args.after,
       process: args.processDefinitionKey,
       tenantId: args.tenantId,
@@ -317,16 +324,14 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
     name: ENGINE_GET_SCREEN,
     category: "screens",
     description:
-      "A web app screen as JSON data, no UI, in the form @miragon/pulse-blocks renders: engine " +
-      "(its processes with their counts), process (each version's counts, one version's badges " +
-      "per element), instance (its incidents, waits, path, variables), instances (50 a page, " +
-      "each scope's count on the first), find (the instance with an id, 20 with a business " +
-      "key), incidents (open root incidents, 50 a page, their processes' counts on the whole " +
-      "engine's unfiltered first page), jobs (open jobs, without retries first, 50 a page, " +
-      "both counts on every page; a start event's job only in the whole engine's), tasks (open user tasks, oldest first, 50 a page, their " +
-      "count on every page; part: the rows may miss some) or causes (open root incidents by " +
-      "process and cause from the newest, lower bounds where read.complete is false; a cause " +
-      "named: its incidents, 50 a page). Check formatVersion.",
+      "A web app screen as JSON: engine (processes, " +
+      "counts), process (versions' counts, one version's badges), instance (incidents, waits, " +
+      "path, variables), find (by id; 20 by business key); lists, 50 a page: instances (scope " +
+      "counts on page 1), incidents (open root; processes' counts on the unfiltered " +
+      "page 1), jobs (open, without retries first, both counts per page; start events' only " +
+      "engine-wide), tasks (open user tasks, oldest first, count per page; part: may miss " +
+      "rows), causes (open root incidents by process and cause, newest first, read.complete " +
+      "false: lower bounds; a cause named: its incidents). Check formatVersion.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the screen feeds: through the engine contract, an engine of every dialect.
     dialects: EVERY_DIALECT,
@@ -345,8 +350,8 @@ export function registerScreenTools(register: EngineToolRegistrar, boards?: Boar
     name: ENGINE_GET_BOARD,
     category: "screens",
     description:
-      "A board as JSON data, no UI, in the form @miragon/pulse-blocks renders, read from the " +
-      "engines it names as engine_open_cockpit shows it. Check formatVersion.",
+      "A board as JSON, from the engines it names as engine_open_cockpit shows it. Check " +
+      "formatVersion.",
     annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: true },
     // As the board feed: the board names its engines, of every dialect, each by its name.
     dialects: EVERY_DIALECT,

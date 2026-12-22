@@ -160,6 +160,7 @@ const CLUSTER: ClusterDetailData = {
 const INSTANCES: ProcessInstancesData = {
   processDefinitionKey: "invoice",
   processDefinitionName: "Invoice",
+  namesDefinitionId: "invoice:1:invoice",
   totalCount: 2,
   returnedCount: 2,
   fetchedAt: "2026-10-26T08:00:00.000Z",

@@ -41,6 +41,7 @@ function instances(ids: string[], total: number): ProcessInstancesData {
   return {
     processDefinitionKey: "invoice",
     processDefinitionName: "Invoice",
+    namesDefinitionId: "invoice:1:invoice",
     totalCount: total,
     returnedCount: ids.length,
     fetchedAt: "2026-10-26T08:00:00.000Z",

@@ -10,26 +10,46 @@ function readerWith(routes: readonly RestRoute[]) {
 }
 
 describe("the variable names", () => {
-  test("come sorted and once each from the newest instances", async () => {
+  test("come once each from the newest instances, the most held first", async () => {
     const { camunda, names } = readerWith([
-      { route: "POST /process-instances/search", answer: page([instance("1"), instance("2")]) },
+      {
+        route: "POST /process-instances/search",
+        answer: page([instance("1"), instance("2"), instance("3")]),
+      },
       {
         route: "POST /variables/search",
         answer: page(
-          ["route", "amount", "route"].map((name) => ({
+          [
+            ["1", "reviewNote"],
+            ["1", "reviewNote"],
+            ["1", "reviewNote"],
+            ["1", "route"],
+            ["2", "route"],
+            ["3", "route"],
+            ["2", "amount"],
+            ["3", "amount"],
+            ["2", "zone"],
+            ["2", "Zone"],
+          ].map(([processInstanceKey = "", name]) => ({
             name,
             value: "1",
             isTruncated: false,
-            scopeKey: "1",
-            processInstanceKey: "1",
+            scopeKey: processInstanceKey,
+            processInstanceKey,
           })),
         ),
       },
     ])
 
-    expect(await names.read(DefinitionId("100"))).toEqual(["amount", "route"])
+    expect(await names.read(DefinitionId("100"))).toEqual([
+      "route",
+      "amount",
+      "Zone",
+      "reviewNote",
+      "zone",
+    ])
     expect(camunda.bodiesOf("POST /variables/search")[0]).toMatchObject({
-      filter: { processInstanceKey: { $in: ["1", "2"] } },
+      filter: { processInstanceKey: { $in: ["1", "2", "3"] } },
     })
   })
 

@@ -52,7 +52,7 @@ A process shows one version, picked with the running instances and those with in
 (an arrow key only moves through them; Enter, a click or leaving the picker shows the version),
 older versions that still run, its diagram with the counts on each element (incidents in called
 instances apart), **Incidents of this process** where any version holds an open one, and its instances, 50 at a time with **Load more**, by scope, element, exact
-business key and variable conditions; a count's click filters to its element, Escape clears it
+business key and variable conditions (Camunda 7: 3 at most, [why](../mcp/reference.md#variable-conditions)); a count's click filters to its element, Escape clears it
 (Camunda 8: a count it stopped at reads 10k+, titled ≥ 10,000; a condition it refuses is disabled); where a filter's read fails, its bar and your place in it stay.
 An instance shows where it stands and why, its diagram with what it did, where it waits and its
 incidents, a multi-instance activity's own at its shape, and the tabs History, Incidents, Waiting

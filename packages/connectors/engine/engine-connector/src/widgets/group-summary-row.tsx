@@ -105,7 +105,7 @@ export function GroupSummaryRow({
             <CountBadge
               count={incidents}
               situation={alarms(incidents) ? "openIncident" : undefined}
-              label={t("procIncHeader.openIncidents", { count: formatCount(incidents) })}
+              label={t("common.openIncidentCount", { count: formatCount(incidents) })}
             />
           </span>
         )}

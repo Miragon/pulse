@@ -69,21 +69,21 @@ export function ProcessDefinitionsTableView({
 
   const withTenants = rows.some((row) => row.tenantId !== undefined)
   const columns: ListTableColumn[] = [
-    { label: t("cockpitDefs.colProcess") },
+    { label: t("common.process") },
     // The tenant tells two rows of one key apart: it stays in view, as the process does.
     ...(withTenants ? [{ label: t("cockpitDefs.colTenant") }] : []),
     // A narrow region drops by importance, never by position: the version first (the counts sum
     // every version, so the chip is not theirs, #322 U2), then the running instances, so the
     // name and the alarms (jobs without retries, incidents) stay in view.
     { label: t("cockpitDefs.colLatestVersion"), hideBelow: "md" },
-    { label: t("cockpitDefs.colRunning"), align: "right", hideBelow: "sm" },
-    { label: t("cockpitDefs.colFailedJobs"), align: "right" },
-    { label: t("cockpitDefs.colIncidents"), align: "right" },
+    { label: t("common.running"), align: "right", hideBelow: "sm" },
+    { label: t("common.jobsWithoutRetries"), align: "right" },
+    { label: t("cockpit.section.incidents"), align: "right" },
     // Pinned from 40rem up only: in a narrower region a pinned column would cover the process, so
     // the actions scroll with the row, their head's word for a screen reader alone, and the name
     // gives way with its ellipsis.
     ...(renderActions
-      ? [{ label: t("cockpitDefs.colActions"), align: "right" as const, sticky: "sm" as const }]
+      ? [{ label: t("common.actions"), align: "right" as const, sticky: "sm" as const }]
       : []),
   ]
 

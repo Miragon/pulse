@@ -92,7 +92,7 @@ export function PagedIncidentTable(props: PagedIncidentTableProps) {
           error={paged.error}
           onRetry={paged.retry}
           loadingText={t("procIncTable.loading")}
-          emptyText={t("procIncTable.noIncidents")}
+          emptyText={t("common.noIncidents")}
         />
       </div>
     )
@@ -103,7 +103,7 @@ export function PagedIncidentTable(props: PagedIncidentTableProps) {
       {/* A page may come back empty with more to read (the feed's bound): no "none" then. */}
       {paged.items.length === 0 && !paged.hasMore && (
         <p className="text-muted-foreground text-dense px-cell py-cell">
-          {t("procIncTable.noIncidents")}
+          {t("common.noIncidents")}
         </p>
       )}
       {paged.items.length > 0 && (
@@ -121,7 +121,7 @@ export function PagedIncidentTable(props: PagedIncidentTableProps) {
       {/* The footer pads itself on the cell's role, so it lines up with the cells above. */}
       <PagedListFooter
         paged={footer}
-        noun={(total) => t("procIncTable.footerNoun", { count: total })}
+        noun={(total) => t("common.incidentNoun", { count: total })}
         labels={footer.footerLabels}
       />
       {/* The per-row button only requests the resolve or a cluster's retry; the write runs

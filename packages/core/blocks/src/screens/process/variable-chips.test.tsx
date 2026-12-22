@@ -16,6 +16,7 @@ interface Shown {
   readonly refused?: readonly VariableConditionKindCode[]
   readonly locale?: string
   readonly suggest?: boolean
+  readonly max?: number
 }
 
 function chipsOf({
@@ -24,6 +25,7 @@ function chipsOf({
   refused,
   locale = "en",
   suggest,
+  max,
 }: Shown = {}) {
   const asked: InstanceListFilterData[] = []
   const suggested: string[] = []
@@ -34,6 +36,7 @@ function chipsOf({
         labels={labels}
         names={["amount", "route"]}
         refused={refused}
+        max={max}
         {...(suggest === true ? { onSuggest: () => suggested.push("names") } : {})}
         onFilter={(next) => asked.push(next)}
       />
@@ -185,6 +188,29 @@ describe("the variable conditions of an instance list", () => {
     expect(fieldOf(dialog, "Value").value).toBe("false")
     change(fieldOf(dialog, "Compare as"), "text")
     expect(dialog.textContent).not.toContain("Automatic compares")
+  })
+
+  it("holds a new condition to the most the surface's engine takes, and edits one at that limit", () => {
+    const filter: InstanceListFilterData = { scope: "running", variables: [ROUTE, ROUTE, ROUTE] }
+    const { container, asked } = chipsOf({ filter, max: 3 })
+    fireEvent.click(
+      within(container).getByRole("button", { name: "Filter by variables, 3 conditions" }),
+    )
+    let dialog = dialogIn(container)
+    change(fieldOf(dialog, "Name"), "amount")
+    change(fieldOf(dialog, "Value"), "4")
+    fireEvent.submit(dialog.querySelector("form")!)
+    expect(within(dialog).getByRole("alert").textContent).toBe("Use 3 conditions or fewer.")
+    expect(asked).toEqual([])
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }))
+    fireEvent.click(
+      within(container).getAllByRole("button", { name: 'Edit condition route = "review"' })[0]!,
+    )
+    dialog = dialogIn(container)
+    change(fieldOf(dialog, "Value"), "done")
+    fireEvent.submit(dialog.querySelector("form")!)
+    expect(asked).toHaveLength(1)
   })
 
   it("offers the kinds the engine refuses disabled, with their reason, and refuses them on Apply", () => {

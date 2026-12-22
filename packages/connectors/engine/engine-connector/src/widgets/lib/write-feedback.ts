@@ -14,8 +14,8 @@ export function instanceTargetLines(
   id: string,
   businessKey?: string | null,
 ): [TargetLine, ...TargetLine[]] {
-  const instance: TargetLine = [t("confirmDialog.instance"), shortId(id)]
-  return businessKey ? [[t("confirmDialog.businessKey"), businessKey], instance] : [instance]
+  const instance: TargetLine = [t("common.processInstance"), shortId(id)]
+  return businessKey ? [[t("common.businessKey"), businessKey], instance] : [instance]
 }
 
 /** U9: in one place, so the same write says the same thing on every surface. */

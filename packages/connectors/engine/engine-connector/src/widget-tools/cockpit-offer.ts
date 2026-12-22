@@ -59,7 +59,7 @@ const ROUTE_NOTES: Partial<
 /** Where `view` opens by default, as the description says it. */
 const OPENS_AT: Readonly<Record<CockpitOffer["defaultView"], string>> = {
   overview:
-    "`view` picks where it opens, by default the overview: the health verdict from the open incidents, the top failure clusters and every process.",
+    "`view` picks where it opens, by default the overview (health, top failure clusters, processes).",
   landing: "`view` picks where it opens:",
 }
 
@@ -67,7 +67,7 @@ const OPENS_AT: Readonly<Record<CockpitOffer["defaultView"], string>> = {
 function appRoutesNote(defaultView: CockpitOffer["defaultView"], engineRoutes: boolean): string {
   const landing = defaultView === "landing" ? "landing (the default)" : "landing"
   const withoutEngine = engineRoutes ? ", both without `engine`" : ""
-  return `board shows a board across the engines it names, ${landing} the engines and boards to pick from${withoutEngine}`
+  return `board a board across the engines it names, ${landing} the engines and boards${withoutEngine}`
 }
 
 /** The description of the served `views`: what the cockpit shows, where it opens, what each needs. */
@@ -82,7 +82,7 @@ function descriptionOf(
     ...views.flatMap((view) => ROUTE_NOTES[view]?.(views, camunda7) ?? []),
     appRoutesNote(defaultView, engineRoutes),
   ]
-  return `Show the user ${cockpit}; they navigate it without further tool calls. ${OPENS_AT[defaultView]} ${notes.join("; ")}. You get that view's facts as compact JSON.`
+  return `Show the user ${cockpit}; they navigate it without further calls. ${OPENS_AT[defaultView]} ${notes.join("; ")}. You get its facts as compact JSON.`
 }
 
 /** The offer of `engine_open_cockpit` over `registry`, by the routes' marks (`marks`). */

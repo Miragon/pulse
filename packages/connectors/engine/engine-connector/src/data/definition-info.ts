@@ -70,24 +70,28 @@ function toDefinitionInfo(raw: RawDefinition, key: string): DefinitionInfo {
   }
 }
 
+/** A key's newest version over every tenant, with its tenant (null: none). */
+export type LatestVersion = DefinitionInfo & { tenantId: string | null }
+
 /**
  * Over EVERY tenant, for a list a key filters (its instances, its jobs), which spans every tenant:
- * whether the key is deployed and its name. A view of one process reads its tenant's latest
- * (`readCockpitProcess`, every tenant's latest). `GET /process-definition/key/{key}` finds only
- * tenant-less definitions, so a tenant deployment would read as unknown.
+ * whether the key is deployed, its name and the tenant of its newest version. A view of one process
+ * reads its tenant's latest (`readCockpitProcess`, every tenant's latest). `GET
+ * /process-definition/key/{key}` finds only tenant-less definitions, so a tenant deployment would
+ * read as unknown.
  */
-async function findLatestDefinition(client: Client, key: string): Promise<DefinitionInfo | null> {
+async function findLatestDefinition(client: Client, key: string): Promise<LatestVersion | null> {
   const [latest] = rowsOf<RawDefinition>(
     await getProcessDefinitions({
       client,
       query: { key, latestVersion: true, sortBy: "version", sortOrder: "desc", maxResults: 1 },
     }),
   )
-  return latest ? toDefinitionInfo(latest, key) : null
+  return latest ? { ...toDefinitionInfo(latest, key), tenantId: latest.tenantId || null } : null
 }
 
 /** An unknown key propagates as not-found: a mistyped key is never a view of zeros. */
-export async function fetchLatestDefinition(client: Client, key: string): Promise<DefinitionInfo> {
+export async function fetchLatestDefinition(client: Client, key: string): Promise<LatestVersion> {
   const latest = await findLatestDefinition(client, key)
   if (!latest) throw unknownKeyError(key)
   return latest

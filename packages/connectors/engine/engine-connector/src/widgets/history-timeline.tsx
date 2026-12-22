@@ -180,7 +180,7 @@ export function PagedHistoryView({
         onRetry={paged.retry}
         errorTitle={t("historyTimeline.loadError")}
         loadingText={t("historyTimeline.loading")}
-        emptyText={t("historyTimeline.noData")}
+        emptyText={t("common.noData")}
         retryLabel={t("viewState.retry")}
       />
     )
@@ -293,7 +293,7 @@ export function HistoryTimelineWidget({
           loading={view.loading}
           error={view.error}
           loadingText={t("historyTimeline.loading")}
-          emptyText={t("historyTimeline.noData")}
+          emptyText={t("common.noData")}
           onRetry={view.refetch}
           retryLabel={t("viewState.retry")}
         />
@@ -416,7 +416,7 @@ function HistoryHeader({
           <span>{instance.processDefinitionName ?? instance.processDefinitionKey}</span>
           {instance.startTime !== null && (
             <time dateTime={instance.startTime} title={formatInstant(instance.startTime)}>
-              {t("historyTimeline.started", { time: formatClock(instance.startTime) })}
+              {t("common.startedAt", { time: formatClock(instance.startTime) })}
             </time>
           )}
           {instance.durationInMillis != null && (

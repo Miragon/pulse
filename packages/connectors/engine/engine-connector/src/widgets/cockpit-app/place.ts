@@ -51,12 +51,15 @@ export function placeArgsOf(state: CockpitState, sectionless: boolean): Record<s
   }
 }
 
-/** One text per place, whatever the order of its arguments and whether the address typed them. */
+/**
+ * One text per place, whatever the order of its arguments and whether the address typed them; a
+ * list's (an instance list's variable conditions) as its JSON.
+ */
 export function placeKey(args: Readonly<Record<string, unknown>>): string {
   return JSON.stringify(
     Object.keys(args)
       .sort()
-      .map((key) => [key, String(args[key])]),
+      .map((key) => [key, Array.isArray(args[key]) ? args[key] : String(args[key])]),
   )
 }
 

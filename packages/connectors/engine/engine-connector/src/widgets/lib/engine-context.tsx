@@ -49,7 +49,7 @@ export function EnvironmentChip({
         className,
       )}
     >
-      <span className="sr-only">{t("engineContext.environment")} </span>
+      <span className="sr-only">{t("common.environment")} </span>
       {environment}
     </span>
   )
@@ -62,7 +62,7 @@ export function engineTargetLines(
   environment: string | null,
 ): TargetLine[] {
   if (!engineId) return []
-  const lines: TargetLine[] = [[t("confirmDialog.engine"), engineId]]
-  if (environment) lines.push([t("confirmDialog.environment"), environment.toUpperCase()])
+  const lines: TargetLine[] = [[t("common.engine"), engineId]]
+  if (environment) lines.push([t("common.environment"), environment.toUpperCase()])
   return lines
 }
