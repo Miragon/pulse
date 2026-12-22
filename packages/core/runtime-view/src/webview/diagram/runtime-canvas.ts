@@ -5,11 +5,7 @@ import {
   shellModule,
   type DiagramJsConnection,
 } from "@miragon/modeler-shell/diagram-js"
-import {
-  persistView,
-  readShellState,
-  type WebviewStateApi,
-} from "@miragon/modeler-shell/vscode/webview"
+import { ShellStateStore, type WebviewStateApi } from "@miragon/modeler-shell/vscode/webview"
 import type { ShellHandle } from "@miragon/modeler-shell"
 import { BPMN_LABEL_STYLE } from "@miragon/pulse-ui"
 import { CanvasRoles, RENDERER_COLORS } from "./canvas-roles.js"
@@ -70,6 +66,7 @@ export class RuntimeCanvas {
   private readonly disconnectShell: () => void
   private readonly viewer: NavigatedViewer
   private readonly connection: DiagramJsConnection
+  private readonly shellState: ShellStateStore
   private readonly stopPersisting: () => void
   private readonly registry: ElementRegistryLike
   private readonly elements: DiagramElements
@@ -98,10 +95,11 @@ export class RuntimeCanvas {
       isEmpty: () => false,
     })
     const viewport = this.connection.viewport
+    this.shellState = ShellStateStore.of(options.stateApi)
     this.stopPersisting =
       options.remembersView === false
         ? () => undefined
-        : persistView(options.stateApi, {
+        : this.shellState.persistView({
             onChange: (listener) => viewport.onChange(listener),
             getState: () => (this.onTopPlane() ? viewport.getState() : undefined),
           })
@@ -237,7 +235,7 @@ export class RuntimeCanvas {
 
   private restoreView(): void {
     const remembered = this.firstImport && this.options.remembersView !== false
-    const stored = remembered ? readShellState(this.options.stateApi).view : undefined
+    const stored = remembered ? this.shellState.read().view : undefined
     this.firstImport = false
     if (stored === undefined) {
       this.connection.viewport.afterImport()
