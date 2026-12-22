@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.46.0](https://github.com/Miragon/pulse/compare/v0.45.1...v0.46.0) (2026-12-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* on a Camunda 7 engine the web app lists the instances of a process by at most 3 variable conditions; an address with 4 or 5 lists nothing until one is removed. listVariableNames of the engine contract orders the names by how many instances hold them, most first, instead of by code unit, which its conformance law now checks.
+* **widget-shell,mcp-server:** a server without an OAuth provider no longer boots with a toolset above read-only (MCP_ACTIVE_MODULES=engine:operations or engine:admin). Configure one provider's MCP_OAUTH_* variables, or set MCP_ALLOW_UNAUTHENTICATED_WRITES=true where only trusted callers reach the server or a gateway in front of it terminates auth. An MCP_OAUTH_* variable the server does not read now fails the boot, so correct or unset it.
+* **engine-connector:** engine_correlate_message with all=true answers a plan and sends nothing. It writes on a second call with the same arguments and the plan's planToken, as the destructive and bulk writes do.
+
+### Features
+
+* **cli:** a log of writes, on by default in writes.jsonl beside the config file; PULSE_CLI_WRITE_LOG names another file or turns it off ([e5cfb3c](https://github.com/Miragon/pulse/commit/e5cfb3c3c4d8ded4211d214683aa01cba198b641))
+* **cli:** an error says with mayHaveApplied when a write may have been applied ([e5cfb3c](https://github.com/Miragon/pulse/commit/e5cfb3c3c4d8ded4211d214683aa01cba198b641))
+* **engine-connector:** a message to every match answers its plan first ([e5cfb3c](https://github.com/Miragon/pulse/commit/e5cfb3c3c4d8ded4211d214683aa01cba198b641))
+* variable conditions on the instance list ([#984](https://github.com/Miragon/pulse/issues/984)) ([c054f9a](https://github.com/Miragon/pulse/commit/c054f9ae05180ab05469ddaa404ae86d84b6d6b6))
+* **widget-shell,mcp-server:** a server without OAuth writes only on the operator's explicit yes ([e5cfb3c](https://github.com/Miragon/pulse/commit/e5cfb3c3c4d8ded4211d214683aa01cba198b641))
+
+
+### Bug Fixes
+
+* **cli:** pulse retry --now reports every job, also when a request fails midway ([e5cfb3c](https://github.com/Miragon/pulse/commit/e5cfb3c3c4d8ded4211d214683aa01cba198b641))
+* **engine-connector,c7-core,c7-adapter:** a write whose outcome is unknown says so to the model, in the cockpit, in the editors and in the audit line, instead of reading as failed ([e5cfb3c](https://github.com/Miragon/pulse/commit/e5cfb3c3c4d8ded4211d214683aa01cba198b641))
+* **engine-connector:** an instance list keeps the conditions the reader left it with ([#1000](https://github.com/Miragon/pulse/issues/1000)) ([53faef3](https://github.com/Miragon/pulse/commit/53faef3c2bfab1fc21d3ffcf9323b19ba1ab9e1d)), closes [#999](https://github.com/Miragon/pulse/issues/999)
+
 ## [0.45.1](https://github.com/Miragon/pulse/compare/v0.45.0...v0.45.1) (2026-12-22)
 
 
