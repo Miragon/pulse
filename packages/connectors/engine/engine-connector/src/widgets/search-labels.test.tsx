@@ -13,7 +13,7 @@ import { catalogs } from "../messages/index.js"
 import { ClusterDetailWidget } from "./cluster-detail.js"
 import { ProcessDefinitionsTable } from "./cockpit-dashboard/definitions-table.js"
 import { IncidentProcessList } from "./incidents-dashboard/process-list.js"
-import { ProcessInstancesWidget } from "./process-instances/list.js"
+import { ProcessInstancesView } from "./process-instances/list.js"
 import { TestViewHost } from "@miragon/pulse-widget-shell/widgets"
 
 // WCAG 2.5.3: named by the placeholder's words, never the FilterBar's generic "Filter"; a placeholder
@@ -138,7 +138,7 @@ interface SearchSite {
 const SITES: Record<string, SearchSite> = {
   "process instances": {
     widget: () => (
-      <ProcessInstancesWidget data={INSTANCES} processDefinitionKey="invoice" engine="prod-a" />
+      <ProcessInstancesView data={INSTANCES} processDefinitionKey="invoice" engine="prod-a" />
     ),
     search: {
       en: "Search instances by business key or ID",

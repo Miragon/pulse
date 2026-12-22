@@ -7,6 +7,8 @@ import type { CockpitView } from "../view-models.js"
 const C7_ID = "5f0ce78e-1c4b-11ee-9f2a-0242ac120002"
 const C8_KEY = "2251799813685249"
 
+const ROUTE = { name: "route", operator: "equals", value: "review" } as const
+
 describe("intentToView", () => {
   it("maps every intent variant onto its view", () => {
     const cases: Array<[NavIntent, CockpitView]> = [
@@ -28,6 +30,16 @@ describe("intentToView", () => {
       [
         { type: "process-instances", processDefinitionKey: "invoice" },
         { section: "process-instances", processDefinitionKey: "invoice" },
+      ],
+      // The list's own chips move the cockpit to it on other conditions (#999).
+      [
+        { type: "process-instances", onlyTenant: null, businessKey: "ORD-1", variables: [ROUTE] },
+        {
+          section: "process-instances",
+          onlyTenant: null,
+          businessKey: "ORD-1",
+          variables: [ROUTE],
+        },
       ],
       [
         { type: "instance-detail", processInstanceId: "pi-1" },

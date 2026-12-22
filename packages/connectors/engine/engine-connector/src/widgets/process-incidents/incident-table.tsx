@@ -45,7 +45,7 @@ function openOf(
 
 /** A done row's words: resolved where its remedy resolved it, else retried. */
 const doneWords = (t: T, incident: IncidentInstance) =>
-  incident.recovery?.action === "resolve" ? t("procIncTable.resolved") : t("common.retryScheduled")
+  incident.recovery?.action === "resolve" ? t("common.resolved") : t("common.retryScheduled")
 
 /**
  * Its message is engine text, quoted. It names the incident the row opens: a copy's root, in the
@@ -87,7 +87,7 @@ function RecoveryButton({
   const t = useT()
   const action = recovery.actionFor(incident)
   if (!action) return null
-  const words = action === "retry" ? t("common.retry") : t("procIncTable.resolve")
+  const words = action === "retry" ? t("common.retry") : t("common.resolve")
   return (
     <Button
       variant="outline"

@@ -220,7 +220,7 @@ export function JobPanelWidget({
     go({
       type: "jobs",
       processDefinitionKey,
-      ...(onlyTenant === undefined ? {} : { onlyTenant }),
+      onlyTenant,
       failedOnly: next === SCOPE_WITHOUT_RETRIES ? true : undefined,
     })
   // The handed-in page is its own scope's page 0: the other scope reads its own.

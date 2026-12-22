@@ -47,6 +47,8 @@ export const de: MessageCatalog = {
   "common.refresh": "Aktualisieren",
   "common.refreshing": "Wird aktualisiert…",
   "common.retry": "Neu versuchen",
+  "common.resolve": "Als gelöst markieren",
+  "common.resolved": "Als gelöst markiert",
   "common.incidentNoun": ({ count }) => (isOne(count) ? "Incident" : "Incidents"),
   "common.activityCount": ({ count }) => countOf(count, "Aktivität", "Aktivitäten"),
   "common.openIncidentCount": ({ count }) => countOf(count, "offener Incident", "offene Incidents"),
@@ -152,7 +154,10 @@ export const de: MessageCatalog = {
   "processInstances.namesNoProcess": "Nach Variablen filterst du in der Liste eines Prozesses.",
   "processInstances.namesNone": "Die neuesten Instanzen haben keine Variablen.",
   "processInstances.namesError": "Die Variablennamen konnten nicht geladen werden",
-  // Bedingungen auf einen Schlüssel mehrerer Mandanten durchsuchen einen, die ganze Liste alle (#980).
+  // Eine Liste nach Bedingungen sucht ganze Schlüssel und von mehreren Mandanten einen, die Liste ohne
+  // sie auch Teile davon und alle Mandanten (#980).
+  "processInstances.wholeKeyOnly":
+    "Mit Bedingungen findet die Suche einen ganzen Geschäftsschlüssel, nie einen Teil davon.",
   "processInstances.oneTenant":
     "Bedingungen durchsuchen nur diese Instanzen: {tenant}. Für einen anderen Mandanten öffne dessen Prozess aus der Übersicht.",
   "processInstances.unlisted":

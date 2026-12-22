@@ -22,8 +22,8 @@ import { isEnterToSend } from "../lib/enter-sends.js"
  * business key, then the ten variable names its version's newest instances hold most, and every
  * name that holds what was typed. A variable's name turns the search into an operator (`=`, `≠`,
  * matches: the ones every dialect takes, so the entry leads into no refusal) and a value, which
- * Enter or the check adds as a chip. The names are read once the list is first opened, never
- * before.
+ * Enter or the check adds as a chip. The names are read once the list is first opened or typed
+ * into, never before: Tab passes the key by.
  */
 
 /**
@@ -115,6 +115,15 @@ function useNamesNote({ names, most, held }: NamesNoteProps) {
   return names.query.data?.names.length === 0 ? t("processInstances.namesNone") : undefined
 }
 
+/** A note under the list's bar: what the list does otherwise than it did, or does not offer. */
+export function BarNote({ id, children }: { readonly id?: string; readonly children: ReactNode }) {
+  return (
+    <p id={id} role="status" className="px-gutter text-small text-muted-foreground py-1">
+      {children}
+    </p>
+  )
+}
+
 /**
  * Under the list's bar, once the key's list was opened: why it offers no variable or what it is
  * still doing (the key's description), and the names' failure in the kit's words with Try again
@@ -126,15 +135,7 @@ export function NamesNotes({ names, most, held }: NamesNoteProps) {
   const note = useNamesNote({ names, most, held })
   return (
     <>
-      {names.asked && note !== undefined && (
-        <p
-          id={names.noteId}
-          role="status"
-          className="px-gutter text-small text-muted-foreground py-1"
-        >
-          {note}
-        </p>
-      )}
+      {names.asked && note !== undefined && <BarNote id={names.noteId}>{note}</BarNote>}
       {names.query.isError && (
         <div className="px-gutter py-2">
           <QueryFallback
@@ -223,6 +224,7 @@ function KeyField({ entry, names, note, open, taken, keyInput, valueInput }: Key
   const shown = names.asked && note !== undefined
   const offered = open ? offeredNames(names.query.data?.names ?? [], entry.name) : []
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
+    names.ask()
     const next = event.target.value
     const { inputType } = event.nativeEvent as InputEvent
     const picked = inputType === undefined || inputType === "insertReplacementText"
@@ -248,7 +250,8 @@ function KeyField({ entry, names, note, open, taken, keyInput, valueInput }: Key
           event.currentTarget.select()
         }}
         onKeyDown={(event) => {
-          names.ask()
+          // The arrows open the list, as a click does.
+          if (/^Arrow(Down|Up)$/.test(event.key)) names.ask()
           if (entry.key !== "") entry.cancel(event)
           if (isEnterToSend(event)) valueInput.current?.focus()
         }}

@@ -36,29 +36,34 @@ import { CHIP_ALL, CHIP_SUSPENDED, instanceScopes, isLowerBound } from "./counts
 import { useT } from "../../messages/use-t.js"
 import { instancesFilterArgs, type InstancesScope } from "./list-parts.js"
 import {
+  type AskedConditions,
   ConditionsBar,
   isRefusedCondition,
   RefusedConditions,
+  sameConditions,
   useInstanceConditions,
 } from "./conditions.js"
-import { NamesNotes, useVariableNames } from "./condition-entry.js"
+import { BarNote, NamesNotes, useVariableNames } from "./condition-entry.js"
 
 export type { ProcessInstancesData }
 
 /**
- * Under a Camunda 7 list by conditions of a key in several tenants: the one tenant it searches,
- * where the view names none, since the list without them spans every tenant (#980), and the way to
- * another. A cluster's list of a key reads one tenant either way, which its bar names.
+ * What conditions change on a Camunda 7 list (#980), under its bar: a search beside them finds a
+ * whole business key, where it found a part of one without them; and of a key in several tenants
+ * they search one, where the view names none, since the list without them spans every tenant, with
+ * the way to another. A cluster's list does both either way, as its search and its bar say.
  */
-function OneTenantNote({ list, data, cluster }: InstancesParts) {
+function ConditionsNotes({ list, data, cluster }: InstancesParts) {
   const t = useT()
   const { onlyTenant: tenant, filters } = data
-  const narrowed = filters.businessKey !== undefined || filters.variables !== undefined
-  if (cluster || !narrowed || tenant === undefined || list.tenantChosen) return null
+  if (cluster || (filters.businessKey ?? filters.variables) === undefined) return null
   return (
-    <p role="status" className="px-gutter text-small text-muted-foreground py-1">
-      {t("processInstances.oneTenant", { tenant: tenantWords(t, tenant) })}
-    </p>
+    <>
+      {filters.search && <BarNote>{t("processInstances.wholeKeyOnly")}</BarNote>}
+      {tenant !== undefined && !list.tenantChosen && (
+        <BarNote>{t("processInstances.oneTenant", { tenant: tenantWords(t, tenant) })}</BarNote>
+      )}
+    </>
   )
 }
 
@@ -67,12 +72,6 @@ const totalOf = (data: ProcessInstancesData) => data.totalCount ?? 0
 
 /** A page's cursor of the page after it: a Camunda 8 cluster's; none on Camunda 7, paged by offset. */
 const nextOf = (data: ProcessInstancesData) => data.next
-
-/** The conditions the route opened the list on (#980): an exact business key, variable conditions. */
-interface OpenedConditions {
-  businessKey?: string | undefined
-  variables?: readonly VariableConditionData[] | undefined
-}
 
 /**
  * The list on its scope, search and conditions, page by page through the route's engine and
@@ -86,22 +85,23 @@ function useInstancesList(
   initialData: ProcessInstancesData | null,
   engine: string,
   scope: InstancesScope,
-  { cluster, opened }: { cluster: boolean; opened: OpenedConditions },
+  { cluster, route }: { cluster: boolean; route: AskedConditions },
 ) {
   const [activeChip, setActiveChip] = useState<InstanceChip>(CHIP_ALL)
-  const conditions = useInstanceConditions(opened)
+  const conditions = useInstanceConditions(scope, route)
   const wholeKey = cluster || conditions.byConditions
   const unread = wholeKey && activeChip === CHIP_SUSPENDED
   const readChip = unread ? CHIP_ALL : activeChip
-  const tenant = scope.onlyTenant === undefined ? "*" : scope.onlyTenant
   const list = usePagedListView<ProcessInstanceRow, ProcessInstancesData>({
-    initialData,
-    key: ["engine:process-instances", engine, scope.processDefinitionKey ?? null, tenant],
+    // The handed-in page is the one of the conditions it echoes, so others read their own.
+    initialData: sameConditions(initialData?.filters ?? {}, route) ? initialData : null,
+    // The route mounts another process or tenant anew, and `args` name both.
+    key: ["engine:process-instances", engine],
     tool: ENGINE_PROCESS_INSTANCES_DATA,
     args: { ...instancesFilterArgs(engine, scope, readChip), ...conditions.args },
-    searchArg: "search",
-    // The route's page is the one of the conditions it opened on, so another drops it.
-    filtersActive: readChip !== CHIP_ALL || conditions.changed,
+    // A business key takes the search field's place, so no text typed before filters unseen.
+    ...(route.businessKey === undefined && { searchArg: "search" }),
+    filtersActive: readChip !== CHIP_ALL,
     pageSize: LIST_PAGE_SIZE,
     ready: true,
     selectItems: (d) => d.instances,
@@ -176,8 +176,7 @@ function InstancesBars(parts: InstancesParts) {
           busy={paged.refreshing}
         />
         <ConditionsBar
-          conditions={list.conditions.conditions}
-          onConditions={list.conditions.setConditions}
+          conditions={list.conditions}
           names={names}
           most={parts.most}
           search={
@@ -197,12 +196,8 @@ function InstancesBars(parts: InstancesParts) {
           }
         />
       </Toolbar>
-      <NamesNotes
-        names={names}
-        most={parts.most}
-        held={list.conditions.conditions.variables.length}
-      />
-      <OneTenantNote {...parts} />
+      <NamesNotes names={names} most={parts.most} held={list.conditions.variables.length} />
+      <ConditionsNotes {...parts} />
     </>
   )
 }
@@ -248,7 +243,7 @@ function InstancesBody(parts: InstancesParts & { actions: boolean }) {
   const { list, data } = parts
   const { paged } = list
   if (isRefusedCondition(paged.error)) {
-    return <RefusedConditions onClear={() => clearVariables(list)} />
+    return <RefusedConditions onClear={list.conditions.clear} />
   }
   if (list.unread) {
     return <TableEmptyState>{suspensionNote(t, parts)}</TableEmptyState>
@@ -273,12 +268,7 @@ function InstancesBody(parts: InstancesParts & { actions: boolean }) {
   )
 }
 
-/** Removes the list's variable conditions, the way out of a list whose conditions were refused. */
-function clearVariables(list: InstancesParts["list"]) {
-  const { conditions, setConditions } = list.conditions
-  setConditions({ ...conditions, variables: [] })
-}
-
+/** The instances route: a view of its own, its bar, the filters and the list. */
 export function ProcessInstancesView({
   data: initialData = null,
   processDefinitionKey,
@@ -292,9 +282,9 @@ export function ProcessInstancesView({
   processDefinitionKey?: string
   /** The tenant a process opened its instances in (null: none); absent, every tenant's. */
   onlyTenant?: ListTenant
-  /** The exact business key the route opened the list on (#980). */
+  /** The exact business key the route names (#980). */
   businessKey?: string | undefined
-  /** The variable conditions the route opened the list on (#980). */
+  /** The variable conditions the route names (#980), which the list's chips change. */
   variables?: readonly VariableConditionData[] | undefined
   engine: string
   /** The engine's dialect: a Camunda 8 cluster's list searches and pages its own way. */
@@ -307,7 +297,7 @@ export function ProcessInstancesView({
     initialData,
     engine,
     { processDefinitionKey, onlyTenant },
-    { cluster, opened: { businessKey, variables } },
+    { cluster, route: { businessKey, variables } },
   )
   const { paged } = list
   // The page on screen, its filters the echo of that page, never the request: an in-flight or
@@ -321,7 +311,7 @@ export function ProcessInstancesView({
         header={<WidgetHeader title={processDefinitionKey ?? t("common.runningInstances")} />}
       >
         {isRefusedCondition(paged.error) ? (
-          <RefusedConditions onClear={() => clearVariables(list)} />
+          <RefusedConditions onClear={list.conditions.clear} />
         ) : (
           <QueryFallback
             isError={!!paged.error}
@@ -346,17 +336,4 @@ export function ProcessInstancesView({
       <InstancesBody {...parts} actions={actions} />
     </WidgetShell>
   )
-}
-
-/** The instances route: a view of its own, its bar, the filters and the list. */
-export function ProcessInstancesWidget(props: {
-  data: ProcessInstancesData | null
-  processDefinitionKey?: string
-  onlyTenant?: ListTenant
-  businessKey?: string | undefined
-  variables?: readonly VariableConditionData[] | undefined
-  engine: string
-  dialect?: EngineDialect | undefined
-}) {
-  return <ProcessInstancesView {...props} />
 }

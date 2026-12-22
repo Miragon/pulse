@@ -139,7 +139,7 @@ export function FailureSummary({
       <IncidentFacts data={data} />
       <div className="flex flex-wrap items-center gap-2">
         {retried || resolved ? (
-          <DoneMark>{retried ? t("common.retryScheduled") : t("incidentDetail.resolved")}</DoneMark>
+          <DoneMark>{retried ? t("common.retryScheduled") : t("common.resolved")}</DoneMark>
         ) : (
           <>
             {onRetry && <RetryButton data={data} onRetry={onRetry} retrying={retrying} />}
@@ -151,7 +151,7 @@ export function FailureSummary({
                 aria-label={t("incidentFailure.resolveAria")}
               >
                 <Icon icon={Check} />
-                {t("incidentFailure.resolveButton")}
+                {t("common.resolve")}
               </Button>
             )}
           </>

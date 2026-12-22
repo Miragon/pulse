@@ -9,7 +9,7 @@ import {
 } from "../tool-names.js"
 import type { ClusterDetailData, ProcessInstancesData } from "../view-models.js"
 import { ClusterDetailWidget } from "./cluster-detail.js"
-import { ProcessInstancesWidget } from "./process-instances/list.js"
+import { ProcessInstancesView } from "./process-instances/list.js"
 import { widgetActionsFeedFor } from "./lib/hand-off.test-support.js"
 import {
   TestViewHost,
@@ -117,7 +117,7 @@ describe("a search keeps the list and its search box mounted while page 0 is in 
   it("process instances (search and scope)", RENDER, async () => {
     const feed = deferredFeed<ProcessInstancesData>()
     const Widget = () => (
-      <ProcessInstancesWidget
+      <ProcessInstancesView
         data={instances(["pi-1", "pi-2"], 2)}
         processDefinitionKey="invoice"
         engine="prod-a"
@@ -180,7 +180,7 @@ describe("a page-0 failure over rows on screen is not a load-more failure (N130)
       }
       return more ? instances(["pi-3"], 5) : instances(["pi-1", "pi-2"], 5)
     }
-    const Widget = () => <ProcessInstancesWidget data={null} engine="prod-a" />
+    const Widget = () => <ProcessInstancesView data={null} engine="prod-a" />
     host(Widget, { [ENGINE_PROCESS_INSTANCES_DATA]: feed })
     return { state, calls }
   }
@@ -254,7 +254,7 @@ describe("the instance list states what is ON SCREEN while a filter is pending o
     const { held, control, feed } = heldSuspendedFeed()
     const modelContexts: string[] = []
     const actions: HostAction[] = []
-    const Widget = () => <ProcessInstancesWidget data={null} engine="prod-a" />
+    const Widget = () => <ProcessInstancesView data={null} engine="prod-a" />
     render(
       <TestViewHost
         tools={{
@@ -334,7 +334,7 @@ describe("the instance list states what is ON SCREEN while a filter is pending o
     const held = deferredFeed<ProcessInstancesData>()
     const feed = (args: Record<string, unknown>) =>
       args.search ? held.handler(args) : Promise.resolve(EMPTY)
-    const Widget = () => <ProcessInstancesWidget data={null} engine="prod-a" />
+    const Widget = () => <ProcessInstancesView data={null} engine="prod-a" />
     host(Widget, { [ENGINE_PROCESS_INSTANCES_DATA]: feed })
     await screen.findByText("No running instances for this process definition.")
 
@@ -364,7 +364,7 @@ describe("the instance list states what is ON SCREEN while a filter is pending o
       Promise.resolve(
         args.suspended ? { ...EMPTY, filters: { suspended: true } } : instances(["pi-1"], 1),
       )
-    const Widget = () => <ProcessInstancesWidget data={null} engine="prod-a" />
+    const Widget = () => <ProcessInstancesView data={null} engine="prod-a" />
     host(Widget, { [ENGINE_PROCESS_INSTANCES_DATA]: feed })
     await screen.findByText("BK-pi-1")
 
@@ -386,7 +386,7 @@ describe("a failed first load says what happened, why, and what you can do", REN
   it.each([
     [
       "process instances",
-      () => <ProcessInstancesWidget data={null} engine="prod-a" />,
+      () => <ProcessInstancesView data={null} engine="prod-a" />,
       ENGINE_PROCESS_INSTANCES_DATA,
       "Could not load the process instances",
     ],

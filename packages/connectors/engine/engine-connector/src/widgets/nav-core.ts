@@ -17,11 +17,6 @@ function incidentOf(intent: { incidentId?: string }): { incidentId?: string } {
   return intent.incidentId === undefined ? {} : { incidentId: intent.incidentId }
 }
 
-/** A drill's list narrowed to a tenant as a view names it: only where it narrows. */
-function onlyTenantOf(intent: { onlyTenant?: ListTenant }): { onlyTenant?: ListTenant } {
-  return intent.onlyTenant === undefined ? {} : { onlyTenant: intent.onlyTenant }
-}
-
 // Exhaustive via `satisfies never`: a new intent fails to compile instead of no-oping.
 export function intentToView(intent: NavIntent): CockpitView {
   switch (intent.type) {
@@ -37,28 +32,20 @@ export function intentToView(intent: NavIntent): CockpitView {
         messageSignature: intent.messageSignature,
         ...labelOf(intent),
       }
+    // `process-incidents`, a kept public contract (widgets emit it): the same view on its incidents.
     case "process-detail":
-      return {
-        section: "process-detail",
-        processDefinitionKey: intent.processDefinitionKey,
-        ...tenantOf(intent),
-        ...labelOf(intent),
-      }
-    case "process-instances":
-      return {
-        section: "process-instances",
-        processDefinitionKey: intent.processDefinitionKey,
-        ...onlyTenantOf(intent),
-      }
-    // Kept public contract (widgets emit it): same definition view, focused on incidents.
     case "process-incidents":
       return {
         section: "process-detail",
         processDefinitionKey: intent.processDefinitionKey,
         ...tenantOf(intent),
-        focus: "incidents",
+        ...(intent.type === "process-incidents" ? { focus: "incidents" } : {}),
         ...labelOf(intent),
       }
+    case "process-instances": {
+      const { type: section, ...list } = intent
+      return { section, ...list }
+    }
     case "instance-detail":
       return {
         section: "instance-detail",
@@ -68,13 +55,10 @@ export function intentToView(intent: NavIntent): CockpitView {
       }
     case "incident-detail":
       return { section: "incident-detail", incidentId: intent.incidentId, ...labelOf(intent) }
-    case "jobs":
-      return {
-        section: "jobs",
-        processDefinitionKey: intent.processDefinitionKey,
-        ...onlyTenantOf(intent),
-        failedOnly: intent.failedOnly,
-      }
+    case "jobs": {
+      const { type: section, ...list } = intent
+      return { section, ...list }
+    }
     // The view on the board's engine; the cockpit moves to that engine (its reducer).
     case "board-target":
       return intent.view
