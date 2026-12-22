@@ -189,10 +189,10 @@ function ClusterValues({ rows }: { rows: readonly ProcessElementRow[] }) {
   const t = useT()
   const columns: ValueColumn<ProcessElementRow>[] = [
     {
-      label: t("procIncFlow.valuesColRunning"),
+      label: t("common.running"),
       value: (row) => (row.undivided ? { atLeast: row.running } : row.running),
     },
-    { label: t("procIncFlow.valuesColIncidents"), value: ownIncidentsOf },
+    { label: t("cockpit.section.incidents"), value: ownIncidentsOf },
     ...(rows.some((row) => row.undivided || (row.incidentsInCalledInstances ?? 0) > 0)
       ? [
           {
@@ -202,7 +202,7 @@ function ClusterValues({ rows }: { rows: readonly ProcessElementRow[] }) {
         ]
       : []),
     {
-      label: t("procIncFlow.valuesColFailedJobs"),
+      label: t("common.jobsWithoutRetries"),
       value: (row) => boundOf(row.failedJobs, row.failedJobsAtLeast),
       hideBelow: "sm",
     },

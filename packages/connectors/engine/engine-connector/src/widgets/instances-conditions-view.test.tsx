@@ -7,7 +7,9 @@
  * (D10, instances-condition-entry.test.tsx); Load
  * more keeps the conditions; a count the engine stopped at reads `≥ n`; the engine's refusal of the
  * conditions is the list's one state with the way out, never its raw text; a business key the list
- * opened on stands in for the search, and removing it hands the focus to the search.
+ * opened on stands in for the search, and removing it hands the focus to the search. A list that
+ * matches nothing says so by the page's filters, not by the reader's clicks; conditions on a key in
+ * several tenants search one, which stands under the bar with the way to another.
  */
 
 import { afterEach, describe, expect, it } from "vitest"
@@ -177,7 +179,64 @@ describe("the cockpit's instance list by variable conditions", () => {
   })
 })
 
+describe("a list by conditions that finds nothing", () => {
+  const NOTHING = { totalCount: 0, returnedCount: 0, allCount: 0, next: null, instances: [] }
+
+  it("says nothing matches its conditions, never that the process runs none", async () => {
+    renderList({ data: { ...BY_ROUTE, ...NOTHING } })
+    expect(await screen.findByText("No instances match the filter.")).toBeDefined()
+    expect(screen.queryByText(/^No running instances/)).toBeNull()
+  })
+
+  it("says the process runs none once its conditions are removed", async () => {
+    renderList({ data: { ...BY_ROUTE, ...NOTHING }, feed: () => ({ ...PLAIN, ...NOTHING }) })
+    fireEvent.click(await screen.findByRole("button", { name: 'Remove filter route = "review"' }))
+    expect(
+      await screen.findByText("No running instances for this process definition."),
+    ).toBeDefined()
+  })
+})
+
+describe("conditions on a key in several tenants", () => {
+  it.each([
+    [
+      "en",
+      "north",
+      "Conditions search only these instances: Tenant north. For another tenant, open its process from the overview.",
+    ],
+    [
+      "de",
+      null,
+      "Bedingungen durchsuchen nur diese Instanzen: Ohne Mandant. Für einen anderen Mandanten öffne dessen Prozess aus der Übersicht.",
+    ],
+  ] as const)("say which one they search (%s, %s)", async (locale, onlyTenant, words) => {
+    renderList({ locale, data: { ...BY_ROUTE, onlyTenant } })
+    expect(await screen.findByText(words)).toBeDefined()
+  })
+
+  it("say nothing where the key holds one tenant, or the list has no conditions", async () => {
+    renderList()
+    await screen.findByText("ORD-1")
+    expect(screen.queryByText(/^Conditions search/)).toBeNull()
+    cleanup()
+    renderList({ variables: [], data: { ...PLAIN, onlyTenant: "north" } })
+    await screen.findByText("ORD-1")
+    expect(screen.queryByText(/^Conditions search/)).toBeNull()
+  })
+})
+
 describe("the business key a list opened on", () => {
+  it("takes the focus of the last variable condition removed, standing in for the search", async () => {
+    renderList({
+      businessKey: "ORD-1",
+      data: { ...BY_ROUTE, filters: { businessKey: "ORD-1", variables: [ROUTE] } },
+    })
+    fireEvent.click(await screen.findByRole("button", { name: 'Remove filter route = "review"' }))
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: 'Remove filter Business key "ORD-1"' }),
+    )
+  })
+
   it("stands in for the search, and removing it hands the focus to the search", async () => {
     const calls = renderList({
       businessKey: "ORD-1",

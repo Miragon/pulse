@@ -145,6 +145,20 @@ describe("the key's list", () => {
     expect(offered()).toEqual(["businessKey", ...NAMES.slice(0, 10)])
   })
 
+  it("takes businessKey as the variable's name where the version holds one", async () => {
+    renderList({
+      names: () => ({
+        definitionId: "pulse-order:2:v2",
+        names: ["orderId", "businessKey"],
+        refused: [],
+      }),
+    })
+    await openKey()
+    expect(offered()).toEqual(["orderId", "businessKey"])
+    pick("businessKey")
+    expect(screen.getByRole("textbox", { name: "Value of businessKey" })).toBeDefined()
+  })
+
   it("finds a name past the first ten by what was typed", async () => {
     renderList()
     await openKey()

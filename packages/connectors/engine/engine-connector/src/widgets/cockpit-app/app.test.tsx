@@ -2,8 +2,13 @@
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { createTestQueryClient } from "@miragon/pulse-widget-shell/widgets"
-import type { CockpitAppData } from "../../view-models.js"
-import { ENGINE_HEALTH_DATA, ENGINE_JOB_BACKLOG_DATA, ENGINE_JOBS_DATA } from "../../tool-names.js"
+import type { CockpitAppData, ProcessInstancesData } from "../../view-models.js"
+import {
+  ENGINE_HEALTH_DATA,
+  ENGINE_JOB_BACKLOG_DATA,
+  ENGINE_JOBS_DATA,
+  ENGINE_PROCESS_INSTANCES_DATA,
+} from "../../tool-names.js"
 import { engineInstructions } from "../../instructions.js"
 import {
   activeEngine,
@@ -297,6 +302,37 @@ describe("CockpitApp opens on the start view", RENDER, () => {
     await waitFor(() => expect(trailLabels()).toEqual(["All engines", "Overview"]))
     redeliver(boot("prod-a", ENGINES, { ...detail, focus: "incidents" }))
     await waitFor(() => expect(trailLabels()).toEqual(["All engines", "Overview", "invoice"]))
+  })
+
+  // The list keeps its conditions as its own state, so another start must begin it anew (#980).
+  it("a re-delivered bootstrap with other conditions opens the instance list on those", async () => {
+    const by = (value: string) =>
+      boot("prod-a", ENGINES, {
+        section: "process-instances",
+        processDefinitionKey: "invoice",
+        variables: [{ name: "route", operator: "equals", value }],
+      })
+    const instances: ProcessInstancesData = {
+      processDefinitionKey: "invoice",
+      processDefinitionName: "Invoice",
+      namesDefinitionId: null,
+      totalCount: 0,
+      returnedCount: 0,
+      allCount: 0,
+      withIncidentCount: 0,
+      suspendedCount: null,
+      instances: [],
+      filters: {},
+      fetchedAt: "2026-12-22T10:00:00.000Z",
+    }
+    const { reads, redeliver } = renderCockpit(by("done"), { engines: ENGINES, instances })
+    await waitFor(() => expect(reads(ENGINE_PROCESS_INSTANCES_DATA)).toHaveLength(1))
+    redeliver(by("review"))
+    await waitFor(() =>
+      expect(reads(ENGINE_PROCESS_INSTANCES_DATA).at(-1)).toMatchObject({
+        variables: [{ name: "route", operator: "equals", value: "review" }],
+      }),
+    )
   })
 
   // The seed is the tool call's snapshot: after the user left the start view, a cache entry

@@ -286,11 +286,19 @@ async function readProcessInstanceList(
 /** Each list's floor ages from its oldest read: a count another part of its call read before. */
 const readAt = ({ readAt: at }: Floored<unknown>) => at
 
-const listFloor = screenFloor<Floored<InstanceListData>>({ readAt })
+/**
+ * A Camunda 7 list by variable conditions waits for its engine's turn (`variableTurn`) inside its
+ * floor, so a call repeated meanwhile shares the read that waits, however long, and never queues
+ * the same reads again (`ageFromAnswer`). The whole engine's list takes no turn.
+ */
+const listFloor = screenFloor<Floored<InstanceListData>>({ readAt, ageFromAnswer: true })
 
 const engineListFloor = screenFloor<Floored<EngineInstanceListData>>({ readAt })
 
-const processListFloor = screenFloor<Floored<ProcessInstanceListData>>({ readAt })
+const processListFloor = screenFloor<Floored<ProcessInstanceListData>>({
+  readAt,
+  ageFromAnswer: true,
+})
 
 /** The list of a first page off its floor, a later page read each time. */
 async function listOf<List>(

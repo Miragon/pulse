@@ -26,7 +26,10 @@ import { isEnterToSend } from "../lib/enter-sends.js"
  * before.
  */
 
-/** The key the search stands for: the business key. */
+/**
+ * The key the search stands for: the business key. Where the version's names hold a variable of
+ * that name, the name is the variable's, and the empty key alone the business key.
+ */
 const BUSINESS_KEY = "businessKey"
 
 /** How many names the list offers before anything is typed: those the instances hold most. */
@@ -201,6 +204,8 @@ interface KeyFieldProps {
   readonly note: string | undefined
   /** Whether the list takes a variable's condition. */
   readonly open: boolean
+  /** Whether `BUSINESS_KEY` names a variable of the version. */
+  readonly taken: boolean
   readonly keyInput: RefObject<HTMLInputElement | null>
   readonly valueInput: RefObject<HTMLInputElement | null>
 }
@@ -212,7 +217,7 @@ interface KeyFieldProps {
  * replaces it; while it holds text, a clear button in place of the list's arrow empties it, back
  * to the business key, since the list offers only the names that hold what the key holds.
  */
-function KeyField({ entry, names, note, open, keyInput, valueInput }: KeyFieldProps) {
+function KeyField({ entry, names, note, open, taken, keyInput, valueInput }: KeyFieldProps) {
   const t = useT()
   const listId = useId()
   const shown = names.asked && note !== undefined
@@ -221,7 +226,7 @@ function KeyField({ entry, names, note, open, keyInput, valueInput }: KeyFieldPr
     const next = event.target.value
     const { inputType } = event.nativeEvent as InputEvent
     const picked = inputType === undefined || inputType === "insertReplacementText"
-    const variable = next.trim() !== "" && next !== BUSINESS_KEY
+    const variable = next.trim() !== "" && (taken || next !== BUSINESS_KEY)
     flushSync(() => entry.setKey(picked && !variable ? "" : next))
     if (picked) valueInput.current?.focus()
   }
@@ -250,7 +255,7 @@ function KeyField({ entry, names, note, open, keyInput, valueInput }: KeyFieldPr
         onChange={pick}
       />
       <datalist id={listId}>
-        {[BUSINESS_KEY, ...offered].map((offer) => (
+        {(taken ? offered : [BUSINESS_KEY, ...offered]).map((offer) => (
           <option key={offer} value={offer} />
         ))}
       </datalist>
@@ -355,10 +360,11 @@ export function ConditionEntry({ names, most, held, search, onAdd }: ConditionEn
   const entry = useEntry(onAdd, () => keyInput.current?.focus())
   const note = useNamesNote({ names, most, held })
   const open = held < most && names.definitionId !== null
-  const variable = open && entry.name !== "" && entry.name !== BUSINESS_KEY
+  const taken = open && names.query.data?.names.includes(BUSINESS_KEY) === true
+  const variable = open && entry.name !== "" && (taken || entry.name !== BUSINESS_KEY)
   return (
     <>
-      <KeyField {...{ entry, names, note, open, keyInput, valueInput }} />
+      <KeyField {...{ entry, names, note, open, taken, keyInput, valueInput }} />
       {variable ? <VariableFields entry={entry} valueInput={valueInput} /> : search}
     </>
   )

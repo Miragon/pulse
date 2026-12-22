@@ -21,6 +21,8 @@ export const de: MessageCatalog = {
   "common.retryScheduled": "Neu eingeplant",
   "common.incident": "Incident",
   "common.engine": "Engine",
+  "common.jobsWithoutRetries": "Jobs ohne Versuche",
+  "common.openIncidents": "Offene Incidents",
   "common.keepOpen": "Offen lassen",
   "common.type": "Typ",
   "common.businessKey": "Geschäftsschlüssel",
@@ -150,6 +152,9 @@ export const de: MessageCatalog = {
   "processInstances.namesNoProcess": "Nach Variablen filterst du in der Liste eines Prozesses.",
   "processInstances.namesNone": "Die neuesten Instanzen haben keine Variablen.",
   "processInstances.namesError": "Die Variablennamen konnten nicht geladen werden",
+  // Bedingungen auf einen Schlüssel mehrerer Mandanten durchsuchen einen, die ganze Liste alle (#980).
+  "processInstances.oneTenant":
+    "Bedingungen durchsuchen nur diese Instanzen: {tenant}. Für einen anderen Mandanten öffne dessen Prozess aus der Übersicht.",
   "processInstances.unlisted":
     "Keine Instanzen zu zeigen: kein Prozess bereitgestellt, oder Pulse darf sie nicht lesen.",
   // Die Typen von Incidents, die Camunda 7 selbst auslöst (incidentTypeWords).

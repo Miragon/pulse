@@ -71,6 +71,9 @@ describe("the cockpit's place, as engine_open_cockpit's arguments (N1)", () => {
     expect(placeKey({ view: "jobs", engine: "a" })).not.toBe(
       placeKey({ view: "jobs", engine: "b" }),
     )
+    const by = (value: string) =>
+      placeKey({ view: "process-instances", variables: [{ name: "route", value }] })
+    expect(by("done")).not.toBe(by("review"))
   })
 })
 

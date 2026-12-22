@@ -297,12 +297,15 @@ export function urlOf(place: Place): string {
   )
 }
 
-/** One text per place, whatever the order of its arguments and whether the address typed them. */
+/**
+ * One text per place, whatever the order of its arguments and whether the address typed them; a
+ * list's (an instance list's variable conditions) as its JSON.
+ */
 export function placeKey(place: Place): string {
   return JSON.stringify(
     Object.keys(place)
       .sort()
-      .map((key) => [key, String(place[key])]),
+      .map((key) => [key, Array.isArray(place[key]) ? place[key] : String(place[key])]),
   )
 }
 

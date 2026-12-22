@@ -77,11 +77,11 @@ function HeaderSub({ data }: { data: ProcessIncidentsData }) {
       {data.tenantId !== undefined && (
         <>
           <span className="text-muted-foreground">·</span>
-          <span>{t("procIncHeader.tenant", { tenant: data.tenantId })}</span>
+          <span>{t("processInstances.tenant", { tenant: data.tenantId })}</span>
         </>
       )}
       <span className="text-muted-foreground">·</span>
-      <span>{t("procIncHeader.allVersions")}</span>
+      <span>{t("processInstances.allVersions")}</span>
       {data.latestIncident && (
         <>
           <span className="text-muted-foreground">·</span>

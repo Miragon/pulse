@@ -336,7 +336,7 @@ function ClusterDetailView({
 
           {/* No name of its own: the table's region is the one landmark named after the incidents. */}
           <section className="flex flex-col gap-2">
-            <SectionHeading as="h2" title={t("clusterDetail.affectedInstances")} className="mb-0" />
+            <SectionHeading as="h2" title={t("cockpit.section.incidents")} className="mb-0" />
             <FilterBar
               search={search}
               onSearchChange={setSearch}
@@ -360,7 +360,7 @@ function ClusterDetailView({
                 </TableEmptyState>
               ) : (
                 <ListTable
-                  ariaLabel={t("clusterDetail.affectedInstances")}
+                  ariaLabel={t("cockpit.section.incidents")}
                   columns={[
                     // The instance whole while there is room; the process gives way first.
                     { label: t("common.instance"), fit: true },

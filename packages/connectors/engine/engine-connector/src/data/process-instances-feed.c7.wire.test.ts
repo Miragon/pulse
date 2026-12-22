@@ -201,6 +201,40 @@ describe("the cockpit's Camunda 7 instance list by variable conditions", () => {
     const firstOfSecond = engine.requests.findIndex((request) => valueOf(request) === 2)
     expect(firstOfSecond).toBeGreaterThan(lastOfFirst)
   })
+
+  it("shares a list that waits its turn past the floor, never queueing the same reads again", async () => {
+    let release!: () => void
+    const released = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const hold = (request: RecordedRequest) => (valueOf(request) === 1 ? released : undefined)
+    const { engine, list } = await c7Engine(answers({ past: true, hold }))
+    const byValue = (value: string) =>
+      list({
+        processDefinitionKey: "order",
+        variables: [{ name: "orderId", operator: "equals", value }],
+      })
+    const running = byValue("1")
+    await vi.waitFor(() => {
+      expect(engine.requests.some((request) => valueOf(request) === 1)).toBe(true)
+    })
+    const waiting = byValue("2")
+    // The list's floor is asked once its process is read: let the waiting call reach it.
+    await list({ processDefinitionKey: "order" })
+    const now = Date.now()
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 31_000)
+    const repeated = byValue("2")
+    await list({ processDefinitionKey: "order", firstResult: 50 })
+    clock.mockRestore()
+    release()
+    await Promise.all([running, waiting, repeated])
+
+    const pages = engine.requests.filter(
+      (request) =>
+        request.path === "/history/process-instance" && !isProbe(request) && valueOf(request) === 2,
+    )
+    expect(pages).toHaveLength(1)
+  })
 })
 
 describe("the cockpit's Camunda 7 instance list without conditions", () => {

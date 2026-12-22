@@ -176,7 +176,7 @@ export function ClustersSection({
   const columns: ListTableColumn[] = [
     { label: t("common.activity"), fit: true },
     { label: t("engineHealth.colCause") },
-    { label: t("engineHealth.colIncidents"), align: "right", fit: true },
+    { label: t("cockpit.section.incidents"), align: "right", fit: true },
     { label: t("common.process"), hideBelow: "md" },
     ...(handOffs ? [{ label: t("common.actions"), align: "right" as const, fit: true }] : []),
   ]

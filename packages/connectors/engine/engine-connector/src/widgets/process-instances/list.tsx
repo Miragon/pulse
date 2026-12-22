@@ -27,7 +27,7 @@ import {
   type VariableConditionData,
 } from "../../view-models.js"
 import { ENGINE_PROCESS_INSTANCES_DATA } from "../../tool-names.js"
-import { InstancesHeader } from "./list-header.js"
+import { InstancesHeader, tenantWords } from "./list-header.js"
 import { InstanceRows } from "./instance-rows.js"
 import { useHandOff, useHandOffsShown } from "../lib/hand-off.js"
 import { describeInstancesView, type InstanceChip } from "./hand-offs.js"
@@ -44,6 +44,23 @@ import {
 import { NamesNotes, useVariableNames } from "./condition-entry.js"
 
 export type { ProcessInstancesData }
+
+/**
+ * Under a Camunda 7 list by conditions of a key in several tenants: the one tenant it searches,
+ * where the view names none, since the list without them spans every tenant (#980), and the way to
+ * another. A cluster's list of a key reads one tenant either way, which its bar names.
+ */
+function OneTenantNote({ list, data, cluster }: InstancesParts) {
+  const t = useT()
+  const { onlyTenant: tenant, filters } = data
+  const narrowed = filters.businessKey !== undefined || filters.variables !== undefined
+  if (cluster || !narrowed || tenant === undefined || list.tenantChosen) return null
+  return (
+    <p role="status" className="px-gutter text-small text-muted-foreground py-1">
+      {t("processInstances.oneTenant", { tenant: tenantWords(t, tenant) })}
+    </p>
+  )
+}
 
 /** A page's total for the paged list: unread counts none. */
 const totalOf = (data: ProcessInstancesData) => data.totalCount ?? 0
@@ -91,7 +108,8 @@ function useInstancesList(
     selectTotal: totalOf,
     selectNext: nextOf,
   })
-  return { ...list, activeChip, setActiveChip, unread, wholeKey, conditions }
+  const tenantChosen = scope.onlyTenant !== undefined
+  return { ...list, activeChip, setActiveChip, unread, wholeKey, conditions, tenantChosen }
 }
 
 /** What the view's parts read: the list, its page on screen, the view's title and its engine. */
@@ -128,7 +146,8 @@ const WRAPPING = "[&>div]:flex-wrap [&>div]:py-1"
  * The view's bar, then the list's filters under it, from edge to edge: the scope segments first,
  * then the entry's key and the search (the webview's filter bar), then the conditions' chips. Busy
  * while a scope's page loads; its controls wrap at any width, so chips never widen the view. What
- * the entry's key does not offer, and the variable names' failure, stand under the bar.
+ * the entry's key does not offer, the variable names' failure and the one tenant conditions search
+ * stand under the bar.
  */
 function InstancesBars(parts: InstancesParts) {
   const { list, data, title, engine } = parts
@@ -183,6 +202,7 @@ function InstancesBars(parts: InstancesParts) {
         most={parts.most}
         held={list.conditions.conditions.variables.length}
       />
+      <OneTenantNote {...parts} />
     </>
   )
 }

@@ -147,15 +147,8 @@ describe("the glossary rules spare the glossary terms", () => {
 describe("the count terms", () => {
   it.each([
     ["processInstances.chipWithIncidents", COUNT_TERMS.withIncident],
-    ["instanceDetail.tabIncidents", COUNT_TERMS.incidents],
-    ["cockpitDefs.colIncidents", COUNT_TERMS.incidents],
-    ["incidentsList.colIncidents", COUNT_TERMS.incidents],
-    ["fleet.landscape.colIncidents", COUNT_TERMS.incidents],
-    ["procIncFlow.modeIncidents", COUNT_TERMS.incidents],
-    ["procIncFlow.valuesColIncidents", COUNT_TERMS.incidents],
     // A KPI tile names the same count spelled out, standing alone.
-    ["engineHealth.colIncidents", COUNT_TERMS.incidents],
-    ["engineHealth.kpiOpenIncidents", COUNT_TERMS.incidents.long],
+    ["common.openIncidents", COUNT_TERMS.incidents.long],
     [
       "engineHealth.kpiOpenIncidentsInProcesses",
       {
@@ -163,15 +156,10 @@ describe("the count terms", () => {
         en: `${COUNT_TERMS.incidents.long.en} ${COUNT_TERMS.inProcesses.en}`,
       },
     ],
-    ["fleet.landscape.kpiIncidents", COUNT_TERMS.incidents.long],
-    ["procIncKpi.openIncidents", COUNT_TERMS.incidents.long],
-    ["procIncHeader.allVersions", COUNT_TERMS.allVersions],
+    ["cockpit.section.incidents", COUNT_TERMS.incidents],
     ["processInstances.allVersions", COUNT_TERMS.allVersions],
     // One word for the jobs whose retries ran out, on either dialect (#841 J5).
-    ["cockpitDefs.colFailedJobs", COUNT_TERMS.jobsWithoutRetries],
-    ["fleet.landscape.colFailedJobs", COUNT_TERMS.jobsWithoutRetries],
-    ["procIncFlow.valuesColFailedJobs", COUNT_TERMS.jobsWithoutRetries],
-    ["procIncKpi.failedJobs", COUNT_TERMS.jobsWithoutRetries],
+    ["common.jobsWithoutRetries", COUNT_TERMS.jobsWithoutRetries],
     // One word for the user tasks open at an element, a cluster's flow first (#841 U3).
     ["procIncFlow.valuesColOpenTasks", COUNT_TERMS.openUserTasks],
   ])("%s", (key, term) => {
@@ -189,7 +177,7 @@ describe("the count terms", () => {
     )
   })
 
-  // A process view names the scope of all its counts once, in its bar (`procIncHeader.allVersions`
+  // A process view names the scope of all its counts once, in its bar (`processInstances.allVersions`
   // above): its tiles, its flow's caption and its list say no more of it.
   it.each(["cockpitDefs.deployedHint", "fleet.landscape.matrix.hint"])(
     "%s names the version scope of its counts",
@@ -210,11 +198,10 @@ describe("the decided wording", () => {
     ["confirmDialog.resolveConfirm", "Als gelöst markieren", "Mark as resolved"],
     ["value.yes", "Ja", "Yes"],
     ["value.no", "Nein", "No"],
-    ["fleet.landscape.colFailedJobs", "Jobs ohne Versuche", "Jobs without retries"],
-    ["fleet.landscape.colRunning", "Laufend", "Running"],
-    // The process flow's mode: what runs at each element now, a count, so "laufend", never "aktiv".
-    ["procIncFlow.modeRunning", "Laufend", "Running"],
-    ["procIncFlow.valuesColRunning", "Laufend", "Running"],
+    ["common.jobsWithoutRetries", "Jobs ohne Versuche", "Jobs without retries"],
+    // The landscape's column and the process flow's mode and column: what runs now (in the flow at
+    // each element), a count, so "laufend", never "aktiv".
+    ["common.running", "Laufend", "Running"],
     // What the last 30 days' instances passed: a cohort read from the history, never "Häufigkeit".
     // The mode reads "Durchlauf · 30 Tage", its window hidden visually in a narrow card.
     ["procIncFlow.modeThroughput", "Durchlauf", "Throughput"],

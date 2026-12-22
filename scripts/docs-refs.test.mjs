@@ -948,8 +948,8 @@ const DOCS_BUDGETS = {
   // S9), 6220 since the chat cancels a cluster's root instance under admin, the C8 adapter answering
   // the cancel while the extension offers none there (#842, S8), 6250 since Camunda 7's process
   // flow counts each element's open user tasks too, a row of its own beside the cluster's (#941),
-  // 6270 since the chat's cockpit shows and removes an instance list's variable conditions, the
-  // extension alone adding one (#980).
+  // 6270 since the chat's cockpit adds, shows and removes an instance list's variable conditions,
+  // the extension alone offering its dialog's other operators (#980).
   "vscode/parity.md": 6270,
   // The Orca plugin's pages (docs/orca/).
   // Raised for the variable change a cluster takes beside the retry (#842 S9).

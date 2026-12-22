@@ -47,17 +47,17 @@ export function triageInstancesHandOff({
       }
 }
 
-/** The tenant a key's list reads, where its answer names one: by its id, the runs in none as such. */
+/** A tenant in words: by its id, the runs in none as such. */
+export const tenantWords = (t: ReturnType<typeof useT>, tenant: string | null) =>
+  tenant === null ? t("processInstances.noTenant") : t("processInstances.tenant", { tenant })
+
+/** The tenant a key's list reads, where its answer names one. */
 function TenantFact({ tenant }: { tenant: ListTenant }) {
   const t = useT()
   return (
     <>
       <span className="text-muted-foreground">·</span>
-      <span>
-        {tenant === null
-          ? t("processInstances.noTenant")
-          : t("processInstances.tenant", { tenant })}
-      </span>
+      <span>{tenantWords(t, tenant)}</span>
     </>
   )
 }

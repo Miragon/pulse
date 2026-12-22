@@ -23,7 +23,7 @@ function summaryCount(summary: Summary, count: NonNullable<Summary["atLeast"]>[n
 function incidentsLabel(summary: EngineHealthData["summary"]) {
   return (summary.outsideAnyProcess?.count ?? 0) > 0
     ? "engineHealth.kpiOpenIncidentsInProcesses"
-    : "engineHealth.kpiOpenIncidents"
+    : "common.openIncidents"
 }
 
 /**

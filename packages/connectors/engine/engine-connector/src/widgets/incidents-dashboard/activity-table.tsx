@@ -28,7 +28,7 @@ export function ActivityTable({
     { label: t("common.error") },
     // From the scan: unknown ("—") unless it holds every incident of the process.
     { label: t("incidentsList.firstSeen"), align: "right", hideBelow: "sm", fit: true },
-    { label: t("incidentsList.colIncidents"), align: "right", fit: true },
+    { label: t("cockpit.section.incidents"), align: "right", fit: true },
   ]
   return (
     <ListTable

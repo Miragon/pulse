@@ -84,7 +84,8 @@ interface ConditionsBarProps {
  * The entry's key and the search, or the business key the list opened on in its place (the search
  * matches a whole key there too, so the list names one), then a chip per variable condition. A
  * condition the entry adds takes the focus on its chip; a removed chip hands the focus to the
- * nearest that remains: the next condition's chip, else the one before, else the search.
+ * nearest that remains: the next condition's chip, else the one before, else the search or the
+ * business key's chip in its place, else (a variable's value in its place) the key.
  */
 export function ConditionsBar({
   conditions,
@@ -102,7 +103,8 @@ export function ConditionsBar({
     if (at === undefined || !bar.current) return
     gone.current = undefined
     const chips = bar.current.querySelectorAll<HTMLElement>("[data-condition] button")
-    ;(chips[at] ?? chips[at - 1] ?? bar.current.querySelector("input[type=search]"))?.focus()
+    const field = bar.current.querySelector<HTMLElement>("input[type=search], [data-key] button")
+    ;(chips[at] ?? chips[at - 1] ?? field ?? bar.current.querySelector("input"))?.focus()
   })
   return (
     <span ref={bar} className="contents">
@@ -117,14 +119,16 @@ export function ConditionsBar({
         search={conditions.businessKey === undefined && search}
       />
       {conditions.businessKey !== undefined && (
-        <ConditionChip
-          prefix={t("common.businessKey")}
-          label={JSON.stringify(conditions.businessKey)}
-          onRemove={() => {
-            gone.current = -1
-            onConditions({ ...conditions, businessKey: undefined })
-          }}
-        />
+        <span data-key className="contents">
+          <ConditionChip
+            prefix={t("common.businessKey")}
+            label={JSON.stringify(conditions.businessKey)}
+            onRemove={() => {
+              gone.current = -1
+              onConditions({ ...conditions, businessKey: undefined })
+            }}
+          />
+        </span>
       )}
       {conditions.variables.map((condition, at) => (
         <span key={at} data-condition className="contents">

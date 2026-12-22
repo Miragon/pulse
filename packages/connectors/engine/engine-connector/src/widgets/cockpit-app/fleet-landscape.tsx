@@ -117,7 +117,7 @@ function LandscapeKpis({ figures, t }: { figures: FleetLandscapeFigures; t: T })
       value: totalOf(totals.runningInstances, complete),
     },
     {
-      label: t("fleet.landscape.kpiIncidents"),
+      label: t("common.openIncidents"),
       value: (
         <AlarmCount alarm={(totals.openIncidents ?? 0) > 0 && "openIncidents"}>
           {totalOf(totals.openIncidents, complete)}
@@ -164,9 +164,9 @@ function CountCell({ value, alarm, t }: { value: number | null; alarm?: CountAla
 function engineColumns(t: T): ListTableColumn[] {
   return [
     { label: t("common.engine") },
-    { label: t("fleet.landscape.colRunning"), align: "right" },
-    { label: t("fleet.landscape.colIncidents"), align: "right" },
-    { label: t("fleet.landscape.colFailedJobs"), align: "right" },
+    { label: t("common.running"), align: "right" },
+    { label: t("cockpit.section.incidents"), align: "right" },
+    { label: t("common.jobsWithoutRetries"), align: "right" },
     { label: t("fleet.landscape.colExecutable"), align: "right", hideBelow: "sm" },
     { label: t("fleet.landscape.colSuspended"), align: "right", hideBelow: "sm" },
     { label: t("fleet.landscape.colDueLater"), align: "right", hideBelow: "sm" },
@@ -289,7 +289,7 @@ function ProcessMatrix({ figures, states, t }: Landscape & { t: T }) {
   const columns: ListTableColumn[] = [
     { label: t("fleet.landscape.colProcess") },
     ...engineIds.map((id): ListTableColumn => ({ label: id, align: "right" })),
-    { label: t("fleet.landscape.colIncidents"), align: "right" },
+    { label: t("cockpit.section.incidents"), align: "right" },
   ]
   return (
     <section>

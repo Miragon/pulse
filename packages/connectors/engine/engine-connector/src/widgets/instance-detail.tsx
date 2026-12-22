@@ -114,7 +114,7 @@ function instanceTabs(
     },
     {
       id: "incidents",
-      label: t("instanceDetail.tabIncidents"),
+      label: t("cockpit.section.incidents"),
       count: countOf(counts.openIncidentCount, data.incidentCountAtLeast),
       content: (
         <IncidentsTab

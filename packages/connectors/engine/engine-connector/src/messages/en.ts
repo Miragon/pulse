@@ -22,6 +22,8 @@ export const en: MessageCatalog = {
   "common.retryScheduled": "Retry scheduled",
   "common.incident": "Incident",
   "common.engine": "Engine",
+  "common.jobsWithoutRetries": "Jobs without retries",
+  "common.openIncidents": "Open incidents",
   "common.keepOpen": "Keep open",
   "common.type": "Type",
   "common.businessKey": "Business key",
@@ -153,6 +155,9 @@ export const en: MessageCatalog = {
   "processInstances.namesNoProcess": "Variables filter the list of one process.",
   "processInstances.namesNone": "The newest instances hold no variables.",
   "processInstances.namesError": "Could not load the variable names",
+  // Conditions on a key in several tenants search one, where the whole list spans them all (#980).
+  "processInstances.oneTenant":
+    "Conditions search only these instances: {tenant}. For another tenant, open its process from the overview.",
   "processInstances.unlisted":
     "No instances to show: no process deployed, or Pulse may not read them.",
   // The incident types Camunda 7 raises itself (incidentTypeWords), as the extension words them.

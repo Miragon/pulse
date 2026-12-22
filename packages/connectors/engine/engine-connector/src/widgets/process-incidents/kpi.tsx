@@ -32,7 +32,7 @@ function activitiesCellOf(data: ProcessIncidentsData, t: T): KpiCell {
  * where a Camunda 8 cluster stopped counting; "—" where unread, and nothing to open.
  */
 function failedJobsCellOf(data: ProcessIncidentsData, t: T, go: OnNavigate): KpiCell {
-  const label = t("procIncKpi.failedJobs")
+  const label = t("common.jobsWithoutRetries")
   const { failedJobs } = data
   if (failedJobs === null) return { label, value: formatNumber(failedJobs) }
   const title = data.processDefinitionName ?? data.processDefinitionKey
@@ -83,7 +83,7 @@ export function ProcessDefinitionKpi(scope: DefinitionScope) {
       actionHint: t("procIncKpi.runningAria", { name: title }),
     },
     {
-      label: t("procIncKpi.openIncidents"),
+      label: t("common.openIncidents"),
       value: (
         <AlarmCount alarm={incidentCount > 0 && "openIncidents"}>
           {formatCount(data.incidentCountAtLeast ? { atLeast: incidentCount } : incidentCount)}

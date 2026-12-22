@@ -120,7 +120,7 @@ instances of `order-handling` have `orderNo = "A-1001"`?"_ is
   process, so the server guards the engine: without `processDefinitionId` or
   `processDefinitionKey`, or past 3 conditions, it refuses the list (`REFUSED_CONDITION`); it reads
   one such list at a time per engine and stops counting at 5,000, a lower bound (`atLeast`). The
-  editors count exactly.
+  editors count exactly. The cockpit searches one tenant and names it.
 
 The chat's cockpit shows conditions as chips that remove them; its key list adds one (`=`, `≠`
 or matches). No allowlist limits the names: `like` and `notEquals` can probe a value, which

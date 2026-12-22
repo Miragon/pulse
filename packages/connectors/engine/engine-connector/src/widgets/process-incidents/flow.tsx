@@ -29,8 +29,8 @@ function FlowModeToolbar({
 }) {
   const t = useT()
   const options: SegmentedControlOption<FlowMode>[] = [
-    { value: "incidents", label: t("procIncFlow.modeIncidents") },
-    { value: "running", label: t("procIncFlow.modeRunning") },
+    { value: "incidents", label: t("cockpit.section.incidents") },
+    { value: "running", label: t("common.running") },
     {
       value: "throughput",
       // Its window stays in its name; a card under 21rem shows the word alone, on one line.

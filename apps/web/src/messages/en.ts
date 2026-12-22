@@ -95,6 +95,8 @@ export const en = {
   "screen.process.list.loading": "Loading the instances…",
   "screen.process.list.failed": "The instances couldn't be loaded",
   "screen.process.list.refused": "The engine can't search with these variable conditions",
+  "screen.process.list.tooMany":
+    "This engine takes at most {max} variable conditions. Remove conditions above to list the instances.",
   "screen.process.list.clear": "Clear variable conditions",
   "screen.process.more.failed": "More instances couldn't be loaded",
 

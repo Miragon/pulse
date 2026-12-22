@@ -274,6 +274,9 @@ describe("placeKey", () => {
       placeKey({ failedOnly: "true", engine: E, view: "jobs" }),
     )
     expect(placeKey({ view: "jobs", engine: E })).not.toBe(placeKey({ view: "jobs", engine: "b" }))
+    const by = (value: string) =>
+      placeKey({ view: "process-instances", variables: [{ name: "route", value }] })
+    expect(by("done")).not.toBe(by("review"))
   })
 })
 

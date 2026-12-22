@@ -66,7 +66,8 @@ address of a view (`src/pages.ts`):
     element, exact business key and variable conditions (a date as its instant with its
     offset), `scope=incident` also the address of the cockpit's process view with its incidents in
     focus; the page claims that view and the cockpit's list of a process's instances, both written
-    to this address (`urlOf`, the list's tenant the process's);
+    to this address (`urlOf`, the list's tenant the process's, its exact business key and variable
+    conditions the list's); under `/app/cockpit` the cockpit's `variables` are their JSON;
   - `instances`: the engine's instances, the cockpit's view, which reads no process (an old
     `?process=<key>&tenant=<id>` is dropped as any parameter it does not read);
   - `instances/<id>`: the instance screen (below); `?tab=history|incidents|waiting|variables`:
@@ -505,8 +506,9 @@ exact business key, the variable conditions with their dialog, the kinds the eng
 offered disabled with their reason, the variable names read through
 `engine_screen_variable_names_data` once the dialog opens, a date the dialog writes as this
 browser's wall clock sent as its instant; the badges' legend at its end; it stays once the
-version's list answered, so a filter whose read fails keeps it and the focus of the control that
-set it, its counts unknown, the failure in the list's place with Try again) and `InstanceTable`
+version's list answered or refused its conditions, so a filter whose read fails keeps it and the
+focus of the control that set it, its counts unknown, the failure in the list's place with Try
+again) and `InstanceTable`
 over `engine_screen_instances_data` (under 40rem its id and state, the business key and the start
 dropped, so its region never scrolls sideways on a phone), pages of 50 by cursor with `LoadMore`
 under the rows (`InstanceTable`'s `more`: it waits `aria-disabled` and keeps the focus, which goes
@@ -517,7 +519,10 @@ counts from the first page, which a Refresh, a filter or the reader's return rea
 versions, and so starts the list over; a failed read of it over the rows on screen is the strip
 under the bar; a row opens its instance. A condition the engine refuses (the feed's
 `REFUSED_CONDITION`) is said in the list's place with the way to clear the conditions, no Try
-again.
+again. The dialog takes as many conditions as the engine's list does, by the dialect the engine
+list names (`variableConditionsMostOf`: 3 on Camunda 7, 5 on a cluster, #980); an address that
+names more keeps its conditions, the list's place says how many the engine takes, and the bar above
+it removes them one by one (`test/process-screen.conditions-most.test.tsx`).
 
 The version, the scope, the element, the key and the conditions ride in the address (a date as the
 instant it names, read on this browser's clock, so a shared link lists the same instances in

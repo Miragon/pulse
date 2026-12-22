@@ -13,7 +13,6 @@ interface RowsParts {
     readonly paged: { readonly items: readonly ProcessInstanceRow[] }
     /** The search matches a whole business key: a cluster's list, or one by conditions. */
     readonly wholeKey: boolean
-    readonly interacted: boolean
   }
   readonly data: ProcessInstancesData
   readonly title: string
@@ -46,7 +45,8 @@ function useRowDrills() {
 /**
  * What says the page holds no row: a cluster that lists no process to the server counts none
  * (`allCount` null on its first page), a search or a filter that matches nothing, or no instance
- * running; a search says what it matches, a cluster's a whole business key.
+ * running; a search says what it matches, a cluster's a whole business key. Whether a filter holds
+ * is the page's echo, never the reader's clicks: a list may open on conditions (#980).
  */
 function NoInstances({ list, data }: Pick<RowsParts, "list" | "data">) {
   const t = useT()
@@ -58,7 +58,9 @@ function NoInstances({ list, data }: Pick<RowsParts, "list" | "data">) {
     : "processInstances.noMatchSearch"
   return (
     <TableEmptyState description={data.filters.search ? t(searchHint) : undefined}>
-      {list.interacted ? t("processInstances.noMatch") : t("processInstances.noRunningInstances")}
+      {Object.values(data.filters).some(Boolean)
+        ? t("processInstances.noMatch")
+        : t("processInstances.noRunningInstances")}
     </TableEmptyState>
   )
 }

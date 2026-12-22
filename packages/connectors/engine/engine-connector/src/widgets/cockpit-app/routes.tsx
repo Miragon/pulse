@@ -145,7 +145,9 @@ function EngineRoute({
       )
     case "process-instances":
       return (
+        // Opened anew on another list or other conditions, it starts over: its chips are its own state.
         <ProcessInstancesWidget
+          key={JSON.stringify(view)}
           data={seedOf(seed, "process-instances")}
           processDefinitionKey={view.processDefinitionKey}
           onlyTenant={view.onlyTenant}

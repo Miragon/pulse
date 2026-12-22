@@ -77,8 +77,8 @@ export function ProcessDefinitionsTableView({
     // name and the alarms (jobs without retries, incidents) stay in view.
     { label: t("cockpitDefs.colLatestVersion"), hideBelow: "md" },
     { label: t("common.running"), align: "right", hideBelow: "sm" },
-    { label: t("cockpitDefs.colFailedJobs"), align: "right" },
-    { label: t("cockpitDefs.colIncidents"), align: "right" },
+    { label: t("common.jobsWithoutRetries"), align: "right" },
+    { label: t("cockpit.section.incidents"), align: "right" },
     // Pinned from 40rem up only: in a narrower region a pinned column would cover the process, so
     // the actions scroll with the row, their head's word for a screen reader alone, and the name
     // gives way with its ellipsis.

@@ -18,7 +18,7 @@ export function ProcessTitle({ process }: { process: IncidentsDashboardProcess }
       )}
       {process.tenantId !== undefined && (
         <span className="text-muted-foreground text-small ms-2 font-normal">
-          {t("procIncHeader.tenant", { tenant: process.tenantId })}
+          {t("processInstances.tenant", { tenant: process.tenantId })}
         </span>
       )}
     </span>

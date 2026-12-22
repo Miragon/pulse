@@ -140,7 +140,7 @@ export function ThroughputFlow({
               activities={data.activities}
               columns={[
                 { label: t("procIncFlow.valuesColPassed"), value: (a) => a.passed },
-                { label: t("procIncFlow.valuesColRunning"), value: (a) => a.running },
+                { label: t("common.running"), value: (a) => a.running },
                 {
                   label: t("common.stateCancelled"),
                   value: (a) => a.canceled,
