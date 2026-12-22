@@ -47,7 +47,7 @@
   "dependencies": {
     "@fontsource-variable/geist": "5.3.0",
     "@fontsource-variable/geist-mono": "5.3.0",
-    "@miragon/modeler-shell": "0.15.0",
+    "@miragon/modeler-shell": "0.17.0",
     "@miragon/pulse-blocks": "workspace:*",
     "@miragon/pulse-board": "workspace:*",
     "@miragon/pulse-engine-core": "workspace:*",
@@ -79,6 +79,6 @@
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "zeebe-bpmn-moddle": "2.0.0"
+    "zeebe-bpmn-moddle": "2.0.1"
   }
 }
