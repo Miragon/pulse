@@ -4,8 +4,8 @@
  * cut here, so a stack trace in it never floods the output.
  */
 
-import { isUnknownEndpoint } from "@miragon/pulse-c7-core"
-import { decodeText, mediaTypeOf, parseJson, statusTextOf } from "@miragon/pulse-http"
+import { isOutcomeUnknown, isUnknownEndpoint } from "@miragon/pulse-c7-core"
+import { decodeText, type Intent, mediaTypeOf, parseJson, statusTextOf } from "@miragon/pulse-http"
 import type { Principal } from "../auth/types.js"
 import { type ErrorCode, PulseCliError } from "../errors.js"
 import { compact, isRecord } from "../util.js"
@@ -88,6 +88,8 @@ function isRoutingMiss(engine: EngineError | undefined): boolean {
 export interface CommandRef {
   readonly command: string
   readonly listCommand?: string
+  /** The command only starts a batch, which does its work later. */
+  readonly createsBatch?: true
 }
 
 /**
@@ -112,6 +114,38 @@ function notFoundHint(ref: CommandRef | undefined, engine: EngineError | undefin
   return `Check the id or key. List the existing ones with \`pulse ${ref.listCommand}\`.`
 }
 
+/** Writes whose effect shows in the process instances, not in a list of their own group. */
+const MOVES_INSTANCES =
+  /^(?:condition|message|migration|modification|signal) |^process-definition (?:restart|start|submit-form)/
+/** Writes to the variables of an instance or an execution, which the list of the group leaves out. */
+const setsVariables = ({ command }: CommandRef): boolean =>
+  command
+    .split(" ")
+    .slice(1)
+    .some((word) => word.includes("variable"))
+
+/**
+ * The lists that show what a write changed, none where no list does. A batch shows in its own
+ * lists alone until it has done its work, a finished one in the history.
+ */
+function stateCommands(ref: CommandRef | undefined): readonly string[] {
+  if (ref === undefined) return []
+  if (ref.createsBatch) return ["batch list", "historic-batch list"]
+  if (setsVariables(ref)) return []
+  if (MOVES_INSTANCES.test(ref.command)) return ["process-instance list"]
+  return ref.listCommand === undefined ? [] : [ref.listCommand]
+}
+
+/**
+ * What to do first about a write that may have been applied (`ErrorDetails.mayHaveApplied`): the
+ * engine may commit it after its caller gave up, so a state read at once may be older than it.
+ */
+export function unknownOutcomeHint(ref: CommandRef | undefined): string {
+  const commands = stateCommands(ref).map((command) => `\`pulse ${command}\``)
+  const how = commands.length === 0 ? "" : `, e.g. with ${commands.join(" and ")}`
+  return `Check the state before you send this write again${how}: it may have been applied. The engine may still be working on it, so an unchanged state proves nothing yet: check again later.`
+}
+
 /**
  * How the REST API reports an engine name it does not serve on an engine scoped path: Camunda 7
  * and Operaton answer 400 `No process engine available`, CIB seven 404 `Process engine x not
@@ -127,6 +161,7 @@ const HINTS = {
   403: "The user is authenticated but lacks the authorization for this operation.",
   server:
     "The engine could not process the request; the engine message says why. Camunda 7 engines also report rule violations (task already claimed, dependent instances, ...) as 500, so retrying unchanged rarely helps.",
+  gateway: "The answer comes from a gateway or the web server, not from the engine.",
   engine:
     "The process engine named by --engine (or PULSE_CLI_ENGINE, or the profile setting engine) does not exist. Run `pulse ping` to list the engines of the REST API.",
   endpoint:
@@ -146,11 +181,13 @@ const QUERY_PARAM_EXCEPTION = "QueryParamException"
  * sent, `principal` whose Basic auth credentials the auth provider added, `authOff` why no
  * credentials were added although some were configured (`AuthProvider.off`), `rejectedHint` the
  * provider's own hint for a 401 or 403 (OAuth), `authNote` a note appended to the 401/403 hint
- * (a bearer token that is set but not used).
+ * (a bearer token that is set but not used). `intent` tells a write, whose outcome an error answer
+ * can leave unknown; without it the request counts as a read.
  */
 export interface FailedRequest {
   readonly method: string
   readonly url: string
+  readonly intent?: Intent
   readonly headers?: Readonly<Record<string, string>>
   readonly principal?: Principal | undefined
   readonly authOff?: string | undefined
@@ -247,16 +284,27 @@ function errorMessage(response: HttpResponse, engine: EngineError | undefined): 
     : `${summary}: ${detail}`
 }
 
+/** Whether the error answer to a write leaves open what became of it, by c7-core's rule. */
+export function isOutcomeOpen(response: HttpResponse): boolean {
+  const engineType = parseEngineError(response)?.type
+  return isOutcomeUnknown({ status: response.status, ...compact({ engineType }) })
+}
+
 export function httpError(
   response: HttpResponse,
   request: FailedRequest,
   ref?: CommandRef,
 ): PulseCliError {
   const engine = parseEngineError(response)
-  return new PulseCliError(codeFor(response.status, engine), errorMessage(response, engine), {
-    status: response.status,
+  const { status } = response
+  const unknown = request.intent === "write" && isOutcomeOpen(response)
+  return new PulseCliError(codeFor(status, engine), errorMessage(response, engine), {
+    status,
     request: { method: request.method, url: request.url },
-    hint: hintFor(response.status, engine, request, ref),
+    hint: unknown
+      ? `${unknownOutcomeHint(ref)} ${HINTS.gateway}`
+      : hintFor(status, engine, request, ref),
+    ...(unknown ? { mayHaveApplied: true } : {}),
     ...compact({
       engineType: engine?.type,
       engineMessage: engine?.message,

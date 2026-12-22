@@ -92,8 +92,7 @@ and Camunda 7 CE/EE. Every REST operation is a command generated from the OpenAP
 \`pulse <group> <command> [path-args...] [options]\`; workflow commands such as
 \`pulse inspect\` combine several requests. It never prompts, prints JSON when stdout is not a
 terminal, reports errors as one JSON line on stderr (the last line) and uses stable exit codes.
-This core guide covers everyday use; \`pulse guide <topic>\` prints the details of a topic (see
-Topics at the end).
+This core guide covers everyday use, \`pulse guide <topic>\` the details of a topic (see Topics).
 
 ## Setup
 
@@ -131,9 +130,8 @@ pulse ping --profile prod
   or credentials.
 - Links to Cockpit: take \`values.cockpitUrl\` from \`pulse config show -o json\`; when it is null,
   ask the user for the Cockpit URL instead of guessing it from the engine URL.
-- Profiles, project files, environment variables, named engines and headers:
-  \`pulse guide config\`. Basic auth, bearer tokens, token commands, OAuth logins and client
-  credentials: \`pulse guide auth\`.
+- Profiles, project files, environment variables, named engines, headers: \`pulse guide config\`.
+  Basic auth, bearer tokens, token commands, OAuth, client credentials: \`pulse guide auth\`.
 
 ## Discover, describe, preview, run
 
@@ -161,8 +159,7 @@ Top-level commands that combine requests, so no id passes through you. They sele
 id, \`--business-key\` or \`--process-definition-key <key> --latest\`; \`next\` lists follow-ups:
 
 - \`pulse inspect\`: where an instance waits and why: wait states, root incidents, variables.
-- \`pulse wait\`: until the instance is idle, or
-  \`--until ended|incident|task[:key]|activity:<id>\`.
+- \`pulse wait\`: until the instance is idle, or \`--until ended|incident|task[:key]|activity:<id>\`.
 - \`pulse advance\`: completes what it waits for: user or external task, message, timer, job.
 - \`pulse retry\`: sets the retries behind open incidents; \`--now\` executes the jobs.
 - \`pulse deploy\`: deploys changed files and directories, reports the versions in effect.
@@ -199,8 +196,7 @@ with exit code 9, which still prints the view. Options and rules: \`pulse guide 
   piped, indented on a terminal or with \`--pretty\`, always ending with a newline.
 - \`--fields id,name,variables.amount\` keeps only these properties; \`-o table\` prints a table.
 - No content (HTTP 204): stdout stays empty, stderr gets \`Done: <METHOD> <path> → 204 No Content\`.
-- XML, text and binary responses, \`--out-file\`, \`--dry-run\` and \`--verbose\`:
-  \`pulse guide output\`.
+- XML, text and binary responses, \`--out-file\`, \`--dry-run\` and \`--verbose\`: \`pulse guide output\`.
 
 ## Errors and exit codes
 
@@ -233,6 +229,10 @@ what it cannot read, and \`--fail-on\` fails (exit 9) where the cluster lists no
 engines report many rule violations as HTTP 500 (exit 7), e.g. a task that is already claimed: read
 \`engineMessage\` and fix the cause instead of retrying. On exit 4: \`pulse guide auth\`.
 
+\`mayHaveApplied: true\` in an error: a write went out, and no answer of the engine says what became
+of it (a timeout, a broken connection, a gateway's 502 or 504). Read the state first, e.g. with
+\`pulse inspect\`, and never repeat the command blindly.
+
 ## Safety
 
 - \`--dry-run\` prints the request (\`method\`, \`url\`, \`headers\`, \`body\`, \`curl\`) without sending it.
@@ -243,6 +243,8 @@ engines report many rule violations as HTTP 500 (exit 7), e.g. a task that is al
 - \`--read-only\`, \`PULSE_CLI_READ_ONLY=1\` or a profile created with \`--read-only\` refuse every
   command whose effect is not \`read\` (exit 2, \`READ_ONLY\`). Use read-only profiles for production;
   a profile guards only the commands that use it, and a URL without \`--profile\` uses none.
+- The log of writes (\`pulse guide config\`) keeps each write sent and its outcome. After a run that
+  broke off, a \`sent\` without an outcome is a write that may have been applied.
 
 ## Topics
 

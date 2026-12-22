@@ -20,24 +20,19 @@ import {
   measure,
   poll,
   type Probe,
+  type Rec,
   records,
   str,
   type Verdict,
   type WaitState,
 } from "@miragon/pulse-c7-core"
 import type { EnginePort } from "../engine-port/engine-port.js"
-import type { PulseCliError } from "../errors.js"
+import { PulseCliError } from "../errors.js"
 import { compact, omit } from "../util.js"
 import { instanceMissing } from "./error-text.js"
-import { loadView } from "./inspect.js"
+import { loadViewAfter } from "./inspect.js"
 import { executeJob } from "./jobs.js"
-import {
-  endedError,
-  incidentError,
-  type JobFailure,
-  jobFailedError,
-  timeoutError,
-} from "./outcomes.js"
+import { endedError, incidentError, jobFailedError, timeoutError } from "./outcomes.js"
 import type { InstanceView } from "./types.js"
 
 export interface WaitSettings {
@@ -73,7 +68,8 @@ type Ending =
   | { readonly kind: "held"; readonly until: string }
   | { readonly kind: "incident" }
   | { readonly kind: "ended" }
-  | { readonly kind: "job-failed"; readonly failure: JobFailure }
+  /** `--execute-jobs`: a job failed, or the request that executes one did. */
+  | { readonly kind: "job-failed"; readonly failure: PulseCliError }
 
 /** Jobs `--execute-jobs` runs per poll. */
 const DUE_JOBS = 10
@@ -103,19 +99,32 @@ async function look(port: EnginePort, id: string, first: boolean): Promise<Seen>
   }
 }
 
+/** Executes a `job` of the tree: the error of a job that failed, or of a request that did. */
+async function runJob(deps: WaitDeps, job: Rec): Promise<PulseCliError | undefined> {
+  try {
+    const outcome = await executeJob(deps.port, field(job, "id"), deps.sleep)
+    if (outcome.result === "executed") return undefined
+    const known = compact({ processInstanceId: str(job, "processInstanceId") })
+    return jobFailedError([{ ...known, ...omit(outcome, "result") }])
+  } catch (error) {
+    if (error instanceof PulseCliError) return error
+    throw error
+  }
+}
+
 /** Executes the due jobs of the tree in due date order; the first failure ends the wait. */
 async function runDueJobs(
   deps: WaitDeps,
   tree: readonly string[],
-): Promise<JobFailure | undefined> {
+): Promise<PulseCliError | undefined> {
   const query = { ...EXECUTABLE, sortBy: "jobDueDate", sortOrder: "asc" }
   const request = { operationId: "getJobs", key: "processInstanceIds", ids: tree, query }
   const jobs = (await listByIds(deps.port, { ...request, cap: DUE_JOBS }))
     .toSorted((left, right) => compareTime(str(left, "dueDate"), str(right, "dueDate")))
     .slice(0, DUE_JOBS)
   for (const job of jobs) {
-    const outcome = await executeJob(deps.port, field(job, "id"), deps.sleep)
-    if (outcome.result === "failed") return omit(outcome, "result")
+    const failure = await runJob(deps, job)
+    if (failure !== undefined) return failure
   }
   return undefined
 }
@@ -232,13 +241,16 @@ function failureOf(
     case "ended":
       return endedError(id, until, run.seen.state ?? "ENDED")
     case "job-failed":
-      return jobFailedError([run.ending.failure])
+      return run.ending.failure
     case undefined:
       return timeoutError(id, until, settings.timeoutMs, { ...run, idleAt: idleAt(view, now) })
   }
 }
 
-/** Waits for the instance, then loads its view (with `waited` on success). */
+/**
+ * Waits for the instance, then loads its view (with `waited` on success). A failed read of the
+ * view never hides the failure of a job: that error stands for both.
+ */
 export async function waitAndInspect(
   deps: WaitDeps,
   target: WaitTarget,
@@ -247,11 +259,15 @@ export async function waitAndInspect(
 ): Promise<WaitResult> {
   const { id } = target
   const result = await run(deps, target, settings)
+  const { ending } = result
+  const jobFailure = ending?.kind === "job-failed" ? ending.failure : undefined
   const view: InstanceView | EndedInstance = result.seen.historyMissing
     ? { id, state: "ENDED" }
-    : await loadView(deps.port, id, options)
+    : await loadViewAfter(deps.port, id, options, jobFailure).catch((error: unknown) => {
+        throw jobFailure ?? error
+      })
   const failure = failureOf(result, view, settings, deps.now())
   if (failure !== undefined) return { view, failure }
-  const until = result.ending?.kind === "held" ? result.ending.until : ""
+  const until = ending?.kind === "held" ? ending.until : ""
   return { view: { ...view, waited: { until, elapsedMs: result.elapsedMs, polls: result.polls } } }
 }

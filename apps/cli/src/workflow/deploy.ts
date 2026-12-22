@@ -24,10 +24,15 @@ import { bpmnProcessIds, collectResources, isBpmn } from "../operation/resources
 import type { TypedValue } from "../operation/variables.js"
 import type { FileSystem } from "../runtime.js"
 import { compact } from "../util.js"
-import { type DeployResult, resourceViews } from "./deploy-view.js"
+import {
+  answeredViews,
+  type DeploymentFacts,
+  type DeployResult,
+  resourceViews,
+} from "./deploy-view.js"
 import { loadView } from "./inspect.js"
 import type { InstanceView, WorkflowResult } from "./types.js"
-import { type WaitDeps, type WaitResult, type WaitSettings, waitAndInspect } from "./wait.js"
+import { type WaitDeps, type WaitSettings, waitAndInspect } from "./wait.js"
 
 const DEPLOYMENT_SOURCE = "pulse-cli"
 const DEFAULT_NAME = "pulse-cli"
@@ -46,8 +51,15 @@ export interface DeployOptions {
   readonly dryRun: boolean
 }
 
+/** A started instance that could not be read (that error follows). */
+interface UnreadInstance {
+  readonly id: string
+  readonly state?: undefined
+}
+
 export interface DeployView extends DeployResult {
-  readonly instance?: (InstanceView | EndedInstance) & { readonly waited?: Waited }
+  readonly instance?:
+    ((InstanceView | EndedInstance) & { readonly waited?: Waited }) | UnreadInstance
 }
 
 export interface DeployDeps extends WaitDeps {
@@ -157,7 +169,12 @@ function isChanged(before: Rec | undefined, after: Rec): boolean {
   )
 }
 
-async function start(deps: DeployDeps, key: string, options: DeployOptions): Promise<WaitResult> {
+interface Started {
+  readonly view: NonNullable<DeployView["instance"]>
+  readonly failure?: PulseCliError
+}
+
+async function start(deps: DeployDeps, key: string, options: DeployOptions): Promise<Started> {
   const body = compact({ businessKey: options.businessKey, variables: options.variables })
   const input =
     options.tenantId === undefined
@@ -172,8 +189,27 @@ async function start(deps: DeployDeps, key: string, options: DeployOptions): Pro
   if (typeof id !== "string")
     throw new PulseCliError("INTERNAL", `Starting ${key} returned no process instance id`)
   const inspect = { variables: options.variablesShown, history: false, stacktrace: false }
-  if (options.wait === undefined) return { view: await loadView(deps.port, id, inspect) }
-  return waitAndInspect(deps, { id, known: true }, options.wait, inspect)
+  try {
+    if (options.wait === undefined) return { view: await loadView(deps.port, id, inspect) }
+    return await waitAndInspect(deps, { id, known: true }, options.wait, inspect)
+  } catch (error) {
+    // the instance runs: its id is printed before the error of the read
+    if (error instanceof PulseCliError) return { view: { id }, failure: error }
+    throw error
+  }
+}
+
+/** The resources of the deployment; without them, what its own answer says, and the error. */
+async function report(
+  port: EnginePort,
+  facts: DeploymentFacts,
+): Promise<{ readonly view: DeployResult; readonly failure?: PulseCliError }> {
+  try {
+    return { view: await resourceViews(port, facts) }
+  } catch (error) {
+    if (error instanceof PulseCliError) return { view: answeredViews(facts), failure: error }
+    throw error
+  }
 }
 
 export async function deploy(
@@ -189,7 +225,7 @@ export async function deploy(
   if (options.dryRun) return dryRun(input, resources, { ...options, key })
   const before = await latestDeployment(deps.port, options)
   const deployment = records([await deps.port.json("createDeployment", input)])[0] ?? {}
-  const result = await resourceViews(deps.port, {
+  const { view: result, failure } = await report(deps.port, {
     deployment,
     changed: isChanged(before, deployment),
     resources,
@@ -197,7 +233,10 @@ export async function deploy(
     source: DEPLOYMENT_SOURCE,
     tenantId: options.tenantId,
   })
-  if (key === undefined) return { kind: "view", view: result }
+  // nothing is started after a failed read: the engine may be hanging
+  if (key === undefined || failure !== undefined) {
+    return { kind: "view", view: result, ...compact({ failure }) }
+  }
   try {
     const instance = await start(deps, key, options)
     return {

@@ -10,6 +10,7 @@ function failingFs(error: unknown): FileSystem {
         throw error
       }),
     writeFile: () => Promise.resolve(),
+    append: () => Promise.resolve(),
     mkdir: () => Promise.resolve(),
     exists: () => Promise.resolve(false),
     remove: () => Promise.resolve(false),

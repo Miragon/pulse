@@ -32,6 +32,7 @@ import { configFlags, type GlobalOptions } from "./globals.js"
 import { maxWidthOf, terminalFormat } from "./output-format.js"
 import { checkStdinUse, readStdinPassword, TOKEN } from "./stdin-password.js"
 import { traceWriter } from "./trace.js"
+import { writeNotes } from "./write-log.js"
 
 export interface Session {
   readonly globals: GlobalOptions
@@ -192,7 +193,7 @@ function unusedNote(config: ResolvedConfig): string | undefined {
  * The engine client of a command: the resolved configuration mapped onto the transport's
  * connection (`createClient`: the URL, the auth provider's credential, the timeout, the secret
  * ones of the extra headers), with the `--verbose` trace, which shows the secrets only with
- * `--show-secrets`. The auth provider reads the token cache lazily (OAuth).
+ * `--show-secrets`, and the log of writes. The auth provider reads the token cache lazily (OAuth).
  */
 export function clientOf(session: Session, runtime: Runtime): Client {
   const { config, globals } = session
@@ -202,6 +203,7 @@ export function clientOf(session: Session, runtime: Runtime): Client {
   const trace = globals.verbose
     ? { trace: traceWriter(runtime.stderr, globals.showSecrets), showSecrets: globals.showSecrets }
     : {}
+  const noteWrites = writeNotes(config, runtime)
   return createClient({
     url: config.url,
     fetch: runtime.fetch,
@@ -211,6 +213,7 @@ export function clientOf(session: Session, runtime: Runtime): Client {
     headers: config.headers,
     isSecretHeader,
     ...trace,
+    ...(noteWrites === undefined ? {} : { noteWrites }),
   })
 }
 

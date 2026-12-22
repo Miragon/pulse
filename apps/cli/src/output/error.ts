@@ -89,6 +89,7 @@ function jsonError(error: PulseCliError, verbose: boolean): string {
     message: maskText(error.message),
     ...compact({
       status: details.status,
+      mayHaveApplied: details.mayHaveApplied,
       engineType: details.engineType,
       engineMessage: maskOptional(details.engineMessage),
       engineCode: details.engineCode,
@@ -115,6 +116,7 @@ function humanError(error: PulseCliError, verbose: boolean): string {
   const request = maskedRequest(error)
   const lines = [
     `Error: ${block(maskText(error.message), "  ")}`,
+    labeled("Outcome", details.mayHaveApplied && "unknown, the write may have been applied"),
     labeled("Engine", details.engineType),
     labeled("Request", request === undefined ? undefined : `${request.method} ${request.url}`),
     labeled("Details", safeJson(details.data)),

@@ -429,4 +429,5 @@ export const ENV = {
   tokenCommand: "PULSE_CLI_TOKEN_COMMAND",
   headers: "PULSE_CLI_HEADERS",
   readOnly: "PULSE_CLI_READ_ONLY",
+  writeLog: "PULSE_CLI_WRITE_LOG",
 } as const

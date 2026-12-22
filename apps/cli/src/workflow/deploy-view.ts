@@ -138,6 +138,27 @@ export interface DeploymentFacts {
   readonly tenantId?: string | undefined
 }
 
+/** The deployment without its resources, as the engine answered it. */
+function deploymentView({ deployment, changed }: DeploymentFacts) {
+  return {
+    deploymentId: field(deployment, "id"),
+    name: field(deployment, "name"),
+    changed,
+    deploymentTime: field(deployment, "deploymentTime"),
+  }
+}
+
+/** What the answer of the deployment alone says: the resources whose definitions it deployed. */
+export function answeredViews(facts: DeploymentFacts): DeployResult {
+  const deployed = deployedDefinitions(facts.deployment)
+  const resources = facts.resources.flatMap(({ name }): ResourceView[] => {
+    const own = deployed.filter((entry) => entry.resource === name)
+    const definitions = sorted(own.map((entry) => entry.definition))
+    return own.length === 0 ? [] : [{ resource: name, status: "deployed", definitions }]
+  })
+  return { ...deploymentView(facts), resources }
+}
+
 /** Per resource: deployed now or unchanged, with the definitions in effect. */
 export async function resourceViews(
   port: EnginePort,
@@ -165,10 +186,7 @@ export async function resourceViews(
   )
   const deployedNow = new Set(records(held).flatMap((resource) => str(resource, "name") ?? []))
   return {
-    deploymentId,
-    name: field(deployment, "name"),
-    changed,
-    deploymentTime: field(deployment, "deploymentTime"),
+    ...deploymentView(facts),
     resources: facts.resources.map((resource): ResourceView => {
       const own = deployed
         .filter((entry) => entry.resource === resource.name)

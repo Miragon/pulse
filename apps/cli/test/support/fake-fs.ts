@@ -96,6 +96,12 @@ export function fakeFileSystem(tree: FakeTree): FileSystem {
       files.set(path, mode === undefined ? { data: toBytes(data) } : { data: toBytes(data), mode })
       return Promise.resolve()
     },
+    append(path, data, mode) {
+      if (dirs.has(path)) return Promise.reject(fsError("EISDIR", path))
+      const held = files.get(path)?.data ?? []
+      files.set(path, { data: Uint8Array.from([...held, ...toBytes(data)]), mode })
+      return Promise.resolve()
+    },
     mkdir(path, options) {
       dirs.add(path)
       if (!dirModes.has(path)) dirModes.set(path, options?.mode)

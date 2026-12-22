@@ -19,7 +19,7 @@ import {
 import type { EnginePort } from "../engine-port/engine-port.js"
 import { PulseCliError, usageError } from "../errors.js"
 import { compact, omit } from "../util.js"
-import { loadView } from "./inspect.js"
+import { loadViewAfter } from "./inspect.js"
 import { executeJob } from "./jobs.js"
 import { type JobFailure, jobFailedError } from "./outcomes.js"
 import {
@@ -60,16 +60,23 @@ interface RetryEntryView {
   readonly rootCause?: string
   /** The message of a request that failed (`error`). */
   readonly error?: string
+  /** With an `error`: its retries are set, what failed is a request to execute its job after that. */
+  readonly retriesSet?: true
+  /** With an `error`: the outcome of that request is unknown, it may have been applied. */
+  readonly mayHaveApplied?: true
+  /** `--now` did not get to its job: the job executor runs it, unless it is suspended. */
+  readonly executed?: false
   readonly next?: string
 }
 
 export interface RetryView {
+  /** Every entry whose retries were set, also when the request to execute its job failed. */
   readonly retried: number
   readonly succeeded: number
   readonly failed: number
   readonly skipped: number
   readonly gone: number
-  /** Retries whose request failed; only when there are any (the first error follows the view). */
+  /** Entries with a request that failed; only when there are any (an error follows the view). */
   readonly errors?: number
   readonly incidents: readonly RetryEntryView[]
   readonly instance?: InstanceView | EndedInstance
@@ -92,6 +99,8 @@ interface Outcome {
   readonly failure?: JobFailure
   /** The error of a request that failed (`error`). */
   readonly error?: PulseCliError
+  /** That request belongs to the execution: the retries were set before it. */
+  readonly retriesSet?: true
 }
 
 /** Sets the retries; `gone` for a resource resolved meanwhile, `error` for a failed request. */
@@ -108,39 +117,64 @@ async function setRetries(port: EnginePort, entry: PlanEntry, retries: number): 
   }
 }
 
-/** `--now`: executes the jobs whose retries were set, one after the other. */
+/** Executes the job of an entry; `error` for a failed request, whose outcome may be unknown. */
+async function executeEntry(deps: WaitDeps, entry: PlanEntry, jobId: string): Promise<Outcome> {
+  try {
+    const executed = await executeJob(deps.port, jobId, deps.sleep)
+    if (executed.result === "executed") return { entry, result: "succeeded" }
+    const failure = omit(executed, "result")
+    const processInstanceId = failure.processInstanceId ?? entry.processInstanceId
+    return { entry, result: "failed", failure: { ...failure, processInstanceId } }
+  } catch (error) {
+    if (error instanceof PulseCliError) return { entry, result: "error", error, retriesSet: true }
+    throw error
+  }
+}
+
+/**
+ * `--now`: executes the jobs whose retries were set, one after the other. After a failed request
+ * it sends no more, since the engine may be hanging: the other jobs stay `retried` with
+ * `executed: false`, for the job executor.
+ */
 async function execute(deps: WaitDeps, retried: readonly Outcome[]): Promise<Outcome[]> {
   const outcomes: Outcome[] = []
+  let stopped = false
   for (const outcome of retried) {
-    const { entry } = outcome
-    if (outcome.result !== "retried" || entry.jobId === undefined) {
+    const { entry, result } = outcome
+    if (stopped || result !== "retried" || entry.jobId === undefined) {
       outcomes.push(outcome)
       continue
     }
-    const executed = await executeJob(deps.port, entry.jobId, deps.sleep)
-    if (executed.result === "executed") {
-      outcomes.push({ entry, result: "succeeded" })
-      continue
-    }
-    const failure = omit(executed, "result")
-    outcomes.push({
-      entry,
-      result: "failed",
-      failure: {
-        ...failure,
-        processInstanceId: failure.processInstanceId ?? entry.processInstanceId,
-      },
-    })
+    const executed = await executeEntry(deps, entry, entry.jobId)
+    stopped = executed.result === "error"
+    outcomes.push(executed)
   }
   return outcomes
 }
 
+/** The next command of an entry; `notReached`: `--now` sent no request to execute its job. */
+function entryNext(outcome: Outcome, notReached: boolean): string | undefined {
+  const { entry, error, retriesSet } = outcome
+  const inspect = `pulse inspect ${entry.processInstanceId}`
+  switch (outcome.result) {
+    case "failed":
+      return `${inspect} --stacktrace`
+    case "skipped":
+      return skipNext(entry)
+    case "error":
+      return (retriesSet ?? error?.details.mayHaveApplied) === true ? inspect : undefined
+    case "retried":
+      return notReached ? inspect : undefined
+    default:
+      return undefined
+  }
+}
+
 function entryView(outcome: Outcome, options: RetryOptions): RetryEntryView {
-  const { entry } = outcome
-  const execute = options.executeNow && entry.jobId !== undefined ? ", execute" : ""
-  let next: string | undefined
-  if (outcome.result === "failed") next = `pulse inspect ${entry.processInstanceId} --stacktrace`
-  if (outcome.result === "skipped") next = skipNext(entry)
+  const { entry, error } = outcome
+  const toExecute = options.executeNow && entry.jobId !== undefined
+  const execute = toExecute ? ", execute" : ""
+  const notReached = toExecute && outcome.result === "retried"
   return {
     incidentId: entry.incidentId,
     type: entry.type,
@@ -149,7 +183,14 @@ function entryView(outcome: Outcome, options: RetryOptions): RetryEntryView {
     ...compact({ jobId: entry.jobId, externalTaskId: entry.externalTaskId }),
     action: entry.action === "skip" ? "none" : `retries=${options.retries}${execute}`,
     result: outcome.result,
-    ...compact({ rootCause: outcome.failure?.rootCause, error: outcome.error?.message, next }),
+    ...compact({
+      rootCause: outcome.failure?.rootCause,
+      error: error?.message,
+      retriesSet: outcome.retriesSet,
+      mayHaveApplied: error?.details.mayHaveApplied,
+      executed: notReached ? (false as const) : undefined,
+      next: entryNext(outcome, notReached),
+    }),
   }
 }
 
@@ -159,7 +200,9 @@ function report(outcomes: readonly Outcome[], options: RetryOptions): RetryView 
     incidents.filter((entry) => results.includes(entry.result)).length
   const errors = count("error")
   return {
-    retried: count("retried", "succeeded", "failed"),
+    retried:
+      count("retried", "succeeded", "failed") +
+      incidents.filter((entry) => entry.retriesSet).length,
     succeeded: count("succeeded"),
     failed: count("failed"),
     skipped: count("skipped"),
@@ -200,12 +243,12 @@ async function instanceAfter(
   deps: WaitDeps,
   target: { readonly id: string; readonly wait: WaitSettings },
   options: RetryOptions,
-  failed: boolean,
+  failure: PulseCliError | undefined,
 ): Promise<Partial<WaitResult>> {
   const { id, wait } = target
   const inspect = { variables: options.variablesShown, history: false, stacktrace: false }
   try {
-    if (failed) return { view: await loadView(deps.port, id, inspect) }
+    if (failure !== undefined) return { view: await loadViewAfter(deps.port, id, inspect, failure) }
     return await waitAndInspect(deps, { id, known: true }, wait, inspect)
   } catch (error) {
     if (error instanceof PulseCliError) return { failure: error }
@@ -215,7 +258,8 @@ async function instanceAfter(
 
 /**
  * The retries and, with `--now`, the executions. Every entry is reported, also after a failed
- * request (its error follows the report); else JOB_FAILED for the jobs that failed again.
+ * request: its error follows the report, one with an unknown outcome first. Without one,
+ * JOB_FAILED follows for the jobs that failed again.
  */
 async function apply(deps: WaitDeps, entries: readonly PlanEntry[], options: RetryOptions) {
   const retried = await mapLimit(entries, PARALLEL, (entry) =>
@@ -223,7 +267,8 @@ async function apply(deps: WaitDeps, entries: readonly PlanEntry[], options: Ret
   )
   const outcomes = options.executeNow ? await execute(deps, retried) : retried
   const view = report(outcomes, options)
-  const error = outcomes.find((outcome) => outcome.error !== undefined)?.error
+  const errors = outcomes.flatMap((outcome) => outcome.error ?? [])
+  const error = errors.find((failed) => failed.details.mayHaveApplied) ?? errors[0]
   const failures = outcomes.flatMap((outcome) => outcome.failure ?? [])
   const failed = view.incidents.filter((entry) => entry.result === "failed")
   const jobFailure = failures.length > 0 ? jobFailedError(failures, failed) : undefined
@@ -257,7 +302,7 @@ export async function retry(
     return { kind: "view", view, ...compact({ failure: applied }) }
   }
   const target = { id: instanceId, wait }
-  const after = await instanceAfter(deps, target, options, applied !== undefined)
+  const after = await instanceAfter(deps, target, options, applied)
   const failure = applied ?? after.failure
   return {
     kind: "view",

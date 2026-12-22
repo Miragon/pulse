@@ -142,13 +142,14 @@ describe("workflow command help", () => {
 
       Requests: the selection and the instance view, then per wait state POST
       /task/{id}/complete (or /bpmnError); POST /external-task/{id}/lock and /complete
-      (or /failure, /bpmnError; /unlock when that fails); POST
-      /execution/{id}/messageSubscriptions/{name}/trigger; POST /signal; POST
-      /execution/{id}/signal; or POST /job/{id}/execute; then the instance view, with
-      --wait or --until the polls of pulse wait (GET /process-instance/{id}, the tree,
-      counts of executable jobs, tasks or activities, then of incidents; before idle
-      the instance and the tree once more); before the writes, activity and task ids
-      of --until are looked up in the BPMN (GET /process-definition/{id}/xml).
+      (or /failure, /bpmnError; /unlock when that fails, not when its outcome is
+      unknown); POST /execution/{id}/messageSubscriptions/{name}/trigger; POST
+      /signal; POST /execution/{id}/signal; or POST /job/{id}/execute; then the
+      instance view, with --wait or --until the polls of pulse wait (GET
+      /process-instance/{id}, the tree, counts of executable jobs, tasks or
+      activities, then of incidents; before idle the instance and the tree once more);
+      before the writes, activity and task ids of --until are looked up in the BPMN
+      (GET /process-definition/{id}/xml).
 
       Effect: write; --dry-run sends the reads and previews the writes
 
@@ -222,7 +223,11 @@ describe("workflow command help", () => {
       those without a tenant with --without-tenant-id. Propagated incidents are
       replaced by their root cause; other incident types are skipped with a hint.
       --now executes the jobs at once and reports a job that failed again as "failed"
-      with its root cause.
+      with its root cause. A request that fails makes its entry an "error", with
+      "retriesSet" where only the execution failed and "mayHaveApplied" where its
+      outcome is unknown. After an execution request that failed --now executes no
+      further job: the entries it did not get to say "executed": false, and the job
+      executor runs their jobs unless they are suspended.
 
       Requests: the selection, GET /process-instance/{id} (GET
       /history/process-instance/{id} for an id that is not running) and its tree, GET
@@ -295,7 +300,8 @@ describe("workflow command help", () => {
       *.dmn11.xml and *.form, skipping dot-directories and node_modules) with the same
       deployment name and source every time, so unchanged files are skipped and keep
       their version. Reports per resource whether it was deployed now and the
-      definitions in effect. --start or --start-key starts an instance and prints it.
+      definitions in effect. --start or --start-key starts an instance and prints it,
+      unless a read of the deployment failed.
 
       Requests: GET /deployment (the latest of the name), POST /deployment/create
       (multipart, deploy-changed-only, deployment-source pulse-cli), GET

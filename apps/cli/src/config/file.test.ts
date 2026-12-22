@@ -8,6 +8,7 @@ import {
   parseConfigFile,
   readConfigFile,
   writeConfigFile,
+  writeLogPath,
 } from "./file.js"
 import type { ConfigFile } from "./types.js"
 
@@ -36,6 +37,7 @@ function memoryFs(files: Record<string, string> = {}) {
       writes.push({ path, data, options })
       return Promise.resolve()
     },
+    append: () => Promise.resolve(),
     mkdir: (path) => {
       dirs.push(path)
       return Promise.resolve()
@@ -79,6 +81,29 @@ describe("configFilePath", () => {
 
   it("uses the explicit path on Windows too", () => {
     expect(configFilePath({ APPDATA: "D:\\Roaming" }, WINDOWS, "C:\\x.json")).toBe("C:\\x.json")
+  })
+})
+
+describe("writeLogPath", () => {
+  it("is beside the token directory, by the platform's rules", () => {
+    expect(writeLogPath({}, LINUX)).toBe(`${LINUX.homedir}/.config/pulse-cli/writes.jsonl`)
+    expect(writeLogPath({ XDG_CONFIG_HOME: "/xdg", PULSE_CLI_CONFIG: "/repo/c.json" }, LINUX)).toBe(
+      "/xdg/pulse-cli/writes.jsonl",
+    )
+    expect(writeLogPath({ APPDATA: "D:\\Roaming" }, WINDOWS)).toBe(
+      "D:\\Roaming\\pulse-cli\\writes.jsonl",
+    )
+  })
+
+  it("is the file PULSE_CLI_WRITE_LOG names, none for off, the default for on or blank", () => {
+    const pathFor = (value: string) => writeLogPath({ PULSE_CLI_WRITE_LOG: value }, LINUX)
+    expect(pathFor("/var/log/pulse.jsonl")).toBe("/var/log/pulse.jsonl")
+    expect(pathFor("./off")).toBe("./off")
+    for (const off of ["off", " Off ", "0", "false", "no"])
+      expect(pathFor(off), off).toBe(undefined)
+    for (const on of [" ", "on", "TRUE", "1", "yes"]) {
+      expect(pathFor(on), on).toBe(writeLogPath({}, LINUX))
+    }
   })
 })
 

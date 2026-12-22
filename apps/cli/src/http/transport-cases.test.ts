@@ -85,7 +85,12 @@ function failed(error: unknown): Observed {
   const text = [message, details.hint, details.engineType, details.engineMessage].join("\n")
   if (cause instanceof HttpFailure) {
     const status = cause.status === undefined ? {} : { status: cause.status }
-    return { outcome: cause.reason, ...status, mayHaveApplied: cause.mayHaveApplied, text }
+    return {
+      outcome: cause.reason,
+      ...status,
+      mayHaveApplied: details.mayHaveApplied === true,
+      text,
+    }
   }
   if (details.status !== undefined) {
     const outcome = details.status === 401 ? "unauthorized" : "status"

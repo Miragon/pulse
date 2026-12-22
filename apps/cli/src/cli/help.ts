@@ -133,6 +133,8 @@ export const ROOT_DESCRIPTION = [
   "",
   "Bearer token from elsewhere (SSO tooling, a CI secret): PULSE_CLI_TOKEN, --auth-token-stdin or a profile (pulse config set <profile> --auth bearer --auth-token-env <VAR>); PULSE_CLI_TOKEN_COMMAND names a command that prints one (pulse guide auth).",
   "",
+  "Every write pulse sends is noted in a log on this machine, without its values; PULSE_CLI_WRITE_LOG names the file, or off to keep none (pulse guide config).",
+  "",
   "Get started:",
   "  pulse ping                        check the connection to the engine",
   "  pulse commands                    list the API groups",
