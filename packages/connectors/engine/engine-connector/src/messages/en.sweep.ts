@@ -48,7 +48,6 @@ export const enSweep: MessageCatalog = {
   "cockpitDefs.tableAria":
     "Deployed process definitions with running instances, jobs without retries and incidents",
   "confirmDialog.definition": "Definition",
-  "confirmDialog.resolveConfirm": "Mark as resolved",
   "confirmDialog.resolveDescription":
     "The engine closes the incident. The cause stays unless you fix it first.",
   "confirmDialog.resolveTitle": "Mark this incident as resolved?",
@@ -126,7 +125,6 @@ export const enSweep: MessageCatalog = {
   "incidentDetail.openInstance": "Open instance",
   "incidentDetail.openInstanceIn": "Open instance in {vendor}",
   "incidentDetail.processFlowHint": "activity {activity} highlighted",
-  "incidentDetail.resolved": "Marked as resolved",
   "incidentDetail.variablesHint": ({ count }) => countOf(count, "variable", "variables"),
   "incidentFailure.externalTask": "External task",
   "incidentFailure.job": "Job",
@@ -135,7 +133,6 @@ export const enSweep: MessageCatalog = {
   "incidentFailure.noStacktrace":
     "The engine returned no stacktrace. The job may have no exception, or the stacktrace was cleared.",
   "incidentFailure.resolveAria": "Mark incident as resolved",
-  "incidentFailure.resolveButton": "Mark as resolved",
   "incidentFailure.factRetries": "Retries left",
   "incidentFailure.retryAria": "Retry job (sets retries to 1)",
   "incidentFailure.retryTaskAria": "Retry external task (sets retries to 1)",
@@ -302,8 +299,6 @@ export const enSweep: MessageCatalog = {
   "procIncSummary.firstSeen": "first seen",
   "procIncSummary.latest": "latest",
   "procIncTable.columnTime": "Time",
-  "procIncTable.resolve": "Mark as resolved",
-  "procIncTable.resolved": "Marked as resolved",
   "procIncTable.retryHint":
     "Sets retries to 1. Incidents of this type clear with a retry, not by marking them resolved.",
   "procIncTable.retryIncidentHint":

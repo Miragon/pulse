@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react"
-import type { CockpitView, ListTenant } from "../view-models.js"
+import type { CockpitView, ListTenant, VariableConditionData } from "../view-models.js"
 
 // The cockpit binds this to its client-side router, so a drill navigates without an LLM round-trip.
 export type NavIntent =
@@ -12,7 +12,14 @@ export type NavIntent =
       messageSignature?: string
     } & Labelled)
   | ({ type: "process-detail" } & ProcessRef & Labelled)
-  | { type: "process-instances"; processDefinitionKey?: string; onlyTenant?: ListTenant }
+  | {
+      type: "process-instances"
+      processDefinitionKey?: string
+      onlyTenant?: ListTenant
+      /** The conditions the list keeps in its place (#980), so Back shows it as it was left. */
+      businessKey?: string
+      variables?: readonly VariableConditionData[]
+    }
   | ({ type: "process-incidents" } & ProcessRef & Labelled)
   | ({
       type: "instance-detail"

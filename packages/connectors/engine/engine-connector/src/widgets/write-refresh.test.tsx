@@ -18,7 +18,7 @@ import type {
 } from "../view-models.js"
 import { ProcessDefinitionKpi } from "./process-incidents/kpi.js"
 import { ActivityIncidentList } from "./process-incidents/list.js"
-import { ProcessInstancesWidget } from "./process-instances/list.js"
+import { ProcessInstancesView } from "./process-instances/list.js"
 import {
   FAILED_JOB_INCIDENT,
   Seeded,
@@ -129,7 +129,7 @@ async function rereadsAfter(
 describe("a write refreshes every view that shows what it changed", () => {
   it("an incident remedy refreshes the instance list's incident flag (hasIncident)", async () => {
     const InstanceList: ComponentType<Record<string, unknown>> = () => (
-      <ProcessInstancesWidget data={null} processDefinitionKey="invoice" engine="prod" />
+      <ProcessInstancesView data={null} processDefinitionKey="invoice" engine="prod" />
     )
     const writes: Calls = []
     await rereadsAfter(InstanceList, ENGINE_PROCESS_INSTANCES_DATA, INSTANCE_ROWS, {

@@ -82,7 +82,7 @@ function resolveConfirmation(incident: RecoverableIncident, place: RemedyPlace) 
     title: t("confirmDialog.resolveTitle"),
     description: t("confirmDialog.resolveDescription"),
     target: incidentLines(incident, place),
-    confirmLabel: t("confirmDialog.resolveConfirm"),
+    confirmLabel: t("common.resolve"),
     keepLabel: t("common.keepOpen"),
   } satisfies ActionConfirmation
 }

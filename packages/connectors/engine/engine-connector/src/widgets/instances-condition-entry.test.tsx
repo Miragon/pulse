@@ -3,7 +3,8 @@
  * The cockpit's entry of a variable condition (#980), over the feeds' answers: a key before the
  * search, the business key by default, whose list offers the business key and the ten names the
  * version's newest instances hold most, in the feed's order, and every name that holds what was
- * typed; the names are read once the list is first opened, of the version the page names. A name
+ * typed; the names are read once the list is first opened or typed into, of the version the page
+ * names, never as Tab passes the key by. A name
  * turns the search into an operator and a value, which Enter adds as a chip that takes the focus,
  * the list reading again by it; Esc goes back to the business key; text in quotes compares as text;
  * an empty value is refused at its field. A list at its dialect's most says so and takes none; a
@@ -16,7 +17,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { TestViewHost } from "@miragon/pulse-widget-shell/widgets"
 import { ENGINE_PROCESS_INSTANCES_DATA, ENGINE_SCREEN_VARIABLE_NAMES_DATA } from "../tool-names.js"
 import type { EngineDialect, ProcessInstancesData, VariableConditionData } from "../view-models.js"
-import { ProcessInstancesView } from "./process-instances/list.js"
+import { RoutedInstances } from "./routed-instances.test-support.js"
 
 afterEach(cleanup)
 
@@ -72,12 +73,15 @@ interface Shown {
   readonly locale?: "en" | "de"
 }
 
-/** The list over `data`, its feeds' calls recorded: the list's and the names'. */
+/**
+ * The list over `data`, by default the page of the conditions it opened on (`variables`), its
+ * feeds' calls recorded: the list's and the names'.
+ */
 function renderList({
-  data = PAGE,
   feed = () => PAGE,
   names = () => ({ definitionId: "pulse-order:2:v2", names: NAMES, refused: [] }),
   variables = [],
+  data = { ...PAGE, filters: { variables } },
   dialect = "c7",
   locale = "en",
 }: Shown = {}) {
@@ -97,13 +101,7 @@ function renderList({
         },
       }}
     >
-      <ProcessInstancesView
-        data={data}
-        processDefinitionKey="pulse-order"
-        engine="shop"
-        dialect={dialect}
-        variables={variables}
-      />
+      <RoutedInstances data={data} dialect={dialect} conditions={{ variables }} />
     </TestViewHost>,
   )
   return { calls, nameCalls }
@@ -137,6 +135,25 @@ describe("the key's list", () => {
 
     await openKey()
     expect(nameCalls).toEqual([{ engine: "shop", definitionId: "pulse-order:2:v2" }])
+  })
+
+  it("reads no name as Tab passes the key by, and reads them as an arrow opens the list", async () => {
+    const { nameCalls } = renderList()
+    keyInput().focus()
+    for (const key of ["Tab", "Shift", "Escape", "Enter"]) fireEvent.keyDown(keyInput(), { key })
+    fireEvent.keyDown(keyInput(), { key: "Tab", shiftKey: true })
+    expect(await screen.findByText("ORD-i-1")).toBeDefined()
+    expect(nameCalls).toEqual([])
+
+    fireEvent.keyDown(keyInput(), { key: "ArrowDown" })
+    await waitFor(() => expect(nameCalls).toHaveLength(1))
+  })
+
+  it("reads the names as the reader types into the key", async () => {
+    const { nameCalls } = renderList()
+    fireEvent.input(keyInput(), { target: { value: "rou" }, inputType: "insertText" })
+    await waitFor(() => expect(offered()).toEqual(["businessKey", "route"]))
+    expect(nameCalls).toHaveLength(1)
   })
 
   it("offers the business key, then the ten names held most, in the feed's order", async () => {
@@ -184,7 +201,7 @@ describe("the key's list", () => {
       operator: "equals",
       value: "1",
     }))
-    renderList({ variables: three, data: { ...PAGE, filters: { variables: three } } })
+    renderList({ variables: three })
     fireEvent.click(keyInput())
     const note = await screen.findByText(
       "This list takes at most 3 conditions. Remove one to add another.",

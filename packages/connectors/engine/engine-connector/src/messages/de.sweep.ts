@@ -48,7 +48,6 @@ export const deSweep: MessageCatalog = {
   "cockpitDefs.tableAria":
     "Bereitgestellte Prozessdefinitionen mit laufenden Instanzen, Jobs ohne Versuche und Incidents",
   "confirmDialog.definition": "Definition",
-  "confirmDialog.resolveConfirm": "Als gelöst markieren",
   "confirmDialog.resolveDescription":
     "Die Engine schließt den Incident. Die Ursache bleibt, wenn du sie nicht vorher behebst.",
   "confirmDialog.resolveTitle": "Incident als gelöst markieren?",
@@ -127,7 +126,6 @@ export const deSweep: MessageCatalog = {
   "incidentDetail.openInstance": "Instanz öffnen",
   "incidentDetail.openInstanceIn": "Instanz in {vendor} öffnen",
   "incidentDetail.processFlowHint": "Aktivität {activity} hervorgehoben",
-  "incidentDetail.resolved": "Als gelöst markiert",
   "incidentDetail.variablesHint": ({ count }) => countOf(count, "Variable", "Variablen"),
   "incidentFailure.externalTask": "External Task",
   "incidentFailure.job": "Job",
@@ -136,7 +134,6 @@ export const deSweep: MessageCatalog = {
   "incidentFailure.noStacktrace":
     "Die Engine liefert keinen Stacktrace. Vielleicht hat der Job keine Exception, oder der Stacktrace wurde gelöscht.",
   "incidentFailure.resolveAria": "Incident als gelöst markieren",
-  "incidentFailure.resolveButton": "Als gelöst markieren",
   "incidentFailure.factRetries": "Verbleibende Versuche",
   "incidentFailure.retryAria": "Job neu versuchen (setzt die Versuche auf 1)",
   "incidentFailure.retryTaskAria": "External Task neu versuchen (setzt die Versuche auf 1)",
@@ -306,8 +303,6 @@ export const deSweep: MessageCatalog = {
   "procIncSummary.firstSeen": "zuerst gesehen",
   "procIncSummary.latest": "zuletzt",
   "procIncTable.columnTime": "Zeit",
-  "procIncTable.resolve": "Als gelöst markieren",
-  "procIncTable.resolved": "Als gelöst markiert",
   "procIncTable.retryHint":
     "Setzt die Versuche auf 1. Incidents dieses Typs verschwinden mit einem neuen Versuch, nicht durch „Als gelöst markieren“.",
   "procIncTable.retryIncidentHint":

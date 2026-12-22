@@ -119,11 +119,12 @@ export function BoardCrumbs({
 }
 
 /**
- * A view as a navigation names it: the jobs' scope is their segment's, a choice inside the view,
- * so the segment the reader just checked keeps focus.
+ * A view as a navigation names it: the jobs' scope is their segment's and an instance list's
+ * conditions are its chips', choices inside the view, so the segment the reader just checked and
+ * the chip a condition left or came as keep focus.
  */
-function navigatedView(view: CockpitView | undefined): CockpitView | undefined {
-  return view?.section === "jobs" ? { ...view, failedOnly: undefined } : view
+function navigatedView(view: CockpitView | undefined): object {
+  return { ...view, failedOnly: undefined, businessKey: undefined, variables: undefined }
 }
 
 /**

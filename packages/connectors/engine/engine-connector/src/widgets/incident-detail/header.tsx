@@ -181,7 +181,7 @@ export function IncidentDetailHeader({
     <WidgetHeader
       badge={
         <StatusBadge tone={resolved ? "neutral" : SITUATION_TONES.openIncident}>
-          {resolved ? t("incidentDetail.resolved") : incidentTypeWords(data.incidentType, t)}
+          {resolved ? t("common.resolved") : incidentTypeWords(data.incidentType, t)}
         </StatusBadge>
       }
       // The activity by its name; its BPMN id only where it has none (#322 U13).

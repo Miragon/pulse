@@ -1,7 +1,9 @@
 import type { VariableConditionData } from "../../view-models.js"
-import { Button, ConditionChip, TableEmptyState } from "@miragon/pulse-ui"
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { Button, ConditionChip, formatTimestamp, TableEmptyState } from "@miragon/pulse-ui"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { useT } from "../../messages/use-t.js"
+import { useNav } from "../navigation.js"
+import type { InstancesScope } from "./list-parts.js"
 import { ConditionEntry, operatorWord, type VariableNames } from "./condition-entry.js"
 
 /**
@@ -15,63 +17,82 @@ import { ConditionEntry, operatorWord, type VariableNames } from "./condition-en
  * 8 cluster's list.
  */
 
-/** The conditions a list asks for, as the feed takes them. */
-export interface InstanceConditions {
-  readonly businessKey: string | undefined
-  readonly variables: readonly VariableConditionData[]
+/** The conditions a list asks for, as its route and the feed name them: left out where none holds. */
+export interface AskedConditions {
+  readonly businessKey?: string | undefined
+  readonly variables?: readonly VariableConditionData[] | undefined
 }
 
-/** Whether two lists of conditions ask for the same. */
-function sameConditions(a: readonly VariableConditionData[], b: readonly VariableConditionData[]) {
-  return JSON.stringify(a) === JSON.stringify(b)
-}
-
-/**
- * The list's conditions, from those the route opened it on: what they ask the feed for, and whether
- * they differ from the opened ones, whose page the route seeded.
- */
-export function useInstanceConditions(opened: {
-  businessKey?: string | undefined
-  variables?: readonly VariableConditionData[] | undefined
-}) {
-  const [initial] = useState<InstanceConditions>(() => ({
-    businessKey: opened.businessKey,
-    variables: opened.variables ?? [],
-  }))
-  const [conditions, setConditions] = useState(initial)
-  const { businessKey, variables } = conditions
+/** `conditions` without those that hold none. */
+function askedOf({ businessKey, variables }: AskedConditions): AskedConditions {
   return {
-    conditions,
-    setConditions,
-    args: {
-      ...(businessKey === undefined ? {} : { businessKey }),
-      ...(variables.length === 0 ? {} : { variables }),
-    },
-    changed: businessKey !== initial.businessKey || !sameConditions(variables, initial.variables),
-    /** The list reads as the shared screens' list: a whole business key, no suspension. */
-    byConditions: businessKey !== undefined || variables.length > 0,
+    ...(businessKey === undefined ? {} : { businessKey }),
+    ...(variables?.length ? { variables } : {}),
   }
 }
+
+/** Whether `a` and `b` ask for the same instances. */
+export function sameConditions(a: AskedConditions, b: AskedConditions): boolean {
+  return JSON.stringify(askedOf(a)) === JSON.stringify(askedOf(b))
+}
+
+/** Where the focus goes once the conditions changed: the search, else the business key's chip. */
+const SEARCH = -1
+
+/**
+ * The list's conditions, the route's: a change moves the cockpit to the same list on the new ones,
+ * as the jobs' segment does, so the way back from an instance, a page's address and its memo keep
+ * those the reader left the list on.
+ */
+export function useInstanceConditions(scope: InstancesScope, route: AskedConditions) {
+  const go = useNav()
+  // The index of the chip the focus goes to once the conditions changed, or SEARCH.
+  const focusRef = useRef<number | undefined>(undefined)
+  const args = askedOf(route)
+  const change = (next: AskedConditions, focus: number) => {
+    focusRef.current = focus
+    go({ type: "process-instances", ...scope, ...askedOf({ ...args, ...next }) })
+  }
+  return {
+    args,
+    variables: args.variables ?? [],
+    change,
+    focusRef,
+    /** The way out of a refusal: no variable condition, the focus on the search once it is there. */
+    clear: () => change({ variables: [] }, SEARCH),
+    /** The list reads as the shared screens' list: a whole business key, no suspension. */
+    byConditions: Object.keys(args).length > 0,
+  }
+}
+
+type ListConditions = ReturnType<typeof useInstanceConditions>
 
 /** Whether `error` is the feed's refusal of the list's conditions: no retry changes it. */
 export function isRefusedCondition(error: unknown): boolean {
   return error instanceof Error && error.message.startsWith("[REFUSED_CONDITION]")
 }
 
-/** A value without `as` that compares as a number or a boolean, as the screen tool takes it. */
-const TYPED = /^(?:-?\d+(?:\.\d+)?|true|false)$/
+/**
+ * A value without `as` that compares as a number or a boolean: the screens' rule
+ * (`VariableConditionTypes`), which stays out of the chat's bundle, so a test holds this to it.
+ */
+const TYPED = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?|true|false)$/
 
-/** A condition on its chip: its name, its operator and its value as it compares, text quoted, null as the word. */
-function labelOf(t: ReturnType<typeof useT>, { name, operator, value, as }: VariableConditionData) {
-  const symbol = operatorWord(t, operator)
-  const quoted = as === "text" || (as === undefined && (operator === "like" || !TYPED.test(value)))
-  const shown = quoted ? JSON.stringify(value) : value
-  return `${name} ${symbol} ${as === "null" ? "null" : shown}`
+/** A condition's value as it compares: text quoted, a date in the reader's locale, null as the word. */
+function valueOf({ operator, value, as }: VariableConditionData): string {
+  if (as === "null") return as
+  if (as === "date") return formatTimestamp(value)
+  const typed = as === undefined ? operator !== "like" && TYPED.test(value) : as !== "text"
+  return typed ? value : JSON.stringify(value)
+}
+
+/** A condition on its chip: its name, its operator and its value. */
+function labelOf(t: ReturnType<typeof useT>, condition: VariableConditionData) {
+  return `${condition.name} ${operatorWord(t, condition.operator)} ${valueOf(condition)}`
 }
 
 interface ConditionsBarProps {
-  readonly conditions: InstanceConditions
-  readonly onConditions: (next: InstanceConditions) => void
+  readonly conditions: ListConditions
   /** The search field, which a business key the list opened on stands in for. */
   readonly search: ReactNode
   /** The variable names the entry offers. */
@@ -85,23 +106,20 @@ interface ConditionsBarProps {
  * matches a whole key there too, so the list names one), then a chip per variable condition. A
  * condition the entry adds takes the focus on its chip; a removed chip hands the focus to the
  * nearest that remains: the next condition's chip, else the one before, else the search or the
- * business key's chip in its place, else (a variable's value in its place) the key.
+ * business key's chip in its place, else (a variable's value in its place) the key. Conditions
+ * cleared where the list never showed its bar hand it over once the bar is there, but never take it
+ * from where the reader went meanwhile.
  */
-export function ConditionsBar({
-  conditions,
-  onConditions,
-  search,
-  names,
-  most,
-}: ConditionsBarProps) {
+export function ConditionsBar({ conditions, search, names, most }: ConditionsBarProps) {
   const t = useT()
   const bar = useRef<HTMLSpanElement>(null)
-  // The index of the chip of the condition that went or came, -1 for the business key's.
-  const gone = useRef<number | undefined>(undefined)
+  const { args, variables, change, focusRef } = conditions
+  const { businessKey } = args
   useLayoutEffect(() => {
-    const at = gone.current
+    const at = focusRef.current
     if (at === undefined || !bar.current) return
-    gone.current = undefined
+    focusRef.current = undefined
+    if (document.activeElement !== document.body) return
     const chips = bar.current.querySelectorAll<HTMLElement>("[data-condition] button")
     const field = bar.current.querySelector<HTMLElement>("input[type=search], [data-key] button")
     ;(chips[at] ?? chips[at - 1] ?? field ?? bar.current.querySelector("input"))?.focus()
@@ -111,36 +129,24 @@ export function ConditionsBar({
       <ConditionEntry
         names={names}
         most={most}
-        held={conditions.variables.length}
-        onAdd={(condition) => {
-          gone.current = conditions.variables.length
-          onConditions({ ...conditions, variables: [...conditions.variables, condition] })
-        }}
-        search={conditions.businessKey === undefined && search}
+        held={variables.length}
+        onAdd={(condition) => change({ variables: [...variables, condition] }, variables.length)}
+        search={businessKey === undefined && search}
       />
-      {conditions.businessKey !== undefined && (
+      {businessKey !== undefined && (
         <span data-key className="contents">
           <ConditionChip
             prefix={t("common.businessKey")}
-            label={JSON.stringify(conditions.businessKey)}
-            onRemove={() => {
-              gone.current = -1
-              onConditions({ ...conditions, businessKey: undefined })
-            }}
+            label={JSON.stringify(businessKey)}
+            onRemove={() => change({ businessKey: undefined }, SEARCH)}
           />
         </span>
       )}
-      {conditions.variables.map((condition, at) => (
+      {variables.map((condition, at) => (
         <span key={at} data-condition className="contents">
           <ConditionChip
             label={labelOf(t, condition)}
-            onRemove={() => {
-              gone.current = at
-              onConditions({
-                ...conditions,
-                variables: conditions.variables.filter((_, other) => other !== at),
-              })
-            }}
+            onRemove={() => change({ variables: variables.filter((_, other) => other !== at) }, at)}
           />
         </span>
       ))}

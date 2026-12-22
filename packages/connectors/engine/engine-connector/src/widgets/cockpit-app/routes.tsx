@@ -17,9 +17,9 @@ import { IncidentDetailWidget } from "../incident-detail.js"
 import { IncidentsDashboard } from "../incidents-dashboard/view.js"
 import { InstanceDetailWidget } from "../instance-detail.js"
 import { JobPanelWidget } from "../job-panel.js"
-import { crumbLabel } from "../nav-core.js"
+import { crumbLabel, viewKey } from "../nav-core.js"
 import { ProcessDefinitionView } from "../process-incidents/view.js"
-import { ProcessInstancesWidget } from "../process-instances/list.js"
+import { ProcessInstancesView } from "../process-instances/list.js"
 
 /** The start data of `section`, or null: a seed of another route never reaches this one. */
 function seedOf<S extends CockpitSection>(
@@ -145,9 +145,10 @@ function EngineRoute({
       )
     case "process-instances":
       return (
-        // Opened anew on another list or other conditions, it starts over: its chips are its own state.
-        <ProcessInstancesWidget
-          key={JSON.stringify(view)}
+        // Another list starts over; other conditions of the same one, which its chips move the
+        // cockpit to, keep its search and its focus.
+        <ProcessInstancesView
+          key={viewKey(view)}
           data={seedOf(seed, "process-instances")}
           processDefinitionKey={view.processDefinitionKey}
           onlyTenant={view.onlyTenant}

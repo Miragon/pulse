@@ -9,16 +9,19 @@
  * conditions is the list's one state with the way out, never its raw text; a business key the list
  * opened on stands in for the search, and removing it hands the focus to the search. A list that
  * matches nothing says so by the page's filters, not by the reader's clicks; conditions on a key in
- * several tenants search one, which stands under the bar with the way to another.
+ * several tenants search one, and a search beside them finds whole business keys alone, which
+ * stands under the bar. Clearing refused conditions hands the focus to the search, or to what
+ * stands in for it, but never takes it from where the reader went meanwhile.
  */
 
 import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { VariableConditionData } from "@miragon/pulse-screens"
+import { type VariableConditionData, VariableConditionTypes } from "@miragon/pulse-screens"
+import { formatTimestamp } from "@miragon/pulse-ui"
 import { TestViewHost } from "@miragon/pulse-widget-shell/widgets"
 import { ENGINE_PROCESS_INSTANCES_DATA } from "../tool-names.js"
 import type { ProcessInstancesData } from "../view-models.js"
-import { ProcessInstancesView } from "./process-instances/list.js"
+import { RoutedInstances } from "./routed-instances.test-support.js"
 
 afterEach(cleanup)
 
@@ -63,12 +66,15 @@ interface Shown {
   readonly locale?: "en" | "de"
 }
 
-/** The list over `data`, opened on `businessKey` and `variables`, its feed's calls recorded. */
+/**
+ * The list over `data`, by default the page of the conditions it opened on (`businessKey`,
+ * `variables`), its feed's calls recorded.
+ */
 function renderList({
-  data = BY_ROUTE,
   feed = () => PLAIN,
   businessKey,
   variables = [ROUTE],
+  data = { ...BY_ROUTE, filters: { businessKey, variables } },
   locale = "en",
 }: Shown = {}) {
   const calls: Array<Record<string, unknown>> = []
@@ -82,14 +88,7 @@ function renderList({
         },
       }}
     >
-      <ProcessInstancesView
-        data={data}
-        processDefinitionKey="pulse-order"
-        engine="shop"
-        dialect="c7"
-        variables={variables}
-        {...(businessKey === undefined ? {} : { businessKey })}
-      />
+      <RoutedInstances data={data} conditions={{ businessKey, variables }} />
     </TestViewHost>,
   )
   return calls
@@ -107,7 +106,7 @@ describe("the cockpit's instance list by variable conditions", () => {
     expect(document.querySelector("dialog")).toBeNull()
   })
 
-  it("words each value as it compares: text quoted, a typed one as it is", async () => {
+  it("words each value as it compares: text quoted, a date in German, a typed one as it is", async () => {
     renderList({
       locale: "de",
       variables: [
@@ -121,12 +120,36 @@ describe("the cockpit's instance list by variable conditions", () => {
     for (const label of [
       'id = "1001"',
       "paid ≠ true",
-      "dueAt < 2026-03-15T10:00:00Z",
+      `dueAt < ${formatTimestamp("2026-03-15T10:00:00Z")}`,
       'note passt zu "x*"',
       "gift = null",
     ]) {
       expect(await screen.findByRole("button", { name: `Filter ${label} entfernen` })).toBeDefined()
     }
+  })
+
+  // The chat's bundle holds no code of the screens' format, so this holds the chip to its rule.
+  it.each([
+    "007",
+    "-0",
+    "00",
+    "0",
+    "0.5",
+    "-1.50",
+    "1.",
+    "+1",
+    "1e3",
+    " 1",
+    "true",
+    "True",
+    "x",
+    "",
+  ])("quotes %j exactly where it compares as text", async (value) => {
+    const condition: VariableConditionData = { name: "a", operator: "equals", value }
+    renderList({ variables: [condition] })
+    const text = VariableConditionTypes.of(condition) === "text"
+    const chip = await screen.findByText(/^a = /)
+    expect(chip.textContent).toBe(`a = ${text ? JSON.stringify(value) : value}`)
   })
 
   it("removes a condition by its chip, asking the feed without it, the focus on the next chip", async () => {
@@ -176,6 +199,92 @@ describe("the cockpit's instance list by variable conditions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear conditions" }))
     expect(await screen.findByText("ORD-1")).toBeDefined()
     expect(calls.at(-1)).not.toHaveProperty("variables")
+  })
+})
+
+describe("the focus once refused conditions are cleared", () => {
+  const refusing = (args: Record<string, unknown>) => {
+    if (args.variables !== undefined) throw new Error("[REFUSED_CONDITION] too many")
+    return PLAIN
+  }
+  const clear = async () => {
+    const button = await screen.findByRole("button", { name: "Clear conditions" })
+    button.focus()
+    fireEvent.click(button)
+  }
+
+  it("goes to the search under the list's bar", async () => {
+    renderList({ variables: [ROUTE, AMOUNT], feed: refusing })
+    fireEvent.click(await screen.findByRole("button", { name: 'Remove filter route = "review"' }))
+    await clear()
+    expect(document.activeElement).toBe(screen.getByRole("searchbox"))
+  })
+
+  it("goes to the business key's chip that stands in for the search", async () => {
+    renderList({ businessKey: "ORD-1", variables: [ROUTE, AMOUNT], feed: refusing })
+    fireEvent.click(await screen.findByRole("button", { name: 'Remove filter route = "review"' }))
+    await clear()
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: 'Remove filter Business key "ORD-1"' }),
+    )
+  })
+
+  it("goes to the search once a list that never loaded shows it", async () => {
+    renderList({ data: null, feed: refusing })
+    await clear()
+    const search = await screen.findByRole("searchbox")
+    expect(document.activeElement).toBe(search)
+  })
+
+  it("stays where the reader went while that list loaded", async () => {
+    const elsewhere = document.body.appendChild(document.createElement("button"))
+    renderList({ data: null, feed: refusing })
+    await clear()
+    elsewhere.focus()
+    await screen.findByRole("searchbox")
+    expect(document.activeElement).toBe(elsewhere)
+    elsewhere.remove()
+  })
+})
+
+describe("a search beside conditions", () => {
+  const WORDS = "With conditions, the search finds a whole business key, never a part of one."
+  /** The feed's page of what it was asked for, as it echoes it. */
+  const echoing = ({ search, variables }: Record<string, unknown>) =>
+    ({ ...PLAIN, filters: { search, variables } }) as ProcessInstancesData
+
+  it("says it now finds whole keys, and no more once the conditions are gone", async () => {
+    const calls = renderList({ feed: echoing, variables: [ROUTE] })
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "ORD" } })
+    expect(await screen.findByText(WORDS)).toBeDefined()
+    expect(calls.at(-1)).toMatchObject({ search: "ORD", variables: [ROUTE] })
+
+    fireEvent.click(screen.getByRole("button", { name: 'Remove filter route = "review"' }))
+    await waitFor(() => expect(screen.queryByText(WORDS)).toBeNull())
+    expect(screen.getByRole<HTMLInputElement>("searchbox").value).toBe("ORD")
+    expect(calls.at(-1)).toMatchObject({ search: "ORD" })
+  })
+
+  it("says it once where nothing matches, and what the search finds without conditions", async () => {
+    const NOTHING = { totalCount: 0, returnedCount: 0, allCount: 0, instances: [] }
+    renderList({ feed: (args) => ({ ...echoing(args), ...NOTHING }), variables: [ROUTE] })
+    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "ORD" } })
+    await screen.findByText(WORDS)
+    expect(screen.getByText("No instances match the filter.")).toBeDefined()
+    expect(screen.queryByText(/^The search finds/)).toBeNull()
+
+    fireEvent.click(screen.getByRole("button", { name: 'Remove filter route = "review"' }))
+    expect(await screen.findByText(/^The search finds part of a business key/)).toBeDefined()
+  })
+
+  it("says so in German, and nothing where nothing is searched", async () => {
+    renderList({ feed: echoing, variables: [ROUTE], locale: "de" })
+    const search = await screen.findByRole("searchbox")
+    const words =
+      "Mit Bedingungen findet die Suche einen ganzen Geschäftsschlüssel, nie einen Teil davon."
+    expect(screen.queryByText(words)).toBeNull()
+    fireEvent.change(search, { target: { value: "ORD" } })
+    expect(await screen.findByText(words)).toBeDefined()
   })
 })
 

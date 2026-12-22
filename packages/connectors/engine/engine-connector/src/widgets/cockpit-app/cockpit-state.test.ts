@@ -244,6 +244,35 @@ describe("how a move goes into a page's history", () => {
     expect(head.moved).toBe("push")
   })
 
+  it("an instance list's other conditions name the entry anew, which an instance leads back to", () => {
+    const by = (name: string) => ({ name, operator: "equals", value: "1" }) as const
+    const list = { processDefinitionKey: "invoice", onlyTenant: "north" }
+    const opened = booted("prod-a", {
+      section: "process-instances",
+      ...list,
+      variables: [by("a"), by("b")],
+    })
+    const changed = cockpitReducer(opened, {
+      type: "process-instances",
+      ...list,
+      variables: [by("b")],
+    })
+    expect(changed.stack).toEqual([
+      { section: "overview" },
+      { section: "process-instances", ...list, variables: [by("b")] },
+    ])
+    expect(changed.moved).toBe("replace")
+    const back = run(
+      changed,
+      { type: "instance-detail", processInstanceId: "pi-1" },
+      { type: "pop", to: 1 },
+    )
+    expect(back.stack).toEqual(changed.stack)
+    // A drill from its process opens every instance: it names no condition.
+    const drilled = cockpitReducer(changed, { type: "process-instances", ...list })
+    expect(drilled.stack.at(-1)).toEqual({ section: "process-instances", ...list })
+  })
+
   it("the page's address leads back as the entry kept it, never adding one", () => {
     const left = run(booted("prod-a"), {
       type: "process-detail",

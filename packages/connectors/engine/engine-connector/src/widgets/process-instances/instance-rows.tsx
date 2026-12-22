@@ -11,9 +11,9 @@ import { instanceColumns } from "./list-parts.js"
 interface RowsParts {
   readonly list: {
     readonly paged: { readonly items: readonly ProcessInstanceRow[] }
-    /** The search matches a whole business key: a cluster's list, or one by conditions. */
-    readonly wholeKey: boolean
   }
+  /** A Camunda 8 cluster's list: its search matches a whole business key. */
+  readonly cluster: boolean
   readonly data: ProcessInstancesData
   readonly title: string
   readonly engine: string
@@ -45,19 +45,21 @@ function useRowDrills() {
 /**
  * What says the page holds no row: a cluster that lists no process to the server counts none
  * (`allCount` null on its first page), a search or a filter that matches nothing, or no instance
- * running; a search says what it matches, a cluster's a whole business key. Whether a filter holds
- * is the page's echo, never the reader's clicks: a list may open on conditions (#980).
+ * running; a search says what it matches, a cluster's a whole business key; one beside conditions
+ * says it under the bar (`ConditionsNotes`), so not here again. Whether a filter holds is the
+ * page's echo, never the reader's clicks: a list may open on conditions (#980).
  */
-function NoInstances({ list, data }: Pick<RowsParts, "list" | "data">) {
+function NoInstances({ cluster, data }: Pick<RowsParts, "cluster" | "data">) {
   const t = useT()
   if (data.allCount === null) {
     return <TableEmptyState>{t("processInstances.unlisted")}</TableEmptyState>
   }
-  const searchHint = list.wholeKey
+  const { search, variables } = data.filters
+  const searchHint = cluster
     ? "processInstances.noMatchSearchCluster"
     : "processInstances.noMatchSearch"
   return (
-    <TableEmptyState description={data.filters.search ? t(searchHint) : undefined}>
+    <TableEmptyState description={search && (cluster || !variables) ? t(searchHint) : undefined}>
       {Object.values(data.filters).some(Boolean)
         ? t("processInstances.noMatch")
         : t("processInstances.noRunningInstances")}
@@ -66,12 +68,12 @@ function NoInstances({ list, data }: Pick<RowsParts, "list" | "data">) {
 }
 
 /** The page's rows, each opening its instance and its process; else what says there are none. */
-export function InstanceRows({ list, data, title, engine, actions }: RowsParts) {
+export function InstanceRows({ list, data, title, engine, cluster, actions }: RowsParts) {
   const t = useT()
   const drills = useRowDrills()
   const { paged } = list
   const scopedKey = data.processDefinitionKey
-  if (paged.items.length === 0) return <NoInstances list={list} data={data} />
+  if (paged.items.length === 0) return <NoInstances cluster={cluster} data={data} />
   return (
     <ListTable
       ariaLabel={

@@ -191,11 +191,8 @@ describe("the count terms", () => {
 /** Owner decision (#322 U5): marking an incident resolved never claims a fix. */
 describe("the decided wording", () => {
   it.each([
-    ["incidentDetail.resolved", "Als gelöst markiert", "Marked as resolved"],
-    ["procIncTable.resolved", "Als gelöst markiert", "Marked as resolved"],
-    ["procIncTable.resolve", "Als gelöst markieren", "Mark as resolved"],
-    ["incidentFailure.resolveButton", "Als gelöst markieren", "Mark as resolved"],
-    ["confirmDialog.resolveConfirm", "Als gelöst markieren", "Mark as resolved"],
+    ["common.resolved", "Als gelöst markiert", "Marked as resolved"],
+    ["common.resolve", "Als gelöst markieren", "Mark as resolved"],
     ["value.yes", "Ja", "Yes"],
     ["value.no", "Nein", "No"],
     ["common.jobsWithoutRetries", "Jobs ohne Versuche", "Jobs without retries"],

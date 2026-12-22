@@ -304,7 +304,7 @@ describe("CockpitApp opens on the start view", RENDER, () => {
     await waitFor(() => expect(trailLabels()).toEqual(["All engines", "Overview", "invoice"]))
   })
 
-  // The list keeps its conditions as its own state, so another start must begin it anew (#980).
+  // `viewKey` ignores the conditions, so the boot key must not (#980).
   it("a re-delivered bootstrap with other conditions opens the instance list on those", async () => {
     const by = (value: string) =>
       boot("prod-a", ENGINES, {

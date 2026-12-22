@@ -48,6 +48,8 @@ export const en: MessageCatalog = {
   "common.refresh": "Refresh",
   "common.refreshing": "Refreshing…",
   "common.retry": "Retry",
+  "common.resolve": "Mark as resolved",
+  "common.resolved": "Marked as resolved",
   "common.incidentNoun": ({ count }) => (isOne(count) ? "incident" : "incidents"),
   "common.activityCount": ({ count }) => countOf(count, "activity", "activities"),
   "common.openIncidentCount": ({ count }) => countOf(count, "open incident", "open incidents"),
@@ -155,7 +157,10 @@ export const en: MessageCatalog = {
   "processInstances.namesNoProcess": "Variables filter the list of one process.",
   "processInstances.namesNone": "The newest instances hold no variables.",
   "processInstances.namesError": "Could not load the variable names",
-  // Conditions on a key in several tenants search one, where the whole list spans them all (#980).
+  // A list by conditions searches whole keys, and of a key in several tenants one, where the list
+  // without them searches parts of keys and spans every tenant (#980).
+  "processInstances.wholeKeyOnly":
+    "With conditions, the search finds a whole business key, never a part of one.",
   "processInstances.oneTenant":
     "Conditions search only these instances: {tenant}. For another tenant, open its process from the overview.",
   "processInstances.unlisted":
