@@ -101,9 +101,9 @@ asks for what the view shows. Import the tool name from `src/tool-names.ts`.
 
 Write rule: a widget writes through a registrar tool (Step 3's last bullet)
 with `useConfirmedWrite(tool, { feedback, invalidateKeys })`. A write
-annotated `destructiveHint: true`, or whose `audit.targets` name a list,
-answers its first call with a plan (`{ status: "planned", plan, planToken }`)
-and sends nothing (the `create-module` skill, Step 4); `useToolMutation`
+annotated `destructiveHint: true`, or whose `audit.targets` name a list, or
+whose `plan.when` names the call, answers its first call with a plan
+(`{ status: "planned", plan, planToken }`) and sends nothing (the `create-module` skill, Step 4); `useToolMutation`
 fails on that plan, with no `onSuccess`, and the console names this hook,
 which does the plan's step: `run(args)` sends the first call, the plan waits in
 `plan` for the person's yes in a `ConfirmDialog`, which may show what it

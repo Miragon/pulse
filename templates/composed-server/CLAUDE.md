@@ -98,10 +98,10 @@ only in a real host, through a tunnel (the `setup-server` skill, Step 6).
    the valid keys, never a silently dropped filter
    (`server/test/strict-input.e2e.test.ts` probes every tool of every module
    on every toolset it declares). A registrar write annotated
-   `destructiveHint: true`, or whose `audit.targets` name a list, answers its
-   first call with a plan and writes only on a second call with its
-   `planToken`, so it declares no `outputSchema` (its registration fails); the
-   boot signs the plans with `MCP_PLAN_KEYS`. A widget runs such a write with
+   `destructiveHint: true`, or whose `audit.targets` name a list, or a call its
+   `plan.when` names, answers with a plan first and writes only on a second
+   call with its `planToken`, so it declares no `outputSchema` (its registration
+   fails); the boot signs the plans with `MCP_PLAN_KEYS`. A widget runs such a write with
    `useConfirmedWrite` (the `add-widget` skill, its write rule), which shows the
    plan in the widget's `ConfirmDialog` and sends the token on the person's yes;
    `useToolMutation` fails on the plan and sends nothing.

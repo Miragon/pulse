@@ -155,9 +155,17 @@ export class C7ProcessCommands implements ProcessCommands {
     try {
       await step()
     } catch (error: unknown) {
-      if (!ErrorTranslation.isRefusal(error) || !(await this.isHalted(batchId))) {
+      if (!ErrorTranslation.isErrorAnswer(error) || !(await this.isHaltedAfter(error, batchId))) {
         throw error
       }
+    }
+  }
+
+  private async isHaltedAfter(error: unknown, batchId: string): Promise<boolean> {
+    try {
+      return await this.isHalted(batchId)
+    } catch (unread: unknown) {
+      throw ErrorTranslation.mayHaveApplied(error) ? error : unread
     }
   }
 

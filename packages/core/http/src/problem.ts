@@ -25,7 +25,7 @@ export function decodeText(answer: Body): string {
 }
 
 /** An exception type worth showing: a (qualified) class name, nothing longer. */
-const EXCEPTION_TYPE = /^[\w$.]{1,120}$/
+const EXCEPTION_TYPE = /^[\p{L}\p{N}_$.]{1,120}$/u
 
 /** Where an error body puts its message, in the order read. */
 const MESSAGE_KEYS = ["message", "detail", "error_description", "error", "title"] as const

@@ -22,7 +22,7 @@ export class HttpFailures {
     deadline: (failure) =>
       EngineRequestError.unanswered(
         `${failure.target} did not answer within ${String(failure.limit)} ms`,
-        { cause: failure },
+        { mayHaveApplied: failure.mayHaveApplied, cause: failure },
       ),
     cancelled: (failure) =>
       EngineRequestError.unanswered(`The call to ${failure.target} was cancelled`, {
@@ -31,18 +31,21 @@ export class HttpFailures {
     connection: (failure) =>
       EngineRequestError.unanswered(
         `The connection to ${failure.target} failed${HttpFailures.codeNote(failure)}`,
-        { hint: CONNECTION_HINT, cause: failure },
+        { hint: CONNECTION_HINT, mayHaveApplied: failure.mayHaveApplied, cause: failure },
       ),
     "too-large": (failure) =>
       new UnexpectedAnswerError(
         `the engine answered with more than ${String(failure.limit)} bytes`,
-        { cause: failure },
+        { mayHaveApplied: failure.mayHaveApplied, cause: failure },
       ),
     redirect: (failure) => HttpFailures.redirected(failure),
     unauthorized: (failure, context) => HttpFailures.answered(failure, context),
     status: (failure, context) => HttpFailures.answered(failure, context),
     "invalid-answer": (failure) =>
-      new UnexpectedAnswerError("the engine answered no JSON", { cause: failure }),
+      new UnexpectedAnswerError("the engine answered no JSON", {
+        mayHaveApplied: failure.mayHaveApplied,
+        cause: failure,
+      }),
     "invalid-request": (failure) => HttpFailures.unsendable(failure),
     "refused-write": (failure) =>
       EngineRequestError.readOnly(

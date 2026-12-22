@@ -85,6 +85,7 @@ describe("the @miragon/pulse-c7-core entries", () => {
       "isGone",
       "isMissing",
       "isMultiInstanceBody",
+      "isOutcomeUnknown",
       "isRootIncident",
       "isSuspendedJob",
       "isUnknownEndpoint",

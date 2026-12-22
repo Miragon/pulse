@@ -1,5 +1,5 @@
 /**
- * The token of a write's plan (W7 (c) of #842): the first call of a destructive or bulk write
+ * The token of a write's plan (W7 (c) of #842): the first call of a write that plans
  * answers it with its plan, and only a second call that carries it writes (write-plan.ts). The
  * server holds no plan, since it is stateless and may run as replicas: the token itself says what it
  * confirms, signed with HMAC-SHA256.
@@ -239,6 +239,6 @@ export function planSignerFromEnv(env: NodeJS.ProcessEnv): PlanSigner {
 
 /** What the boot warns of where a plan tool is registered and `MCP_PLAN_KEYS` is unset. */
 export const EPHEMERAL_PLAN_KEY_WARNING =
-  `${PLAN_KEYS_ENV_VAR} is unset, so the plans of the destructive and bulk writes are signed with ` +
+  `${PLAN_KEYS_ENV_VAR} is unset, so the plans its writes answer first are signed with ` +
   "a key of this process alone: another replica, or this one after a restart, refuses a plan " +
   `made before (PLAN_TOKEN_FORGED). Set ${PLAN_KEYS_ENV_VAR} on every replica to ${KEY_HINT}.`

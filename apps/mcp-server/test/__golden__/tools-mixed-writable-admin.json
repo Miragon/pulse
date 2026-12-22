@@ -575,6 +575,9 @@
         "messageName": {
           "type": "string"
         },
+        "planToken": {
+          "type": "string"
+        },
         "processInstanceId": {
           "type": "string"
         },

@@ -144,14 +144,14 @@ function remediationRule(toolset: EngineToolset): string {
 }
 
 /**
- * The two steps of a destructive or bulk write (W7 (c) of #842), said once for every tool that
- * takes `planToken` (widget-shell's write-plan.ts); only the admin toolset registers one today,
- * the contract's cancel of either dialect among them (#842 S8), which a writable cluster's server
- * says too.
+ * The two steps of a write that plans (W7 (c) of #842), said once for every tool that takes
+ * `planToken` (widget-shell's write-plan.ts): the admin toolset's destructive and bulk ones, the
+ * contract's cancel of either dialect among them (#842 S8), which a writable cluster's server says
+ * too, and in `some` the tool whose other calls write at once.
  */
-const PLAN_RULE =
-  "- Plans: a write that takes planToken sends nothing without it and answers its plan and a " +
-  "planToken; once the user confirms the plan, call again with the same arguments plus planToken " +
+const planRule = (some = "") =>
+  `- Plans: a write that takes planToken${some} sends nothing without it and answers its plan and ` +
+  "a planToken; once the user confirms the plan, call again with the same arguments plus planToken " +
   `within ${PLAN_LIFETIME_MINUTES} minutes.`
 
 /** Only on a server with boards: where they are listed, and how one opens. */
@@ -236,7 +236,7 @@ function camunda8Instructions(input: EngineInstructionsInput): string {
     camunda8ServerRule(input.clusterWrites, input.toolset),
     INCIDENTS_BY_CAUSE_RULE,
     ...(input.clusterWrites === true ? [CLUSTER_RETRY_RULE] : []),
-    ...(input.clusterWrites === true && input.toolset === "admin" ? [PLAN_RULE] : []),
+    ...(input.clusterWrites === true && input.toolset === "admin" ? [planRule()] : []),
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
     HAND_OFF_RULE,
   ].join("\n")
@@ -272,6 +272,8 @@ export function engineInstructions(input: EngineInstructionsInput): string {
     ...(dialects.includes("c8") ? [camunda8Rule(input)] : []),
     HAND_OFF_RULE,
     remediationRule(input.toolset),
-    ...(input.toolset === "admin" ? [PLAN_RULE] : []),
+    ...(input.toolset === "read-only"
+      ? []
+      : [planRule(" (engine_correlate_message: with all=true)")]),
   ].join("\n")
 }

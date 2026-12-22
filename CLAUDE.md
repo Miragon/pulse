@@ -332,11 +332,11 @@ for every workspace package.
      read-only floor holds only `readOnlyHint` tools, and every write states `destructiveHint`,
      since MCP reads an absent hint as `true` (`src/lib/mcp/toolsets.test.ts`,
      `src/plugin.test.ts`). Fix the annotations, not the test.
-   - A write whose annotations say `destructiveHint: true`, or whose audit names a list of target
-     ids, answers a call without `planToken` with its plan, sends nothing, and writes only with the
-     token the server signed for that plan, engine and caller (W7 of #842, `needsPlan` in
-     `packages/core/widget-shell/src/write-plan.ts`; the engine module's set in
-     `packages/connectors/engine/engine-connector/src/tools/write-plans.wire.test.ts`, the
+   - A write whose annotations say `destructiveHint: true`, whose audit names a list of targets or
+     whose `plan.when` names the call answers a call without `planToken` with its plan, sends
+     nothing, and writes only with the token the server signed for that plan, engine and caller (W7
+     of #842, `needsPlan` in `packages/core/widget-shell/src/write-plan.ts`; the engine module's set
+     in `packages/connectors/engine/engine-connector/src/tools/write-plans.wire.test.ts`, the
      destructive half and the one name on the wire in
      `apps/mcp-server/test/strict-input.e2e.test.ts`).
    - Toolsets are FAIL-CLOSED: without a suffix a module runs its read-only floor unauthenticated
@@ -770,7 +770,7 @@ for every workspace package.
    - **Writes.** A write registers only through the registrar, whose toolset filter decides it
      (`withToolsetFilter`), never an ad-hoc `toolset === …` compare; a profile's `readOnly` holds
      there too, and its transport refuses a write. Each call of a write leaves the registrar's one
-     audit line, its caller, engine, target ids (`audit.targets`) and outcome, never a value
+     audit line, its caller, engine, targets (`audit.targets`) and outcome, never a value
      (`packages/core/widget-shell/src/write-audit.ts`; every engine write's in
      `packages/connectors/engine/engine-connector/src/tools/write-audit.wire.test.ts`). In a
      widget every write runs through ONE

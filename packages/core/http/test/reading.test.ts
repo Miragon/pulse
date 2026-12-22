@@ -34,6 +34,17 @@ describe("decodeText and mediaTypeOf", () => {
 })
 
 describe("problemOf", () => {
+  it.each(["GeschäftsfehlerException", "de.acme.Prüfung$Abgelehnt"])(
+    "takes %s for an exception's class: a Java name is no ASCII name",
+    (type) => {
+      const json = JSON.stringify({ type, message: "abgelehnt" })
+      expect(problemOf(body(json, "application/json"))).toStrictEqual({
+        type,
+        message: "abgelehnt",
+      })
+    },
+  )
+
   it("reads an exception's type, message and code", () => {
     const json = '{"type":"InvalidRequestException","message":"gone","code":42}'
     expect(problemOf(body(json, "application/json"))).toStrictEqual({

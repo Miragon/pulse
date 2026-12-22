@@ -33,6 +33,7 @@ export {
   createEnginePort,
   failureOf,
   isMissing,
+  isOutcomeUnknown,
   isUnknownEndpoint,
   PARALLEL,
   Slots,

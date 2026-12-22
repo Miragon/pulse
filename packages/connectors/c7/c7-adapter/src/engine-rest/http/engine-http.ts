@@ -91,14 +91,16 @@ export class EngineHttp {
     try {
       return LosslessJson.parse(text)
     } catch (error: unknown) {
-      throw new UnexpectedAnswerError(`the engine answered no JSON: ${String(error)}`)
+      throw new UnexpectedAnswerError(`the engine answered no JSON: ${String(error)}`, {
+        mayHaveApplied: request.intent === "write",
+      })
     }
   }
 
   private async answer(request: EngineRequest): Promise<string> {
     const answer = await this.exchange(request)
     if (answer.status >= 400) {
-      throw ErrorAnswers.errorOf(answer, this.context)
+      throw ErrorAnswers.errorOf(answer, { ...this.context, intent: request.intent })
     }
     return decodeText(answer)
   }

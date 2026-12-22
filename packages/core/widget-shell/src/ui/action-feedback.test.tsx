@@ -134,7 +134,7 @@ describe("failureLine", () => {
     expect(
       failureLine(
         new Error(
-          "engine prod did not respond within 30000 ms (timeout) — the POST may still have been applied; check the current state before retrying",
+          "engine prod did not respond within 30000 ms (timeout) — the POST may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it",
         ),
         "de",
       ),
@@ -144,7 +144,7 @@ describe("failureLine", () => {
     expect(
       failureLine(
         new Error(
-          "connection to engine prod failed (UND_ERR_SOCKET) — the PUT may still have been applied; check the current state before retrying",
+          "connection to engine prod failed (UND_ERR_SOCKET) — the PUT may still have been applied; check the current state before retrying, and again later while it looks unchanged: the engine may still be working on it",
         ),
         "en",
       ),

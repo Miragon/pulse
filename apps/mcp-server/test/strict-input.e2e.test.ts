@@ -120,14 +120,15 @@ describe("strict tool inputs on the wire (full surface)", () => {
   })
 
   // A plan's token has one name on every tool that answers a plan first (W7 (c) of #842). The wire
-  // shows the destructive half of the rule; which writes are bulk only their registrations say, so
-  // the engine module's set is held by `needsPlan` over them (write-plans.wire.test.ts).
-  it("takes a plan's token as planToken on every destructive write, on writes alone", () => {
+  // shows the destructive half of the rule; which other writes plan, a bulk one or one that plans
+  // only some of its calls (a message to every match), only their registrations say, so the engine
+  // module's set is held by `needsPlan` over them (write-plans.wire.test.ts).
+  it("takes a plan's token as planToken on every destructive write and the message's, on writes alone", () => {
     const names = (list: WireTool[]) => list.map(({ name }) => name).sort()
     const taking = tools.filter((tool) => "planToken" in (tool.inputSchema.properties ?? {}))
     const destructive = tools.filter((tool) => tool.annotations?.destructiveHint === true)
     expect(destructive.length).toBeGreaterThan(0)
-    expect(names(taking)).toEqual(expect.arrayContaining(names(destructive)))
+    expect(names(taking)).toEqual([...names(destructive), "engine_correlate_message"].sort())
     expect(names(taking.filter((tool) => tool.annotations?.readOnlyHint === true))).toEqual([])
     const offenders = tools.flatMap((tool) =>
       Object.keys(tool.inputSchema.properties ?? {}).filter(

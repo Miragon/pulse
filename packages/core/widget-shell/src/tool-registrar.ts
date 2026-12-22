@@ -51,7 +51,7 @@ export interface ToolConfig<TClient, TShape extends ToolShape = ToolShape> {
    */
   handler: (client: TClient, args: ToolArgs<TShape>, ctx?: ServerContext) => Promise<unknown>
   /**
-   * What a write's audit line names (write-audit.ts): the arguments that hold its target ids and
+   * What a write's audit line names (write-audit.ts): the arguments that say what it acts on and
    * its reason, the engine it goes to, which failures refused it and what its texts mask. Every
    * write logs its line, with or without this; a read logs none.
    */
@@ -59,7 +59,7 @@ export interface ToolConfig<TClient, TShape extends ToolShape = ToolShape> {
   /**
    * What the plan of a destructive or bulk write shows (write-plan.ts): the requests it sends and
    * the engine it goes to. Such a write answers a call without `planToken` with its plan, with or
-   * without this; any other tool ignores it.
+   * without this; of any other write only the calls `when` names do, and a read ignores it.
    */
   plan?: WritePlan<TClient, ToolArgs<TShape>>
 }
@@ -135,15 +135,14 @@ function plannedHandler<TClient, TShape extends ToolShape>(
   config: ToolConfig<TClient, TShape>,
   plans: PlanSigner | undefined,
 ) {
-  if (!needsPlan(config as never)) {
-    return { handler: withWriteAudit(config, config.handler), input: config.inputSchema ?? {} }
-  }
+  const direct = withWriteAudit(config, config.handler)
+  if (!needsPlan(config as never)) return { handler: direct, input: config.inputSchema ?? {} }
   checkPlannedTool(config as never)
   const signer = plans ?? bootPlans ?? (processPlans ??= createPlanSigner())
-  const write = withWriteAudit(config, confirmedWrite(config, signer, config.handler))
+  const confirmed = withWriteAudit(config, confirmedWrite(config, signer, config.handler))
   const step = withPlanAudit(config, planStep(config, signer))
   return {
-    handler: plannedFirst(config, signer, write, step),
+    handler: plannedFirst(config, signer, { confirmed, step, direct }),
     input: plannedInput(config.inputSchema),
   }
 }
@@ -152,8 +151,8 @@ function plannedHandler<TClient, TShape extends ToolShape>(
  * Every operations tool registers here (CLAUDE.md invariant 1), through the SDK's `registerTool`:
  * strict input (an unknown key is a tool error naming the valid keys), a throw as
  * `[code] message`, the result mirrored into `structuredContent`, one audit line per call of a
- * write (write-audit.ts), and a destructive or bulk write behind its plan (write-plan.ts). The
- * handler gets `(client, args, ctx)`.
+ * write (write-audit.ts), and a destructive or bulk write, or a call its `plan.when` names, behind
+ * its plan (write-plan.ts). The handler gets `(client, args, ctx)`.
  */
 export function createToolRegistrar<TClient>(
   server: ModuleServer,

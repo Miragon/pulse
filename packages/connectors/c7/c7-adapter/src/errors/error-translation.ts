@@ -10,6 +10,9 @@ import { Redaction } from "../writing/redaction.js"
 
 type Refusal = "byEngine" | "beforeWork"
 
+const MAY_HAVE_APPLIED =
+  "The engine may have applied the change, so check its state before you try again."
+
 const WITHOUT_STATUS: Readonly<Record<EngineRequestFailure, RuntimeFailure>> = {
   refused: "misconfigured",
   readOnly: "unsupported",
@@ -31,7 +34,11 @@ export class ErrorTranslation {
   }
 
   static runtimeError(error: unknown): RuntimeError {
-    return ErrorTranslation.runtimeErrorOf(error, Redaction.NOTHING)
+    return ErrorTranslation.runtimeErrorOf(
+      error,
+      Redaction.NOTHING,
+      EngineRequestError.hintOf(error),
+    )
   }
 
   static async commanded<Result>(
@@ -56,22 +63,35 @@ export class ErrorTranslation {
     }
   }
 
-  static isRefusal(error: unknown): boolean {
-    return ErrorTranslation.isRefused(error, "byEngine")
+  static isErrorAnswer(error: unknown): boolean {
+    const status = EngineRequestError.statusOf(error)
+    return status !== undefined && status >= 400 && status !== 401 && status !== 403
   }
 
-  private static runtimeErrorOf(error: unknown, redaction: Redaction): RuntimeError {
+  static mayHaveApplied(error: unknown): boolean {
+    const failed = error instanceof EngineRequestError || error instanceof UnexpectedAnswerError
+    return failed && error.mayHaveApplied
+  }
+
+  private static runtimeErrorOf(
+    error: unknown,
+    redaction: Redaction,
+    hint: string | undefined,
+  ): RuntimeError {
+    const details = { cause: error, ...Present.fields({ hint }) }
     if (error instanceof EngineRequestError) {
       return new RuntimeError(
         ErrorTranslation.failureOf(error),
         ErrorTranslation.shown(error.message, redaction),
-        { cause: error, ...Present.fields({ hint: error.hint }) },
+        details,
       )
     }
     const message = error instanceof UnexpectedAnswerError ? error.message : String(error)
-    return new RuntimeError("unexpectedResponse", ErrorTranslation.shown(message, redaction), {
-      cause: error,
-    })
+    return new RuntimeError(
+      "unexpectedResponse",
+      ErrorTranslation.shown(message, redaction),
+      details,
+    )
   }
 
   private static failureOf(error: EngineRequestError): RuntimeFailure {
@@ -90,11 +110,18 @@ export class ErrorTranslation {
   }
 
   private static isRefused(error: unknown, refusal: Refusal): boolean {
-    const status = EngineRequestError.statusOf(error)
-    if (status === undefined || status === 401 || status === 403 || status < 400) {
+    if (!ErrorTranslation.isErrorAnswer(error) || EngineRequestError.namesNoException(error)) {
       return false
     }
-    return refusal === "byEngine" || status < 500
+    return refusal === "byEngine" || (EngineRequestError.statusOf(error) ?? 0) < 500
+  }
+
+  private static hintOf(error: unknown, refusal: Refusal): string | undefined {
+    const hint = EngineRequestError.hintOf(error)
+    if (refusal === "beforeWork" || !ErrorTranslation.mayHaveApplied(error)) {
+      return hint
+    }
+    return hint === undefined ? MAY_HAVE_APPLIED : `${MAY_HAVE_APPLIED} ${hint}`
   }
 
   private static commandErrorOf(
@@ -110,7 +137,8 @@ export class ErrorTranslation {
       })
     }
     if (!RuntimeError.is(error)) {
-      return ErrorTranslation.runtimeErrorOf(error, redaction)
+      const hint = ErrorTranslation.hintOf(error, refusal)
+      return ErrorTranslation.runtimeErrorOf(error, redaction, hint)
     }
     return new RuntimeError(error.failure, redaction.applyTo(error.message), {
       cause: error,

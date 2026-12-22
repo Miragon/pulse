@@ -49,6 +49,7 @@ import { installMcpRequestContext } from "./request-context.js"
 import { REQUEST_LOG_LEVEL_ENV_VAR, requestLogLevelWarning } from "./request-log.js"
 import { createModuleRegistry, type ModuleRegistrations } from "./tool-registration.js"
 import { registeringWith } from "./tool-registrar.js"
+import { endOpenWrites } from "./write-audit.js"
 import { UNAUTHENTICATED_WRITES_ENV_VAR } from "./unauthenticated-writes.js"
 import { viewPrelude } from "./protocol/view-name.js"
 import { labelBootError } from "./boot-error.js"
@@ -368,6 +369,9 @@ async function drain(ctx: DrainContext): Promise<void> {
       `[${label}] Drain timed out after ${ctx.drainTimeoutMs}ms: closing ${listener.inFlight} request(s)`,
     )
   }
+  // Before the close aborts them; also after a drain that found nothing in flight, since a write
+  // whose client had left goes on without its request.
+  endOpenWrites()
   // Closing the MCP handler before the sockets ends streams cleanly instead of resetting them.
   await app.close().catch((error: unknown) => console.error(`[${label}] close failed:`, error))
   server.closeAllConnections()

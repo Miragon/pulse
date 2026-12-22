@@ -68,7 +68,9 @@ missing.
   missing-resource rule (an engine 404 whose exception type is neither `NotFoundException` nor
   `QueryParamException`), so a wrong REST root fails loud instead of reading as "none";
   `isUnknownEndpoint(failure)` tells a 404 that is no engine answer, for a hint to check the REST
-  root.
+  root. `isOutcomeUnknown(failure)` tells a write's 500 that names no exception and any status above
+  it (a proxy's 502 or 504), whose write may have been applied: report it so, and read the state
+  before you send it again.
 - **Inspect:** `inspectInstance(port, selection, options)` selects an instance by id, by business
   key or by key with `latest`, and loads its wait states with their ids, root-cause incidents,
   called instances, optionally variables, the history timeline (read whole, by POST in

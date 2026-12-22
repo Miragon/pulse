@@ -28,7 +28,7 @@ const WRITES = [
   {
     name: "engine_change_variable",
     args: { processInstanceId: INSTANCE_KEY, variableName: "amount", valueJson: "43" },
-    ids: `processInstanceId="${INSTANCE_KEY}"`,
+    ids: `processInstanceId="${INSTANCE_KEY}" variableName="amount"`,
   },
   {
     name: "engine_cancel_process_instance",

@@ -56,7 +56,7 @@ export function planAnswer(ctx?: ServerContext): { token: string; run: boolean }
   return { token: state, run: acceptedContent(ctx?.mcpReq.inputResponses, CONFIRM)?.[RUN] === true }
 }
 
-/** The plan in one sentence: the tool, where it goes, what it sends and on what. */
+/** The plan in its sentences: the tool, where it goes, what it sends and on what, its reach. */
 function wordsOf({ plan }: ShownPlan): string {
   const where =
     plan.environment === undefined ? plan.engine : `${plan.engine} (${plan.environment})`
@@ -67,6 +67,7 @@ function wordsOf({ plan }: ShownPlan): string {
   return (
     `${plan.tool}${where === undefined ? "" : ` on ${where}`}` +
     `${sends === "" ? "" : ` sends ${sends}`}${ids.length === 0 ? "" : ` for ${ids.join(", ")}`}. ` +
+    `${plan.reach === undefined ? "" : `It reaches ${plan.reach}. `}` +
     "Nothing was sent yet."
   )
 }

@@ -5,6 +5,7 @@ import {
   type EngineTransport,
   failureOf,
   isMissing,
+  isOutcomeUnknown,
   isUnknownEndpoint,
   type OperationInput,
   pageQuery,
@@ -92,6 +93,53 @@ describe("isUnknownEndpoint", () => {
     expect(isUnknownEndpoint({ status: 500 })).toBe(false)
     expect(isUnknownEndpoint({ status: 400, engineType: "NotFoundException" })).toBe(false)
     expect(isUnknownEndpoint(undefined)).toBe(false)
+  })
+})
+
+describe("isOutcomeUnknown", () => {
+  it.each([500, 502, 503, 504, 599])(
+    "is true for a %i that names no engine exception",
+    (status) => {
+      expect(isOutcomeUnknown({ status })).toBe(true)
+      expect(isOutcomeUnknown({ status, engineMessage: "upstream timed out" })).toBe(true)
+    },
+  )
+
+  it.each(["about:blank", "https://example.com/errors/timeout", "error", "", "Exceptional thing"])(
+    "takes the type %j of a gateway for no engine exception",
+    (engineType) => {
+      expect(isOutcomeUnknown({ status: 500, engineType })).toBe(true)
+    },
+  )
+
+  it.each([501, 502, 503, 504])(
+    "is true for a gateway's %i, also where its body states an exception of its own",
+    (status) => {
+      expect(isOutcomeUnknown({ status, engineType: "TimeoutException" })).toBe(true)
+      expect(isOutcomeUnknown({ status, engineType: "GatewayTimeoutError" })).toBe(true)
+    },
+  )
+
+  it.each([
+    "ProcessEngineException",
+    "NullValueException",
+    "OutOfMemoryError",
+    "org.acme.$MyException",
+    // The simple names of what a delegate's Spring client throws, as CIB seven answers them.
+    "NotFound",
+    "GatewayTimeout",
+    "HttpClientErrorException$NotFound",
+    "GeschäftsfehlerException",
+    "de.acme.prüfung.ÄnderungAbgelehnt",
+  ])("is false for the engine's own %s, which it rolled back", (engineType) => {
+    expect(isOutcomeUnknown({ status: 500, engineType })).toBe(false)
+  })
+
+  it("is false below 500 and for no answer at all", () => {
+    expect(isOutcomeUnknown({ status: 499 })).toBe(false)
+    expect(isOutcomeUnknown({ status: 404 })).toBe(false)
+    expect(isOutcomeUnknown({ status: 401 })).toBe(false)
+    expect(isOutcomeUnknown(undefined)).toBe(false)
   })
 })
 
