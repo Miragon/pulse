@@ -61,8 +61,10 @@ overrides:
   # The docs site (docs/): VitePress 1.6.4 asks for vite ^5.4.14, below the fix
   # for the server.fs.deny bypass. An exact pin, not a range: it is the vite the
   # Miragon docs kit (@miragon/docs-starter) is built and tested with, and it
-  # moves only with a release of the kit (Miragon/brand-toolbox, kits/docs/example).
-  "vitepress>vite": 6.4.5
+  # moves only with a release of the kit (Miragon/brand-toolbox, kits/docs/example),
+  # but for a security fix: 6.4.6 is ahead of the kit's 6.4.5 (remote code execution
+  # through a network-exposed dev server, GHSA-p4f5-76q4-ffq7).
+  "vitepress>vite": 6.4.6
 
 peerDependencyRules:
   allowedVersions:
