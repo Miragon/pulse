@@ -978,17 +978,19 @@ jobs:
             fi
           done
 
+      - name: Validate the marketplace and every plugin
+        uses: Miragon/actions/validate-plugins@55d8928074c014e92dc1446023b7e00a6da3e7e5 # v1.1.0
+
       - name: Install Claude Code
         run: npm install --global --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@stable
 
-      # Every source the marketplace lists, as a plugin and, from the folder holding it, as its
-      # skills: a source the marketplace names that is gone fails here. A plugin it installs from
-      # this repository at a release's tag (pulse-artifact, a git-subdir source) is validated in
-      # its folder here, as the next release tags it.
-      - name: Validate the marketplace, its plugins and their skills
+      # The skills of every source the marketplace lists, from the folder holding it, which the
+      # action above does not read: a source the marketplace names that is gone fails here. A plugin
+      # it installs from this repository at a release's tag (pulse-artifact, a git-subdir source) is
+      # validated in its folder here, as the next release tags it.
+      - name: Validate the skill in the folder of each plugin
         run: |
           claude --version
-          claude plugin validate --strict .
           mapfile -t sources < <(jq -r '.plugins[].source | if type == "string" then . else "./" + .path end' .claude-plugin/marketplace.json)
           if [ "${#sources[@]}" -eq 0 ]; then
             echo "::error::.claude-plugin/marketplace.json lists no plugin"
@@ -999,7 +1001,6 @@ jobs:
               echo "::error::.claude-plugin/marketplace.json lists ${source}, which holds no .claude-plugin/plugin.json"
               exit 1
             fi
-            claude plugin validate --strict "$source"
             claude plugin validate --strict "$(dirname "$source")"
           done
 
