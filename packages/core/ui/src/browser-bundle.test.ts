@@ -119,10 +119,10 @@ describe("the entries beside pulse-ui.js", () => {
     const exports = Object.values(bundle.results["lucide.js"]?.metafile.outputs ?? {}).flatMap(
       (output) => output.exports,
     )
-    // `default` is the test runner's interop for an ES module, which lucide-react has none of.
+    // `default` and `module.exports` are the interop names of the CommonJS build Node loads here.
     expect(exports.sort()).toEqual(
       Object.keys(lucide)
-        .filter((name) => name !== "default")
+        .filter((name) => name !== "default" && name !== "module.exports")
         .sort(),
     )
   })

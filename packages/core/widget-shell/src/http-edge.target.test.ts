@@ -19,7 +19,7 @@ describe("isNormalTarget", () => {
     "/mcp",
     "/health/live",
     "/.well-known/oauth-protected-resource/mcp",
-    "/fonts/geist-5.3.0/geist-latin-wght-normal.woff2",
+    "/fonts/geist-5.3.1/geist-latin-wght-normal.woff2",
     // A query is the app's, whatever it holds.
     "/mcp?",
     "/mcp?x=1",

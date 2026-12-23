@@ -81,7 +81,7 @@ describe("HostDocument", () => {
     })
     const served = document.getElementById(SERVED_FONTS_STYLE_ID)!
     expect(served.textContent).toContain(
-      'url("https://mcp.example.com/fonts/geist-5.3.0/geist-latin-wght-normal.woff2")',
+      'url("https://mcp.example.com/fonts/geist-5.3.1/geist-latin-wght-normal.woff2")',
     )
     const styles = [...document.head.querySelectorAll("style")].map((style) => style.id)
     expect(styles.indexOf(SERVED_FONTS_STYLE_ID)).toBeLessThan(styles.indexOf("__mcp-host-fonts"))
