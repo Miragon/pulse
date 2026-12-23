@@ -22,6 +22,9 @@ overrides:
   # spawns, and the image runs on Linux. 7.1.2, not 7.1.1, which broke a batch file found in PATH
   # that looks for its own files, such as Gradle's.
   cross-spawn: "^7.1.2"
+  # via @hey-api/shared (the c7 SDK's codegen), which pins 7.8.4 exactly: denial of service in
+  # range parsing (GHSA-rfgr-cjwv-66j6)
+  "@hey-api/shared>semver": "^7.8.6"
   # via the Stryker toolchain: qs.stringify DoS + array-limit bypass
   qs: "^6.16.0"
   # via @hey-api/json-schema-ref-parser (SDK codegen): quadratic CPU in !!omap
@@ -61,9 +64,7 @@ overrides:
   # The docs site (docs/): VitePress 1.6.4 asks for vite ^5.4.14, below the fix
   # for the server.fs.deny bypass. An exact pin, not a range: it is the vite the
   # Miragon docs kit (@miragon/docs-starter) is built and tested with, and it
-  # moves only with a release of the kit (Miragon/brand-toolbox, kits/docs/example),
-  # but for a security fix: 6.4.6 is ahead of the kit's 6.4.5 (remote code execution
-  # through a network-exposed dev server, GHSA-p4f5-76q4-ffq7).
+  # moves only with a release of the kit (Miragon/brand-toolbox, kits/docs/example).
   "vitepress>vite": 6.4.6
 
 # Dependabot hands its cooldown (.github/dependabot.yml) to pnpm as a minimum release age for the
