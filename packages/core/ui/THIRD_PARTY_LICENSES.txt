@@ -11,33 +11,32 @@ inlines into dist/browser/pulse-ui.css, whose text dist/browser/pulse-ui-css.js 
 
 Works of others in the browser bundle:
 
-  @radix-ui/primitive 1.2.0                      MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-checkbox 1.4.1                 MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-collection 1.2.0               MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-compose-refs 1.1.5             MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-context 1.3.0                  MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-dialog 1.3.1                   MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-direction 1.2.0                MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-dismissable-layer 1.2.1        MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-focus-guards 1.2.0             MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-focus-scope 1.3.1              MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-id 1.1.4                       MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-label 2.1.17                   MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-portal 1.2.0                   MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-presence 1.1.11                MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-primitive 2.2.0                MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-progress 1.2.1                 MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-roving-focus 1.2.1             MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-slot 1.5.0                     MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-switch 1.4.1                   MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-tabs 1.2.1                     MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-use-callback-ref 1.1.5         MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-use-controllable-state 1.3.0   MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-use-effect-event 0.0.5         MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-use-is-hydrated 0.1.3          MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-use-layout-effect 1.1.4        MIT                      dist/browser/pulse-ui.js
-  @radix-ui/react-use-size 1.1.5                 MIT                      dist/browser/pulse-ui.js
-  aria-hidden 1.2.6                              MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-checkbox 1.4.6                 MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-collection 1.2.4               MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-compose-refs 1.1.7             MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-context 1.3.2                  MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-dialog 1.3.6                   MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-direction 1.2.2                MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-dismissable-layer 1.2.5        MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-focus-guards 1.2.2             MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-focus-scope 1.3.5              MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-id 1.1.7                       MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-label 2.1.21                   MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-portal 1.3.1                   MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-presence 1.1.15                MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-primitive 2.2.4                MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-progress 1.2.5                 MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-roving-focus 1.2.6             MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-slot 1.5.4                     MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-switch 1.4.6                   MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-tabs 1.2.6                     MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-use-callback-ref 1.1.7         MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-use-controllable-state 1.3.4   MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-use-effect-event 0.0.7         MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-use-is-hydrated 0.1.5          MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-use-layout-effect 1.1.6        MIT                      dist/browser/pulse-ui.js
+  @radix-ui/react-use-size 1.1.8                 MIT                      dist/browser/pulse-ui.js
+  @radix-ui/utils 0.0.6                          MIT                      dist/browser/pulse-ui.js
   bpmn-js 18.33.1                                SEE LICENSE IN LICENSE   dist/browser/pulse-ui-bpmn.js
   bpmn-moddle 10.3.1                             MIT                      dist/browser/pulse-ui-bpmn.js
   class-variance-authority 0.7.1                 Apache-2.0               dist/browser/pulse-ui.js
@@ -73,7 +72,7 @@ Works of others in the browser bundle:
   use-sidecar 1.1.3                              MIT                      dist/browser/pulse-ui.js
 
 ================================================================================
-@radix-ui/primitive 1.2.0
+@radix-ui/react-checkbox 1.4.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -103,7 +102,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-checkbox 1.4.1
+@radix-ui/react-collection 1.2.4
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -133,7 +132,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-collection 1.2.0
+@radix-ui/react-compose-refs 1.1.7
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -163,7 +162,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-compose-refs 1.1.5
+@radix-ui/react-context 1.3.2
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -193,7 +192,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-context 1.3.0
+@radix-ui/react-dialog 1.3.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -223,7 +222,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-dialog 1.3.1
+@radix-ui/react-direction 1.2.2
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -253,7 +252,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-direction 1.2.0
+@radix-ui/react-dismissable-layer 1.2.5
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -283,7 +282,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-dismissable-layer 1.2.1
+@radix-ui/react-focus-guards 1.2.2
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -313,7 +312,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-focus-guards 1.2.0
+@radix-ui/react-focus-scope 1.3.5
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -343,7 +342,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-focus-scope 1.3.1
+@radix-ui/react-id 1.1.7
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -373,7 +372,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-id 1.1.4
+@radix-ui/react-label 2.1.21
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -403,7 +402,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-label 2.1.17
+@radix-ui/react-portal 1.3.1
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -433,7 +432,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-portal 1.2.0
+@radix-ui/react-presence 1.1.15
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -463,7 +462,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-presence 1.1.11
+@radix-ui/react-primitive 2.2.4
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -493,7 +492,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-primitive 2.2.0
+@radix-ui/react-progress 1.2.5
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -523,7 +522,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-progress 1.2.1
+@radix-ui/react-roving-focus 1.2.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -553,7 +552,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-roving-focus 1.2.1
+@radix-ui/react-slot 1.5.4
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -583,7 +582,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-slot 1.5.0
+@radix-ui/react-switch 1.4.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -613,7 +612,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-switch 1.4.1
+@radix-ui/react-tabs 1.2.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -643,7 +642,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-tabs 1.2.1
+@radix-ui/react-use-callback-ref 1.1.7
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -673,7 +672,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-callback-ref 1.1.5
+@radix-ui/react-use-controllable-state 1.3.4
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -703,7 +702,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-controllable-state 1.3.0
+@radix-ui/react-use-effect-event 0.0.7
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -733,7 +732,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-effect-event 0.0.5
+@radix-ui/react-use-is-hydrated 0.1.5
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -763,7 +762,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-is-hydrated 0.1.3
+@radix-ui/react-use-layout-effect 1.1.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -793,7 +792,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-layout-effect 1.1.4
+@radix-ui/react-use-size 1.1.8
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -823,7 +822,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@radix-ui/react-use-size 1.1.5
+@radix-ui/utils 0.0.6
 Licence: MIT
 In: dist/browser/pulse-ui.js
 Source: https://github.com/radix-ui/primitives
@@ -833,36 +832,6 @@ Source: https://github.com/radix-ui/primitives
 MIT License
 
 Copyright (c) 2022 WorkOS
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-================================================================================
-aria-hidden 1.2.6
-Licence: MIT
-In: dist/browser/pulse-ui.js
-Source: https://github.com/theKashey/aria-hidden
-
---- LICENSE ---
-
-MIT License
-
-Copyright (c) 2017 Anton Korzunov
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
