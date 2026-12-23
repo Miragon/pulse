@@ -64,6 +64,12 @@ overrides:
   # moves only with a release of the kit (Miragon/brand-toolbox, kits/docs/example).
   "vitepress>vite": 6.4.5
 
+# Dependabot hands its cooldown (.github/dependabot.yml) to pnpm as a minimum release age for the
+# whole lockfile, not only for what it bumps. Miragon's own packages are pinned the day they are
+# released, so without this one of them blocks every npm update of the workspace for days.
+minimumReleaseAgeExclude:
+  - "@miragon/*"
+
 peerDependencyRules:
   allowedVersions:
     # vitepress-plugin-mermaid 2.0.17 asks for mermaid 10 or 11; the Miragon docs kit pins 12.
