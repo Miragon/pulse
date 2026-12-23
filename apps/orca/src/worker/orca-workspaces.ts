@@ -28,9 +28,7 @@ export class OrcaWorkspaces {
     const context = this.focused ?? (await this.readContext())
     const match = local.find(
       (workspace) =>
-        context !== null &&
-        workspace.name === context.displayName &&
-        (workspace.branch ?? "") === context.branch,
+        workspace.name === context?.displayName && (workspace.branch ?? "") === context.branch,
     )
     return match ?? local[0]
   }

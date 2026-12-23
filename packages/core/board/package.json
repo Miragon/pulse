@@ -75,8 +75,8 @@
   },
   "devDependencies": {
     "@miragon/pulse-engine-core": "workspace:*",
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "ajv": "8.20.0",
     "typescript": "6.0.3",
     "vitest": "5.1.2"

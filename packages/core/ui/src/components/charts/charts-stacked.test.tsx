@@ -186,7 +186,7 @@ describe("a stack it cannot draw honestly", () => {
     ],
     ["no whole's name", { stack: {} as never }, /stack is \{ label \}.*never \{\}/],
   ] as const)("refuses %s with a RangeError", (_, props, message) => {
-    expect(() => stacked(props as Partial<BarChartProps>)).toThrow(message)
+    expect(() => stacked(props)).toThrow(message)
   })
 
   it("fails its section alone, its words the kit's, the next section drawn", () => {

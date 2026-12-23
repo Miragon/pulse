@@ -69,8 +69,8 @@
     "lint:fix": "eslint src test --fix"
   },
   "devDependencies": {
-    "@stryker-mutator/core": "10.1.1",
-    "@stryker-mutator/vitest-runner": "10.1.1",
+    "@stryker-mutator/core": "10.2.0",
+    "@stryker-mutator/vitest-runner": "10.2.0",
     "@types/node": "22.20.7",
     "fast-check": "4.11.1",
     "typescript": "6.0.3",

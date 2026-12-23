@@ -70,7 +70,7 @@ function renderOn(
           client={createTestQueryClient()}
           locale={locale}
           onModelContext={(text) => contexts.push(text)}
-          onHostAction={(action) => actions.push(action as (typeof actions)[number])}
+          onHostAction={(action) => actions.push(action)}
         >
           <InstanceDetailWidget
             data={data}

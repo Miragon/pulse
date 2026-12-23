@@ -59,7 +59,7 @@ Works of others in the view bundle:
   react-remove-scroll 2.7.2                      MIT                      the view bundle
   react-remove-scroll-bar 2.3.8                  MIT                      the view bundle
   react-style-singleton 2.2.3                    MIT                      the view bundle
-  rolldown 1.3.4                                 MIT                      the view bundle
+  rolldown 1.5.1                                 MIT                      the view bundle
   saxen 11.2.0                                   MIT                      the view bundle
   scheduler 0.28.0                               MIT                      the view bundle
   shadcn/ui new-york-v4                          MIT                      the view bundle
@@ -2360,7 +2360,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-rolldown 1.3.4
+rolldown 1.5.1
 Licence: MIT
 In: the view bundle
 Holds: the runtime helpers rolldown, Vite's bundler, writes into the bundle

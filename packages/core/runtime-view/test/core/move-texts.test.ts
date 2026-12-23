@@ -91,9 +91,10 @@ describe("the outcome of a move", () => {
     [{ waitStates: [wait("Ship")] }, "info", "Moved to Pack; now waiting at Ship."],
     [{}, "info", "Moved to Pack."],
   ] as const)("after %o is %s: %s", (overrides, tone, title) => {
-    expect(
-      MoveOutcomes.after(OPTION, PACK, BEFORE, viewWith(overrides as Partial<InstanceView>)),
-    ).toMatchObject({ tone, title })
+    expect(MoveOutcomes.after(OPTION, PACK, BEFORE, viewWith(overrides))).toMatchObject({
+      tone,
+      title,
+    })
   })
 
   test("names only a wait the move created, not a token that waited before", () => {

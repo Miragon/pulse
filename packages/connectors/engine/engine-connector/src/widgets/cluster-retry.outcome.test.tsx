@@ -54,7 +54,7 @@ function renderOn(
         tools={{ [ENGINE_WIDGET_ACTIONS_DATA]: gate, ...tools }}
         client={client}
         onModelContext={(text) => contexts.push(text)}
-        onHostAction={(action) => actions.push(action as (typeof actions)[number])}
+        onHostAction={(action) => actions.push(action)}
       >
         <InstanceDetailWidget
           data={RETRYABLE_INSTANCE}
