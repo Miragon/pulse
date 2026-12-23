@@ -34,7 +34,7 @@
     "@miragon/pulse-engine-core": "workspace:*",
     "@miragon/pulse-http": "workspace:*",
     "@miragon/pulse-runtime-view": "workspace:*",
-    "zeebe-bpmn-moddle": "2.0.0"
+    "zeebe-bpmn-moddle": "2.1.0"
   },
   "devDependencies": {
     "@miragon/pulse-board": "workspace:*",
