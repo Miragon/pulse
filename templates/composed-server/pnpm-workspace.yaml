@@ -8,3 +8,8 @@ packages:
 # Keep it on even when pnpm's hint says otherwise: a third-party peer you accept gets a
 # peerDependencyRules.allowedVersions entry here, never a downgrade.
 strictPeerDependencies: true
+
+# The @miragon/pulse-* pins move the day a release is out. Where a minimum release age applies
+# (Dependabot's cooldown sets one), it would block every other update until they are old enough.
+minimumReleaseAgeExclude:
+  - "@miragon/pulse-*"

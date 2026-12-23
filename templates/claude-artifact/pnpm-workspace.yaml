@@ -5,3 +5,8 @@ packages:
 # @miragon/pulse-* package bumped alone leaves a package next to a peer it was never built with.
 # Upgrade every @miragon/pulse-* pin in package.json together, to one version.
 strictPeerDependencies: true
+
+# The @miragon/pulse-* pins move the day a release is out. Where a minimum release age applies
+# (Dependabot's cooldown sets one), it would block every other update until they are old enough.
+minimumReleaseAgeExclude:
+  - "@miragon/pulse-*"
