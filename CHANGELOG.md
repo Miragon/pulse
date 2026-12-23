@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.46.1](https://github.com/Miragon/pulse/compare/v0.46.0...v0.46.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* bump hono from 4.13.26 to 4.13.28 ([#991](https://github.com/Miragon/pulse/issues/991)) ([d74977e](https://github.com/Miragon/pulse/commit/d74977e9eac4880ec8a117e49c443eba99718184))
+* **deps:** bump the UI libraries, the fonts and jose ([#1009](https://github.com/Miragon/pulse/issues/1009)) ([b9042ad](https://github.com/Miragon/pulse/commit/b9042ad749649bab46150b8af139949cced4270e))
+* **deps:** move radix-ui to 1.9 ([#1010](https://github.com/Miragon/pulse/issues/1010)) ([3e1876b](https://github.com/Miragon/pulse/commit/3e1876b62a87d144bde1e747c285ebd61aef97d2))
+* **deps:** move semver past its advisory ([#1014](https://github.com/Miragon/pulse/issues/1014)) ([ed44168](https://github.com/Miragon/pulse/commit/ed441683c3425344b8db9799d2acb24e48ab2a4f))
+* **deps:** move the docs site to vite 6.4.6 ([#1003](https://github.com/Miragon/pulse/issues/1003)) ([2219fe7](https://github.com/Miragon/pulse/commit/2219fe7961aad2847f3828b014f09926b739c42f))
+* **deps:** move the MCP SDK line to 2.6 ([#1004](https://github.com/Miragon/pulse/issues/1004)) ([ff372c1](https://github.com/Miragon/pulse/commit/ff372c167b70c772071a9b8cd0908770c2946d79))
+
 ## [0.46.0](https://github.com/Miragon/pulse/compare/v0.45.1...v0.46.0) (2026-12-22)
 
 
