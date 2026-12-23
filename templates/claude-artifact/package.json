@@ -25,7 +25,7 @@
   },
   "devDependencies": {
     "@miragon/pulse-profile": "0.46.0",
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.6.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.7",
