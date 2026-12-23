@@ -11,15 +11,15 @@ writes this file from the metafile of the bundle's build.
 
 Works of others in the browser bundle:
 
-  @tanstack/query-core 5.108.4    MIT   dist/browser/claude-artifact.js
-  @tanstack/react-query 5.108.4   MIT   dist/browser/claude-artifact.js
+  @tanstack/query-core 5.108.9    MIT   dist/browser/claude-artifact.js
+  @tanstack/react-query 5.108.9   MIT   dist/browser/claude-artifact.js
 
 Its modules also hold the Standard Schema interface (src/ui/page-reads/standard-schema.ts and
 its declaration in dist/ui/page-reads/), copied from @standard-schema/spec 1.1.0 as that spec
 offers, under the MIT licence, Copyright (c) 2024 Colin McDonnell, whose notice both carry.
 
 ================================================================================
-@tanstack/query-core 5.108.4
+@tanstack/query-core 5.108.9
 Licence: MIT
 In: dist/browser/claude-artifact.js
 Source: https://github.com/TanStack/query
@@ -49,7 +49,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-@tanstack/react-query 5.108.4
+@tanstack/react-query 5.108.9
 Licence: MIT
 In: dist/browser/claude-artifact.js
 Source: https://github.com/TanStack/query

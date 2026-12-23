@@ -83,8 +83,8 @@ describe("installFontAssets", () => {
     const { host, routes } = fakeHost()
     const installed = installFontAssets(host)
     expect(installed).toEqual([
-      "/fonts/geist-5.3.0/geist-latin-wght-normal.woff2",
-      "/fonts/geist-5.3.0/geist-mono-latin-wght-normal.woff2",
+      "/fonts/geist-5.3.1/geist-latin-wght-normal.woff2",
+      "/fonts/geist-5.3.1/geist-mono-latin-wght-normal.woff2",
     ])
     expect([...routes.keys()]).toEqual(installed)
     // A fresh Response per request: a body can be read only once.

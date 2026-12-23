@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { declareServedFonts, SERVED_FONTS_STYLE_ID } from "./declare-served-fonts.js"
 
 const PUBLIC_BASE = "https://mcp.example.com/mcp/assets/"
-const FONT_BASE = "https://mcp.example.com/fonts/geist-5.3.0"
+const FONT_BASE = "https://mcp.example.com/fonts/geist-5.3.1"
 
 const declared = () => document.getElementById(SERVED_FONTS_STYLE_ID)
 

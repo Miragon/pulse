@@ -202,7 +202,7 @@ describe("ViewRoot: the host's own result", () => {
     expect(root.style.getPropertyValue("--host-font-sans")).toBe("HostSans, sans-serif")
     expect(document.getElementById("__mcp-host-fonts")?.textContent).toContain("HostSans")
     expect(document.getElementById(SERVED_FONTS_STYLE_ID)?.textContent).toContain(
-      "https://mcp.example.com/fonts/geist-5.3.0/",
+      "https://mcp.example.com/fonts/geist-5.3.1/",
     )
     expect(root.style.height).toBe("100%")
 
