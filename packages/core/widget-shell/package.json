@@ -126,7 +126,7 @@
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/server": "2.4.0",
-    "hono": "4.13.23",
+    "hono": "4.13.26",
     "jose": "6.2.18",
     "prom-client": "15.1.3"
   }
