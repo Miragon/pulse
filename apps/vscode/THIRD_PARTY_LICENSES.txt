@@ -33,7 +33,8 @@ Works of others in the bundles:
   @radix-ui/react-use-layout-effect 1.1.4        MIT                      the webview
   @radix-ui/react-use-size 1.1.5                 MIT                      the webview
   bpmn-js 18.33.1                                SEE LICENSE IN LICENSE   the webview
-  bpmn-moddle 10.3.1                             MIT                      the extension host and the webview
+  bpmn-moddle 10.4.0                             MIT                      the extension host
+  bpmn-moddle 10.3.1                             MIT                      the webview
   camunda-bpmn-moddle 8.0.2                      MIT                      the extension host
   class-variance-authority 0.7.1                 Apache-2.0               the webview
   clsx 2.1.1                                     MIT                      the webview
@@ -47,7 +48,8 @@ Works of others in the bundles:
   min-dash 5.1.0                                 MIT                      the extension host and the webview
   min-dom 5.3.0                                  MIT                      the webview
   moddle 8.2.1                                   MIT                      the extension host and the webview
-  moddle-xml 12.3.1                              MIT                      the extension host and the webview
+  moddle-xml 13.0.0                              MIT                      the extension host
+  moddle-xml 12.3.1                              MIT                      the webview
   object-refs 0.4.0                              MIT                      the webview
   path-intersection 4.2.1                        MIT                      the webview
   react 19.3.1                                   MIT                      the webview
@@ -59,7 +61,7 @@ Works of others in the bundles:
   tailwindcss 4.3.5                              MIT                      the webview
   tiny-svg 4.1.4                                 MIT                      the webview
   tw-animate-css 1.4.0                           MIT                      the webview
-  zeebe-bpmn-moddle 2.0.0                        MIT                      the extension host
+  zeebe-bpmn-moddle 2.1.0                        MIT                      the extension host
 
 Pulse's own packages in the bundles, under the MIT licence in LICENSE:
 
@@ -999,9 +1001,39 @@ TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR TH
 OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
+bpmn-moddle 10.4.0
+Licence: MIT
+In: the extension host
+Source: https://github.com/bpmn-io/bpmn-moddle
+
+--- LICENSE ---
+
+The MIT License (MIT)
+
+Copyright (c) 2014 camunda Services GmbH
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+================================================================================
 bpmn-moddle 10.3.1
 Licence: MIT
-In: the extension host and the webview
+In: the webview
 Source: https://github.com/bpmn-io/bpmn-moddle
 
 --- LICENSE ---
@@ -1584,9 +1616,39 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 ================================================================================
+moddle-xml 13.0.0
+Licence: MIT
+In: the extension host
+Source: https://github.com/bpmn-io/moddle-xml
+
+--- LICENSE ---
+
+The MIT License (MIT)
+
+Copyright (c) 2014-present Camunda Services GmbH
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+================================================================================
 moddle-xml 12.3.1
 Licence: MIT
-In: the extension host and the webview
+In: the webview
 Source: https://github.com/bpmn-io/moddle-xml
 
 --- LICENSE ---
@@ -1970,7 +2032,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-zeebe-bpmn-moddle 2.0.0
+zeebe-bpmn-moddle 2.1.0
 Licence: MIT
 In: the extension host
 Source: https://github.com/camunda/zeebe-bpmn-moddle
