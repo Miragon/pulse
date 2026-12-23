@@ -41,7 +41,7 @@ export function stableSort(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(stableSort)
   if (value && typeof value === "object") {
     return Object.fromEntries(
-      Object.keys(value as Record<string, unknown>)
+      Object.keys(value)
         .sort()
         .map((key) => [key, stableSort((value as Record<string, unknown>)[key])]),
     )

@@ -69,7 +69,7 @@
   "devDependencies": {
     "@miragon/pulse-ui": "workspace:*",
     "@testing-library/react": "16.3.3",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "axe-core": "4.14.1",
     "happy-dom": "21.0.4",

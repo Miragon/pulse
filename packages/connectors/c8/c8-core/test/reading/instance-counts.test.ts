@@ -198,7 +198,7 @@ describe("the instance counts", () => {
   ] as const)("of %o say they are only a lower bound", async (filter) => {
     const { instances } = readerWith([{ route: "POST /process-instances/search", answer: CAPPED }])
 
-    expect(await instances.count(filter as never)).toEqual({ count: 10000, atLeast: true })
+    expect(await instances.count(filter)).toEqual({ count: 10000, atLeast: true })
   })
 
   test("say so too when the definition is unknown", async () => {
