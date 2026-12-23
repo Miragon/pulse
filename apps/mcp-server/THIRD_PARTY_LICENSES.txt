@@ -9,9 +9,9 @@ this file from the module graph Vite builds of the view bundle.
 
 Works of others in the view bundle:
 
-  @modelcontextprotocol/client 2.4.0             Apache-2.0               the view bundle
-  @modelcontextprotocol/core 2.4.0               Apache-2.0               the view bundle
-  @modelcontextprotocol/ext-apps 2.0.4           MIT                      the view bundle
+  @modelcontextprotocol/client 2.6.0             Apache-2.0               the view bundle
+  @modelcontextprotocol/core 2.6.0               Apache-2.0               the view bundle
+  @modelcontextprotocol/ext-apps 2.2.0           MIT                      the view bundle
   @radix-ui/primitive 1.2.0                      MIT                      the view bundle
   @radix-ui/react-collection 1.2.0               MIT                      the view bundle
   @radix-ui/react-compose-refs 1.1.5             MIT                      the view bundle
@@ -84,7 +84,7 @@ Node.js is not listed: the image runs the one of its base image, with its licenc
 the works it holds in /usr/share/doc/pulse-server/web/THIRD_PARTY_LICENSES.txt.
 
 ================================================================================
-@modelcontextprotocol/client 2.4.0
+@modelcontextprotocol/client 2.6.0
 Licence: Apache-2.0
 In: the view bundle
 Source: https://github.com/modelcontextprotocol/typescript-sdk
@@ -309,7 +309,7 @@ CC-BY-4.0. See https://creativecommons.org/licenses/by/4.0/legalcode for
 the full license text.
 
 ================================================================================
-@modelcontextprotocol/core 2.4.0
+@modelcontextprotocol/core 2.6.0
 Licence: Apache-2.0
 In: the view bundle
 Source: https://github.com/modelcontextprotocol/typescript-sdk
@@ -534,7 +534,7 @@ CC-BY-4.0. See https://creativecommons.org/licenses/by/4.0/legalcode for
 the full license text.
 
 ================================================================================
-@modelcontextprotocol/ext-apps 2.0.4
+@modelcontextprotocol/ext-apps 2.2.0
 Licence: MIT
 In: the view bundle
 Source: https://github.com/modelcontextprotocol/ext-apps
