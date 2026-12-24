@@ -4,7 +4,7 @@
  * (`POST /task` sorted by creation and then by id, `GET /task/count`, each with the scope's
  * filters), its first page kept 30 s per caller and arguments, and a write tool that answered on
  * the engine drops it for every caller (`dropOnWrite`), so the model that claimed a task reads its
- * assignee anew; a write that failed keeps it.
+ * assignee anew; a write the engine failed keeps it.
  */
 
 import type { TaskListData } from "@miragon/pulse-screens"
@@ -140,7 +140,7 @@ describe("the task list on a Camunda 7 engine's wire", () => {
     expect(reads("/task")).toHaveLength(4)
   })
 
-  it("keeps the floor across a write that failed", async () => {
+  it("keeps the floor across a write the engine failed", async () => {
     const { call, tasks, reads } = await boot({ failing: true })
     const first = await tasks("ada")
 

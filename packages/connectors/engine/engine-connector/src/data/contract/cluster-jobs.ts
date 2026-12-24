@@ -124,7 +124,7 @@ async function readJobs(
 
 /**
  * The first pages and their counts, kept 30 s per engine and arguments for every caller, until a
- * write tool answered on the cluster (`dropOnWrite`, as the jobs screen's first page goes).
+ * write on the cluster (`dropOnWrite`, as the jobs screen's first page goes).
  */
 const jobsFloor = screenFloor<JobListModel>({ dropOnWrite: true })
 

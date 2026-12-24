@@ -34,6 +34,7 @@ describe("the /server entry", () => {
       "forViews",
       "getMcpRequestInfo",
       "installFontAssets",
+      "mayHaveApplied",
       "needsPlan",
       "parseBpmnNames",
       "readBpmnNames",

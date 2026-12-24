@@ -4,8 +4,8 @@
  * (`POST /job` in the order of the cockpit's jobs, `GET /job/count` with and without
  * `noRetriesLeft`), its first page kept 30 s per caller and arguments, and a write tool that
  * answered on the engine drops it for every caller (`dropOnWrite`), so the model that set a job's
- * retries reads it anew, never the row it fixed; a write that failed keeps it. A list at an element
- * and of an instance (#941) names the instance in every read and the element and its
+ * retries reads it anew, never the row it fixed; a write the engine failed keeps it. A list at an
+ * element and of an instance (#941) names the instance in every read and the element and its
  * multi-instance body apart, two searches and two counts per segment.
  */
 
@@ -130,7 +130,7 @@ describe("the job list on a Camunda 7 engine's wire", () => {
     expect(reads("/job")).toHaveLength(4)
   })
 
-  it("keeps the floor across a write that failed", async () => {
+  it("keeps the floor across a write the engine failed", async () => {
     const { call, jobs, reads } = await boot({ failing: true })
     const first = await jobs("ada")
 

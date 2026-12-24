@@ -12,9 +12,9 @@
  * server's one client and would read the same answer again. A failed read is not kept, but one
  * `keepFailure` keeps (a cluster's list of processes past its cap, `kept-failures.ts`), and neither
  * is an answer `keep` refuses (one an enrichment is missing from). A floor made with `dropOnWrite`
- * goes for every caller after a write tool answered on its engine, as the statistics and the health
- * do: the engine screen's processes and the incident list's first page, which the model reads to
- * check what its write did (`engine_get_screen`).
+ * goes for every caller after a write on its engine, as the statistics and the health do: the
+ * engine screen's processes and the incident list's first page, which the model reads to check what
+ * its write did (`engine_get_screen`).
  */
 
 import {
@@ -52,7 +52,10 @@ export type ScreenFloor<T> = (
 export interface ScreenFloorOptions<T> {
   /** Whether an answer stays for the floor; default: every one. */
   readonly keep?: (value: T) => boolean
-  /** Whether a write tool's answer on the engine drops every caller's answers; default: no. */
+  /**
+   * Whether a write on the engine drops every caller's answers (`dropOnWrite` of the cache, which
+   * says which writes); default: no.
+   */
   readonly dropOnWrite?: boolean
   /** When the oldest read an answer holds was sent, which it ages from; default: its own start. */
   readonly readAt?: (value: T) => number

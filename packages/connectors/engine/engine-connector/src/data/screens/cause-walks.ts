@@ -5,8 +5,8 @@
  * incidents in pages of 500, c7-core's page, on a floor of its own keyed on the filter the walk
  * pushes down (a process, a tenant, an element, a type, a time they were raised before): 30 s per
  * caller (`callerCacheKey`), at most 2 walks per caller and engine and 16 callers per engine
- * (`createOwnerCache`), each caller's apart, and gone for every caller once a write tool answered
- * on the engine (`dropOnWrite`). A walk keeps when it began.
+ * (`createOwnerCache`), each caller's apart, and gone for every caller after a write on the engine
+ * (`dropOnWrite`). A walk keeps when it began.
  *
  * Each incident is kept compact: its ids (its job's too), its version, its element, its type, its
  * retries left, its time and its message cut at 300 characters, the length the list shows of it,

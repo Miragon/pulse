@@ -4,8 +4,9 @@
  * and the model's incident list's floors (its first page, the engine screen's processes) of that
  * engine go for every caller, and so does the cause list's walk (#671 S5), so the views a widget's
  * write invalidates (`WRITE_POLICY`), `engine_process_stats` and `engine_get_screen`'s incidents
- * and causes count its effect at their next read within the 30 s, never the read before it. A read
- * and a write that failed keep them.
+ * and causes count its effect at their next read within the 30 s, never the read before it. So does
+ * a write whose outcome is unknown, since its caller is told to check the state before it writes
+ * again. A read and a write the engine refused keep them.
  */
 
 import type { CauseListData, IncidentListData } from "@miragon/pulse-screens"
@@ -25,6 +26,7 @@ import { ENGINE_FAILURE, WORLD, worldReply } from "../tools/test-support/engine-
 import { feedPayload } from "../tools/test-support/feed-payload.js"
 import {
   type FakeEngine,
+  type FakeReply,
   type RecordedRequest,
   startFakeEngine,
 } from "../tools/test-support/fake-engine.js"
@@ -37,14 +39,23 @@ afterEach(async () => {
   await Promise.all(engines.splice(0).map((engine) => engine.close()))
 })
 
-/** The world, whose one root incident a resolve removes: its scan, counts and statistics with it. */
-function resolvableWorld(options: { failing: boolean }) {
+/** A proxy's own answer once it gave up on the engine, which may still apply the write. */
+const PROXY_TIMEOUT: FakeReply = {
+  status: 504,
+  contentType: "text/html",
+  body: "<html><body>504 Gateway Time-out</body></html>",
+}
+
+/**
+ * The world, whose one root incident a resolve removes, its scan, counts and statistics with it,
+ * whatever the resolve is answered; an engine's own failure removes nothing.
+ */
+function resolvableWorld(resolveAnswer: FakeReply) {
   let resolved = false
   return (request: RecordedRequest) => {
     if (request.method === "DELETE" && request.path === RESOLVE) {
-      if (options.failing) return ENGINE_FAILURE
-      resolved = true
-      return { status: 204 }
+      resolved = resolveAnswer !== ENGINE_FAILURE
+      return resolveAnswer
     }
     const reply = worldReply(request)
     if (!resolved) return reply
@@ -57,8 +68,8 @@ function resolvableWorld(options: { failing: boolean }) {
 }
 
 /** The module on one engine, each call made by `user` as the MCP request info carries it. */
-async function boot(options = { failing: false }) {
-  const engine = await startFakeEngine({}, resolvableWorld(options))
+async function boot(resolveAnswer: FakeReply = { status: 204 }) {
+  const engine = await startFakeEngine({}, resolvableWorld(resolveAnswer))
   engines.push(engine)
   const recording = recordingModuleServer()
   createPlugin({
@@ -164,8 +175,31 @@ describe("a write drops its engine's statistics, health, process numbers and inc
     expect(reads("/incident")).toBe(4)
   })
 
-  it("keeps the floors across a read tool and a write that failed", async () => {
-    const { call, health, reads } = await boot({ failing: true })
+  it("counts a resolve that applied behind a proxy's 504 at the next read, the writer's and another caller's", async () => {
+    const { call, counts, incidentList, causeList } = await boot(PROXY_TIMEOUT)
+    for (const user of ["ada", "bob"]) {
+      expect((await counts(user)).health.status, user).toBe("warning")
+      expect((await incidentList(user)).rows, user).toEqual([WORLD.incidentId])
+      expect((await causeList(user)).incidents, user).toBe(1)
+    }
+
+    const answer = await call("ada", "engine_resolve_incident", resolve)
+    expect(answer).toMatchObject({ isError: true })
+    expect(JSON.stringify(answer)).toContain("may still have been applied")
+
+    for (const user of ["ada", "bob"]) {
+      const after = await counts(user)
+      expect(after.health, user).toMatchObject({ status: "ok", summary: { totalIncidents: 0 } })
+      expect([after.overview, after.incidents, after.process, after.numbers], user).toEqual([
+        0, 0, 0, 0,
+      ])
+      expect((await incidentList(user)).rows, user).toEqual([])
+      expect((await causeList(user)).incidents, user).toBe(0)
+    }
+  })
+
+  it("keeps the floors across a read tool and a write the engine failed", async () => {
+    const { call, health, reads } = await boot(ENGINE_FAILURE)
     const first = await health("ada")
     await call("ada", "engine_list_incidents")
     await call("ada", "engine_resolve_incident", resolve)

@@ -14,17 +14,17 @@
  * failure of any is the read's. Its first page with its counts stands on a floor of 30 s per caller
  * on Camunda 7, per engine on a cluster (`screen-floor.ts`), per arguments; a later page is read
  * each time, its counts with it, since its cursor belongs to the first page read before it.
- * The floor goes for every caller after a write tool answered on the engine (`dropOnWrite`), so the
- * model that set a job's retries reads the list anew. No page of the web app reads it yet: the
- * model's `engine_get_screen` (`screen` `jobs`, `json-forms.ts`) does, on the same floor. A
- * version's id, an instance's id or a cursor the engine's dialect cannot hold is refused before
- * anything is read (`dialect-arguments.ts`; at an element Camunda 7's cursor names the places of
- * the element's list and its body's), for the feed as for the model's tool, which refuses it first
- * in its own names: a BPMN process id names no version on a cluster, nor an engine id an instance,
- * whose job search would count exact zeros for it. A list scoped to a process, a version, an
- * element or an instance holds only jobs in an instance (the contract's job scope), so on Camunda 7
- * none of a timer start event or a signal start event's asynchronous throw, which the whole
- * engine's list holds; the tool's description says so.
+ * The floor goes for every caller after a write on the engine (`dropOnWrite`), so the model that
+ * set a job's retries reads the list anew. No page of the web app reads it yet: the model's
+ * `engine_get_screen` (`screen` `jobs`, `json-forms.ts`) does, on the same floor. A version's id,
+ * an instance's id or a cursor the engine's dialect cannot hold is refused before anything is read
+ * (`dialect-arguments.ts`; at an element Camunda 7's cursor names the places of the element's list
+ * and its body's), for the feed as for the model's tool, which refuses it first in its own names: a
+ * BPMN process id names no version on a cluster, nor an engine id an instance, whose job search
+ * would count exact zeros for it. A list scoped to a process, a version, an element or an instance
+ * holds only jobs in an instance (the contract's job scope), so on Camunda 7 none of a timer start
+ * event or a signal start event's asynchronous throw, which the whole engine's list holds; the
+ * tool's description says so.
  *
  * The cockpit's jobs view (`engine_jobs_data`) shows the same numbers of the same scope, with three
  * differences of a process's list: the view of a key alone spans the key's every tenant, where the
@@ -83,7 +83,7 @@ class JobListSelectionError extends Error {
   }
 }
 
-/** The first page's floor, which a write tool's answer on the engine drops. */
+/** The first page's floor, which a write on the engine drops. */
 const pageFloor = screenFloor<JobListModel>({ dropOnWrite: true })
 
 /** Refuses an id or a cursor `engine`'s dialect cannot hold, before anything is read. */

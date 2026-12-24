@@ -78,7 +78,8 @@ export interface OwnerCacheOptions<T> extends CallerCacheOptions {
   readAt?: (value: T) => number
   /**
    * Whether a write to its owner's engine drops every caller's entries of that owner
-   * (`dropAfterWrite`), so the next read after a write reads anew. Default: no.
+   * (`dropAfterWrite`), so the next read after it reads anew: a write that answered or may have
+   * applied, never one the engine refused. Default: no.
    */
   dropOnWrite?: boolean
   /**

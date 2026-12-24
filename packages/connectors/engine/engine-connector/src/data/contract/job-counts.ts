@@ -57,7 +57,7 @@ type TimedCount = JobCount & { readonly readAt?: number }
 /**
  * One count of a process's jobs without retries, kept SCREEN_FLOOR_MS per engine and filter for
  * every caller, with no bound on the processes: its expired counts go (`ttlMs`), and every count
- * goes after a write tool answered on the engine (`dropOnWrite`).
+ * goes after a write on the engine (`dropOnWrite`).
  */
 const countFloor = createOwnerCache<ReadCount>({
   maxEntries: Infinity,

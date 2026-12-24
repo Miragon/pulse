@@ -19,7 +19,7 @@
  *   element and type, an enrichment (`null` where it failed, never 0): the walk's own where it
  *   ended before its limit, since it read every incident the count counts, else the contract's
  *   `countIncidents`, kept 30 s per caller on Camunda 7 and for every caller on a cluster
- *   (`screen-floor.ts`), gone after a write tool answered on the engine (`dropOnWrite`).
+ *   (`screen-floor.ts`), gone after a write on the engine (`dropOnWrite`).
  *
  * A later page of a cause's incidents (`after`) reads its walk alone, never the processes or the
  * count: on Camunda 7 the walk of its first page while the floor keeps it and it read every

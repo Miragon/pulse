@@ -62,7 +62,7 @@ import { processOfVersion } from "./cluster-causes.js"
 import { enrichment, type Missed } from "./enrichment.js"
 
 /**
- * What the view reads of a cause, kept 30 s per engine until a write tool answered on the cluster
+ * What the view reads of a cause, kept 30 s per engine until a write on the cluster
  * (`dropOnWrite`): its scan and the counts past it.
  */
 interface CauseRead {
