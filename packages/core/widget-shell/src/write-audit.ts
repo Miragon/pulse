@@ -100,11 +100,19 @@ function mintOperationReference(): number {
   return Math.max(1, Number(randomBytes(8).readBigUInt64BE() >> 11n))
 }
 
-/** Whether `error`, or an error it was caused by, says the write may have left. */
-function mayHaveApplied(error: unknown, depth = 0): boolean {
-  if (typeof error !== "object" || error === null || depth > CAUSES_MAX) return false
-  const { mayHaveApplied: flag, cause } = error as { mayHaveApplied?: unknown; cause?: unknown }
-  return flag === true || mayHaveApplied(cause, depth + 1)
+/**
+ * Whether `error`, or an error it was caused by, says the write may have left: its outcome is
+ * unknown, so its line says `may-have-applied` and its module keeps no read from before it.
+ */
+export function mayHaveApplied(error: unknown): boolean {
+  let failure = error
+  for (let depth = 0; depth <= CAUSES_MAX; depth += 1) {
+    if (typeof failure !== "object" || failure === null) return false
+    const { mayHaveApplied: flag, cause } = failure as { mayHaveApplied?: unknown; cause?: unknown }
+    if (flag === true) return true
+    failure = cause
+  }
+  return false
 }
 
 /** The outcome of a write that failed with `error`; a plan's token refused is refused (write-plan.ts). */

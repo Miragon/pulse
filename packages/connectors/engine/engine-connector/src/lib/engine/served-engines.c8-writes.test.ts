@@ -4,15 +4,17 @@
  * lets a write reach it, its connection writing as its backend does. A read-only cluster refuses a
  * write of its dialect with ENGINE_READ_ONLY, saying why, never ENGINE_DIALECT_NOT_SERVED, which
  * stays for a Camunda 7 write; a write of its dialect offers it in its enum all the same, so a call
- * naming it hears why (owner decision 2026-12-09). After a write that answered, the cluster's
- * floors go for every caller. The marks here are the tests' own.
+ * naming it hears why (owner decision 2026-12-09). After a write that answered, or whose outcome is
+ * unknown, the cluster's floors go for every caller. The marks here are the tests' own.
  */
 import { describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 import type { Client } from "@miragon/pulse-c7-client"
+import { C8WriteError } from "@miragon/pulse-c8-core"
 import type { ToolConfig, ToolRegistrar } from "@miragon/pulse-widget-shell/server"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { createOwnerCache, engineClientKey } from "./per-engine.js"
+import { clusterWriteError } from "./runtime-errors.js"
 import {
   createEngineRegistry,
   EngineDialectNotServedError,
@@ -117,7 +119,7 @@ describe("a cluster under a write of its dialect", () => {
   })
 })
 
-describe("after a write that answered on a cluster", () => {
+describe("after a write on a cluster", () => {
   function registerOn(registry: EngineRegistry, ...tools: EngineToolConfig[]) {
     const recorded = new Map<string, ToolConfig<EngineRegistry>>()
     const record = (config: ToolConfig<EngineRegistry>) => {
@@ -163,6 +165,38 @@ describe("after a write that answered on a cluster", () => {
     await call("any_write")
     await Promise.all([count(), counted()])
     expect(reads).toEqual({ cluster: 2, c7: 1 })
+  })
+
+  it.each([
+    ["drops the floors after one that may have applied", true, 2],
+    ["keeps them after one the cluster refused", false, 1],
+  ])("%s, and fails as the write did", async (_, mayHaveApplied, readsAfter) => {
+    const { registry } = clusters(true)
+    const cluster = registry.backends.get("open")
+    if (cluster === undefined) throw new Error("no such cluster")
+    const floor = createOwnerCache<number>({
+      maxEntries: 8,
+      maxCallers: 1,
+      shared: true,
+      dropOnWrite: true,
+    })
+    let reads = 0
+    const count = () => floor(cluster, "counts", () => Promise.resolve(++reads))
+    // As a cluster's write tool throws it: c8-core's error is the cause of the tool's.
+    const failure = clusterWriteError(
+      new C8WriteError("unreachable", "no answer", { mayHaveApplied, cause: new Error("504") }),
+    )
+    const tools = registerOn(registry, {
+      ...tool("any_write", false),
+      handler: () => Promise.reject(failure as Error),
+    })
+
+    await count()
+    await expect(tools.get("any_write")?.handler(registry, { engine: "open" })).rejects.toBe(
+      failure,
+    )
+    await count()
+    expect(reads).toBe(readsAfter)
   })
 
   it("refuses a write to a read-only cluster its enum offers before its handler, dropping nothing", async () => {

@@ -18,9 +18,9 @@ export {
   type ToolsetVocabulary,
 } from "./toolsets.js"
 
-// Tool authoring: the registrar and its write audit, the view and feed bindings and results, the
-// server i18n, the BPMN-name readers, the per-caller request info, the tool call under way and the
-// reference of a write under way.
+// Tool authoring: the registrar and its write audit, whether a failed write may have applied, the
+// view and feed bindings and results, the server i18n, the BPMN-name readers, the per-caller
+// request info, the tool call under way and the reference of a write under way.
 export { withToolErrors } from "./tool-errors.js"
 export {
   createToolRegistrar,
@@ -30,7 +30,7 @@ export {
   type ToolRegistrarOptions,
   type ToolShape,
 } from "./tool-registrar.js"
-export type { AuditTarget, WriteAudit } from "./write-audit.js"
+export { mayHaveApplied, type AuditTarget, type WriteAudit } from "./write-audit.js"
 // Plan-then-confirm: which registrar writes plan first, what a plan names, the one argument that
 // carries its token back, the signer the boot hands each module and how long a token holds.
 export { needsPlan, type PlannedRequest, type PlanTarget, type WritePlan } from "./write-plan.js"

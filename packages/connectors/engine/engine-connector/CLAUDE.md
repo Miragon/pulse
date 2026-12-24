@@ -86,10 +86,11 @@ hold the existing ones, review a new one.
 - A floor built on a kept read passes `readAt`, so it ages with that read, and
   a view names the older of its reads in its bar (`src/data/statistics-floor.wire.test.ts`,
   `src/data/contract/shared-count-ages.test.ts`).
-- A floor whose answer a write changes takes `dropOnWrite`. Once a write tool answered, these go on
-  its engine for every caller; one that failed drops none, not even where its outcome is unknown, so
-  for 30 s a floored read is no proof that such a write did not apply
-  (`src/data/floors-after-write.wire.test.ts`, `src/data/contract/cluster-floors.write.test.ts`):
+- A floor whose answer a write changes takes `dropOnWrite`. A write the engine refused drops none.
+  One with an unknown outcome drops them once, so one the engine applies later shows only when the
+  next read's 30 s ran out. Once a write tool answered, or failed with its outcome unknown, these go
+  on its engine for every caller (`src/data/floors-after-write.wire.test.ts`,
+  `src/data/contract/cluster-floors.write.test.ts`):
   - on both dialects the health, the engine screen's processes, the process a list names, the
     answers of `engine_process_stats`, the first pages of the incident, job and task lists and the
     cause list's reads;
