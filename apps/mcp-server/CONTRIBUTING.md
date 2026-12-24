@@ -91,6 +91,9 @@ its line to `"passes"`, and the suite fails until it does.
 
 ## Layout
 
+`src/index.ts` and the e2e suites boot the same `createApp`, never a test-only copy: a copy stays
+green while the real boot breaks.
+
 | Path                     | Contents                                                                                                                                  |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `src/index.ts`           | Server entry: `runComposedServer(createApp)` listens (body cap, drain), under `pnpm dev` too; a failed boot prints one line, exit 1       |

@@ -103,7 +103,11 @@
 
 const escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-/** Shape 2 (resolved under any node_modules) and shape 3 (bare) for `names`, an alternation. */
+/**
+ * Shape 2 (resolved under any node_modules) and shape 3 (bare) for `names`, an alternation. A
+ * pattern keys on `@miragon/pulse-`, never on the bare scope `@miragon/`: packages of other
+ * repositories live in that scope too (`@miragon/modeler-shell`, `@miragon/docs-starter`).
+ */
 const npm = (names) => [`(?:^|/)node_modules/(?:${names})(?:/|$)`, `^(?:${names})(?:/|$)`]
 
 /**
@@ -881,7 +885,7 @@ module.exports = {
         "src/data alone, by the main entry (engine-core-consumers, " +
         "engine-connector-contract-by-its-main-entry; admitted with boards, the case #488 names). " +
         "A dialect joins ENGINE_DIALECTS in the commit that first imports it from the engine " +
-        "module (CLAUDE.md invariant 8).",
+        "module (CLAUDE.md, Where code goes: one module for every dialect).",
       from: { path: ENGINE_CONNECTOR_TREE },
       to: {
         path: [
@@ -1203,9 +1207,9 @@ module.exports = {
       name: "packages-never-import-the-app",
       severity: "error",
       comment:
-        "Every app is a composition root or an interface ON TOP of the packages (CLAUDE.md " +
-        "invariant 8): the MCP server, the CLI and the VS Code extension. No package imports " +
-        "one (this rule; that no package.json declares one is check-package-naming's). " +
+        "Every app is a composition root or an interface ON TOP of the packages (CLAUDE.md, " +
+        "Where code goes): the MCP server, the web app, the CLI and the editor hosts. No package " +
+        "imports one (this rule; that no package.json declares one is check-package-naming's). " +
         "Anything a package needs from an app must be inverted into an injected port; see " +
         "SharedResources in apps/mcp-server/src/setup.ts.",
       from: { path: "^packages/" },

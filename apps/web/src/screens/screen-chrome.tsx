@@ -98,8 +98,8 @@ interface WebApp {
 
 /**
  * A screen's actions in its bar, in the webview's order: the Refresh, Copy link, the screen's ways
- * to another screen of the page (`ways`, deterministic steps, root invariant 6) and, where the
- * engine's profile or provider knows its address, the view in the engine's web app.
+ * to another screen of the page (`ways`, deterministic steps) and, where the engine's profile or
+ * provider knows its address, the view in the engine's web app.
  */
 export function ScreenActions({
   refreshing,

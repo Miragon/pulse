@@ -25,9 +25,9 @@ describe("engine draws function icons with Lucide, never glyphs or emoji", () =>
 })
 
 /**
- * The density section's named deviation (root CLAUDE.md): 12 px icons (`Icon dense`) beside
- * dense text and on 20 px badges, per file with its reason. Shrink-only: a listed file that
- * draws no 12 px icon fails as an unused allowance.
+ * A named deviation from the design guide (packages/core/ui/CLAUDE.md, "Density"): 12 px icons
+ * (`Icon dense`) beside dense text and on 20 px badges, per file with its reason. Shrink-only: a
+ * listed file that draws no 12 px icon fails as an unused allowance.
  */
 const DENSE_ICONS_ALLOWED: Readonly<Record<string, string>> = {
   "cockpit-app/breadcrumb.tsx": "the chevron between the trail's 13 px entries",

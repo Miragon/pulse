@@ -1,7 +1,7 @@
 // @ts-check
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { budgetFinding, contentWords, wordBudget } from "./docs-words.mjs"
+import { agentBudgetFinding, budgetFinding, contentWords, wordBudget } from "./docs-words.mjs"
 
 /**
  * The words a docs page's budget counts (scripts/docs-words.mjs), with planted pages: a table
@@ -98,5 +98,21 @@ describe("a docs page's budget", () => {
     assert.equal(budgetFinding("cli/engines.md", 380, 380), undefined)
     assert.equal(budgetFinding("vscode/parity.md", 5501, 5510), undefined)
     assert.match(budgetFinding("vscode/parity.md", 5501, 5505) ?? "", /is 5510, not 5505/)
+  })
+})
+
+describe("an agent file's budget", () => {
+  it("binds a file above it and asks for a lower one once the file is 10 % below", () => {
+    assert.equal(agentBudgetFinding("CLAUDE.md", 3400, 3400), undefined)
+    assert.equal(agentBudgetFinding("CLAUDE.md", 3060, 3400), undefined)
+    assert.match(
+      agentBudgetFinding("CLAUDE.md", 3401, 3400) ?? "",
+      /^CLAUDE\.md has 3401 words, its budget is 3400: .+Ratchet-Exception/,
+    )
+    assert.match(agentBudgetFinding("CLAUDE.md", 3059, 3400) ?? "", /more than 10 % below/)
+  })
+
+  it("fails a file without a budget", () => {
+    assert.match(agentBudgetFinding("CLAUDE.md", 10, undefined) ?? "", /has no budget for CLAUDE/)
   })
 })

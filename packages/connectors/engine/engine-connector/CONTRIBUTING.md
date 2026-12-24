@@ -52,12 +52,9 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
 
 ## Adding a tool or widget
 
-This module has strict house patterns: read the architecture invariants in
-[`CLAUDE.md`](../../../../CLAUDE.md) before adding tools, schemas, or widgets. In short: input schemas live
-in `src/schemas/` next to the tools, the pure engine rules in
-[`@miragon/pulse-c7-core`](../../c7/c7-core), tools register via the registrar (never a raw
-`server.registerTool()`), and a view is a cockpit route (its section, its builder and `*_data` feed, its
-start view), never a second view tool (invariant 3).
+The steps for a tool, a feed and a cockpit route, and the rules its reads, texts and widgets keep to,
+are in this package's [CLAUDE.md](CLAUDE.md); the architecture invariants they stand on are in the
+[root's](../../../../CLAUDE.md).
 
 ## Layout
 

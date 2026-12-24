@@ -12,7 +12,7 @@ import {
 } from "@miragon/pulse-ui/testing"
 
 /**
- * The page's own UI runs pulse-ui's brand gates like every widget package (CLAUDE.md invariant 6):
+ * The page's own UI runs pulse-ui's brand gates like every UI package (CLAUDE.md invariant 6):
  * Lucide icons at the CI sizes, never a glyph, emoji or the AI sparkle; role names, never a raw
  * colour; no outline at rest under forced colours; text on the type scale. Its stylesheet builds
  * on pulse-ui's theme after Tailwind and keeps the view's shape.
@@ -20,8 +20,8 @@ import {
 const SRC = fileURLToPath(new URL("../src", import.meta.url))
 
 /**
- * The files that may draw the dense 12 px icon, each with its reason (the density deviation of
- * CLAUDE.md's design section: the icons on the diagram's 20 px overlays). None: the page's diagram
+ * The files that may draw the dense 12 px icon, each with its reason (the density section of
+ * packages/core/ui/CLAUDE.md: the icons on the diagram's 20 px overlays). None: the page's diagram
  * badges are pulse-ui's (`CanvasBadge`), which its own gate allows.
  */
 const DENSE_ICONS_ALLOWED: Readonly<Record<string, string>> = {}

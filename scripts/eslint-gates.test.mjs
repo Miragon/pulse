@@ -371,8 +371,8 @@ const sharedEscapes = (method, appFunction) => ({
 })
 
 /**
- * What no selector reaches, or what the gates leave free on purpose. CLAUDE.md names these
- * (invariants 1 and 3): a route that closes turns this red, so the sentence follows the gate.
+ * What no selector reaches, or what the gates leave free on purpose, so review holds it. A route
+ * that closes turns this red: move it to the escapes the gate catches.
  */
 const openRoutes = (method, head, tail) => ({
   "a concatenated key": `server["${head}" + "${tail}"]("x")`,
@@ -475,7 +475,7 @@ describe("registrar gate (invariant 1) catches every spelling that names the mem
   })
 
   for (const [label, code] of Object.entries(openRoutes("registerTool", "register", "Tool"))) {
-    it(`leaves ${label} to review, as CLAUDE.md says`, async () => {
+    it(`leaves ${label} to review`, async () => {
       const messages = await gateMessages(`${ENGINE_CONNECTOR_SRC_DIR}/tools/__probe__.ts`, code)
       assert.equal(messages.filter(isRegistrarHit).length, 0, code)
     })
@@ -555,7 +555,7 @@ describe("connector resource gate (invariant 3): a connector's views belong in t
   for (const [label, code] of Object.entries(
     openRoutes("registerResource", "register", "Resource"),
   )) {
-    it(`leaves ${label} to review, as CLAUDE.md says`, async () => {
+    it(`leaves ${label} to review`, async () => {
       const messages = await gateMessages(
         `${ENGINE_CONNECTOR_SRC_DIR}/widget-tools/__probe__.ts`,
         code,
@@ -598,7 +598,7 @@ describe("connector resource gate (invariant 3): a connector's views belong in t
 describe("the registration gates hold every source extension", () => {
   const CALLS = 'server.registerTool("x")\nserver.registerResource("x")'
 
-  it("reach no generated folder, which ESLint skips, as CLAUDE.md says", async () => {
+  it("reach no generated folder, which ESLint skips", async () => {
     const rel = `${ENGINE_CONNECTOR_SRC_DIR}/generated/__probe__.ts`
     assert.equal(await eslint.isPathIgnored(path.join(repoRoot, rel)), true)
   })

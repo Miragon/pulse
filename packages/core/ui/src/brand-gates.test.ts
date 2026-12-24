@@ -46,9 +46,9 @@ const SCANNED = [
 ]
 
 /**
- * The density section's named deviation (root CLAUDE.md): 12 px icons beside dense text and on
- * 20 px badges, per directory and file, each with its reason. Shrink-only: a listed file that
- * draws no 12 px icon fails as an unused allowance.
+ * The density section's named deviation (packages/core/ui/CLAUDE.md): 12 px icons beside dense
+ * text and on 20 px badges, per directory and file, each with its reason. Shrink-only: a listed
+ * file that draws no 12 px icon fails as an unused allowance.
  */
 const DENSE_ICONS_ALLOWED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   bpmn: {

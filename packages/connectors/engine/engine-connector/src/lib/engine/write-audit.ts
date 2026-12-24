@@ -19,7 +19,7 @@ import {
 } from "./resolve-engine.js"
 
 /**
- * The engine a call goes to by invariant 2's precedence, a refused profile's included, else the
+ * The engine a call goes to by `backendFor`'s precedence, a refused profile's included, else the
  * one it names (an unknown id, or none where no engine is selected).
  */
 export function auditedEngineId(

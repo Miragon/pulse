@@ -1,12 +1,14 @@
 # CLAUDE.md (apps/vscode)
 
-Guidance for agents working on Pulse for VS Code: the extension `pulse` (Marketplace
-id `miragon-gmbh.pulse-cockpit`), an engine-neutral runtime view for process engines inside
-VS Code, and on the runtime view and the C7 and C8 adapters it shares with Pulse for Orca. It is an interface app of the Pulse monorepo. The repository's package rules hold
-here (the root `CLAUDE.md`: layout and naming, the dependency edges of invariant 8, the
-ratchets, Verification), and so do the root's rules that name the editors (the design section's
-webview, invariant 6's pairs and counts, invariant 7's one home per engine REST rule); the rest of
-the MCP invariants is written for the MCP server, its modules and its widgets, and this file
+Guidance for agents working on Pulse for VS Code: the extension `pulse` (Marketplace id
+`miragon-gmbh.pulse-cockpit`), an engine-neutral runtime view for process engines inside VS Code,
+and on the runtime view and the C7 and C8 adapters it shares with Pulse for Orca. It is an interface
+app of the Pulse monorepo. The repository's package rules hold here (the root `CLAUDE.md`: layout
+and naming, the dependency edges of invariant 8, the ratchets, Verification), and so do the root's
+rules that name the editors (the design system, invariant 6's parity row, terms and counts,
+invariant 7's one home per engine REST rule); the webview also follows `packages/core/ui/CLAUDE.md`,
+its section "The editors' webview" and the density, tones, numbers and icons of every surface. The
+rest of the MCP invariants is written for the MCP server, its modules and its widgets, and this file
 replaces it for the extension.
 
 ## Commands
@@ -150,15 +152,15 @@ webview, host kit and host stay engine-neutral.
   record in `apps/vscode/docs/adr/` in the same commit; the records cover the runtime view and
   the adapter, which both editor hosts run.
 - The webview's colours are the roles pulse-ui maps onto the Miragon tokens; the diagram's canvas
-  keeps its vendored copies in `packages/core/runtime-view/src/webview/theme/` (`cd-canvas.css`,
-  and `cd-tokens.generated.json`, which the renderer's paint constants are pinned to by
+  keeps its vendored copies in `packages/core/runtime-view/src/webview/theme/` (`cd-canvas.css`, and
+  `cd-tokens.generated.json`, which the renderer's paint constants are pinned to by
   `packages/core/runtime-view/test/webview/canvas-tokens.test.ts`): re-copy them with
-  `brand-assets.mjs`, never edit (the root's design section). pulse-ui's brand gates scan the
+  `brand-assets.mjs`, never edit (`.miragon/brand-assets.yaml`). pulse-ui's brand gates scan the
   webview and the texts of the runtime view, the host, the board format and the migration plan
   format, and the product's words those of the building blocks too
   (`apps/vscode/test/architecture/brand-gates.test.ts`, `product-words.test.ts`, the files of the
-  12 px allowance listed there with their reason), and no raw colour stands outside the
-  renderer's paint constants in `diagram/canvas-roles.ts`.
+  12 px allowance listed there with their reason), and no raw colour stands outside the renderer's
+  paint constants in `diagram/canvas-roles.ts`.
 - UI text is English and follows the English rules of the brand tone: sentence case, active
   voice, no dash as a connector. It promises no later feature: the promise scan of
   `product-words.test.ts` (its words in `apps/vscode/test/architecture/support/promise-words.ts`,

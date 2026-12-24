@@ -43,16 +43,26 @@ const STEPS: Record<LengthRole, [compact: Step, comfortable: Step]> = {
   "--toolbar-h": ["--cd-shell-eintrag", "--cd-shell-zeile"],
   "--entry-h": ["--cd-shell-eintrag", "--cd-shell-zeile"],
   "--control-h": [
-    { px: 28, named: "no shell token: the compact control, a deviation CLAUDE.md names" },
+    {
+      px: 28,
+      named: "no shell token: the compact control, a deviation packages/core/ui/CLAUDE.md names",
+    },
     "--cd-shell-eintrag",
   ],
   "--control-h-xs": [
-    { px: 24, named: "the xs control, a deviation CLAUDE.md names; WCAG 2.5.8's 24 px target" },
+    {
+      px: 24,
+      named:
+        "the xs control, a deviation packages/core/ui/CLAUDE.md names; WCAG 2.5.8's 24 px target",
+    },
     "--cd-shell-ziel",
   ],
   "--control-h-lg": ["--cd-shell-eintrag", "--cd-shell-zeile"],
   "--row-h": [
-    { px: 28, named: "no shell token: the compact row, a deviation CLAUDE.md names" },
+    {
+      px: 28,
+      named: "no shell token: the compact row, a deviation packages/core/ui/CLAUDE.md names",
+    },
     "--cd-shell-zeile",
   ],
   "--cell-px": ["--cd-shell-rand", "--cd-shell-rand"],
