@@ -420,6 +420,28 @@ missing.
   and of its multi-instance body's, which that search fails as a `RangeError` before it reads, and
   `isJobCursor(cursor)` the job search's without an element, a row's place in its order without
   ties, which it fails alike.
+- **Counts that read rows:** a total is the engine's own count or its statistics, never a capped
+  page or scan. The exceptions, each with its reason and its test:
+  - `ElementStatisticsReader` reads the incidents at a version's call activities whole, since the
+    statistics count the copies there too, so its counts stay exact
+    (`packages/connectors/c7/c7-core/src/runtime/element-statistics-reader.law.test.ts`);
+  - `countIncidents` walks the search, since `GET /incident/count` counts the copies too: a lower
+    bound past 10 pages of 500
+    (`packages/connectors/c7/c7-core/src/runtime/incident-reads.test.ts`);
+  - `countJobs` of a process or a version walks its message jobs, since the engine counts a signal
+    start event's job, outside any instance, among them: a lower bound past 5,000
+    (`packages/connectors/c7/c7-core/src/runtime/job-search.count.test.ts`);
+  - `countOpenTasks` of an element alone walks its tasks, since the engine counts a case task of the
+    same key among them: a lower bound past 5,000
+    (`packages/connectors/c7/c7-core/src/runtime/task-reader.outside.test.ts`);
+  - `countInstances` by variable conditions stops at `variableCountMost` where your surface sets it
+    (the MCP server at `VARIABLE_COUNT_MOST`, 5,000), since the history's count reads every row the
+    query finds: it reads one row past the cap first, and where the history holds it the cap is the
+    lower bound, with no count sent; a query over instance ids stays exact
+    (`packages/connectors/c7/c7-core/src/runtime/instance-search.variables.test.ts`);
+  - a count read from the listing of the instances with an incident is a lower bound past its stop
+    (**With incident** above;
+    `packages/connectors/c7/c7-core/src/runtime/instance-search.cap.test.ts`).
 - **Engine REST rules:** dates (`toEngineDate`, `engineDateInput` in a `DateInputReading`:
   `OFFSET_REQUIRED` refuses a time without an offset, `UTC_WITHOUT_OFFSET` reads it as UTC;
   `engineDateMillis`, `latestEngineDate`), true-only and `…Like` filters (`trueOnly`,

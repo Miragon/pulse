@@ -89,10 +89,10 @@ export async function build(builder: BuildCase, broken?: { read: string; reply: 
   return { outcome, reads: new Set(engine.requests.map(readOf)) }
 }
 
-// A board's numbers degrade per engine and tile instead of failing the call (invariant 7): EVERY
-// read of a healthy build is declared with the place its figure shows, and broken in turn. The
-// build resolves, that place is left out (the engine failed, a count or a group not read, never a
-// 0), and no figure of the build turns 0.
+// A board's numbers degrade per engine and tile instead of failing the call (this package's
+// CLAUDE.md): EVERY read of a healthy build is declared with the place its figure shows, and broken
+// in turn. The build resolves, that place is left out (the engine failed, a count or a group not
+// read, never a 0), and no figure of the build turns 0.
 
 export interface DegradeCase extends BuildCase {
   /** Every read of the healthy build, and where its figure shows in the data. */

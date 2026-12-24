@@ -78,6 +78,7 @@ describe("ratchetKind", () => {
       "bundle-budget",
     )
     assert.equal(ratchetKind("packages/core/ui/src/__golden__/bundle-budget.json"), null)
+    assert.equal(ratchetKind("scripts/agent-budget.json"), "agent-budget")
     assert.equal(ratchetKind("package.json"), "root-scripts")
     assert.equal(ratchetKind("packages/core/widget-shell/package.json"), "package-scripts")
     assert.equal(ratchetKind("apps/mcp-server/package.json"), "package-scripts")
@@ -2385,6 +2386,21 @@ describe("char budgets (shrink-only)", () => {
     )
     assert.match(checkRatchetFile(rel, base, JSON.stringify({}))[0], /was removed/)
     assert.deepEqual(checkRatchetFile(rel, base, JSON.stringify({ "tools-admin": 900 })), [])
+  })
+})
+
+describe("the root agent file's budget (shrink-only)", () => {
+  const rel = "scripts/agent-budget.json"
+  const base = JSON.stringify({ $comment: "x", "CLAUDE.md": 3400 })
+
+  it("flags growth and removal, accepts shrinking and its introduction", () => {
+    const grown = checkRatchetFile(rel, base, JSON.stringify({ "CLAUDE.md": 3401 }))
+    assert.equal(grown.length, 1)
+    assert.match(grown[0], /3400 -> 3401 words.+Ratchet-Exception trailer/)
+    assert.match(checkRatchetFile(rel, base, JSON.stringify({}))[0], /was removed/)
+    assert.match(checkRatchetFile(rel, base, null)[0], /was removed/)
+    assert.deepEqual(checkRatchetFile(rel, base, JSON.stringify({ "CLAUDE.md": 3300 })), [])
+    assert.deepEqual(checkRatchetFile(rel, null, base), [])
   })
 })
 
