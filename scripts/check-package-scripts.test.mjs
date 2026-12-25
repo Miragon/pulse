@@ -817,7 +817,7 @@ describe("laxFilters: a pnpm filter on a gate path fails when it matches nothing
 describe("checkFilters over the repo", () => {
   it("passes the repo's text files", () => {
     const files = repoTextFiles(repoRoot)
-    assert.ok(files.some(({ file }) => file === "CLAUDE.md"))
+    assert.ok(files.some(({ file }) => file === "AGENTS.md"))
     assert.deepEqual(checkFilters(files), [])
   })
 

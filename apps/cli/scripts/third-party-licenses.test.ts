@@ -34,7 +34,7 @@ function ownModules(modules: Readonly<Record<BundleName, readonly string[]>>): s
 }
 
 /**
- * apps/cli/CLAUDE.md, "Licences": THIRD_PARTY_LICENSES.txt is what the CLI's two bundles hold of
+ * apps/cli/AGENTS.md, "Licences": THIRD_PARTY_LICENSES.txt is what the CLI's two bundles hold of
  * works of others, read from the module graphs tsdown builds of them by the repository's licence
  * list, whose planted cases are in scripts/third-party-licenses.test.mjs of the repository.
  */

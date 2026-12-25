@@ -44,5 +44,5 @@ Pulse for Orca works around these, and moves on when Orca offers them:
 - Tree items have no badge, colour or row action.
 - Orca grants a plugin's secrets to all its parts; Pulse reads them in the worker only.
 
-More in the repository: `apps/orca/CLAUDE.md` (commands and rules), the decisions of the runtime
+More in the repository: `apps/orca/AGENTS.md` (commands and rules), the decisions of the runtime
 view in `apps/vscode/docs/adr/`.

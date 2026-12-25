@@ -171,7 +171,7 @@ it (`cloudflared tunnel --url http://localhost:8400`) and set `MCP_URL` to the
 
 ## Built for AI-assisted development
 
-Open this repo in Claude Code (or any agent that reads `CLAUDE.md`) and
+Open this repo in Claude Code (or any agent that reads `AGENTS.md`) and
 describe what you want: the skills in `.claude/skills/` walk the agent
 through the three common tasks step by step:
 
@@ -181,7 +181,7 @@ through the three common tasks step by step:
 | `create-module` | building a connector module for your own API or system |
 | `add-widget`    | adding an interactive widget to a module               |
 
-Everything works the same when done by hand: `CLAUDE.md` is the compact
+Everything works the same when done by hand: `AGENTS.md` is the compact
 architecture reference, and the guard tests in `server/test/` catch the
 classic wiring mistakes, the ones whose failure mode would otherwise be
 silent (a widget rendering empty, unstyled, or not at all).

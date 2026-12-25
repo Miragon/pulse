@@ -142,7 +142,7 @@ const where = ({ file, line, text, rule }) =>
 
 describe("old and foreign names", () => {
   it("reads the repo", () => {
-    assert.ok(textFiles.some(({ file }) => file === "CLAUDE.md"))
+    assert.ok(textFiles.some(({ file }) => file === "AGENTS.md"))
     assert.ok(textFiles.length > 500, `${textFiles.length} files`)
     assert.ok(!textFiles.some(({ file }) => file === SELF))
   })

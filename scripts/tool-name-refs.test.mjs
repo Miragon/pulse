@@ -8,7 +8,7 @@ import { fullSurface } from "./tool-surface.mjs"
 /**
  * Raw tool-name references vs the full tool surface (#322 N187).
  *
- * Modules never import each other (CLAUDE.md invariant 8), so a widget that needed another
+ * Modules never import each other (AGENTS.md invariant 8), so a widget that needed another
  * module's feed would name it by raw string, and graceful degradation would then HIDE a stale
  * name at runtime: the offer behind it is silently never shown, and the module's own tests stub
  * the same stale literal. So every `<module>_…` string literal in a package's or an MCP server

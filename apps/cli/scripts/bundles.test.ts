@@ -9,7 +9,7 @@ function commentsOf(config: UserConfig): unknown {
 }
 
 /**
- * apps/cli/CLAUDE.md: both bundles leave out comments but legal ones (owner decision
+ * apps/cli/AGENTS.md: both bundles leave out comments but legal ones (owner decision
  * 2026-11-12). Only the npm bundle has a byte budget, and no bundled module brings a legal comment
  * today, so a budget alone would miss a standalone bundle that keeps comments or a build that
  * drops legal ones.

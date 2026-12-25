@@ -149,7 +149,7 @@ function licenceChainFindings({ jobs }: Workflow): string[] {
 }
 
 /**
- * apps/cli/CLAUDE.md, "Licences": a release attaches the licences of the archives for every
+ * apps/cli/AGENTS.md, "Licences": a release attaches the licences of the archives for every
  * executable, the Windows one and the raw ones included, as assets of their own
  * (scripts/release-licenses.sh in publish-cli.yml's licences job); the archives' own are in
  * scripts/third-party-licenses.test.ts.

@@ -2,7 +2,7 @@
  * The boot's record of what the modules register. Each plugin's `register(server)` gets a
  * `ModuleServer`, the official SDK server's three registration methods, and the boot records every
  * call ONCE, checked: a name or resource URI two registrations share fails the boot naming both
- * owners; a tool's input is strict (CLAUDE.md invariant 5) and its advertised schema trimmed; a
+ * owners; a tool's input is strict (AGENTS.md invariant 5) and its advertised schema trimmed; a
  * view-bound tool binds the bundle's view named after it, which gets the server-wide view CSP, or
  * a resource a module registered, whose CSP stays the module's; a resource's or prompt's callback
  * is guarded (`module-callbacks.ts`). `McpHttpApp` replays the record into a fresh `McpServer` per
@@ -160,7 +160,7 @@ interface StrictInput {
 }
 
 /**
- * Every tool takes strict input (CLAUDE.md invariant 5): no input or a raw shape becomes
+ * Every tool takes strict input (AGENTS.md invariant 5): no input or a raw shape becomes
  * `strictToolInput`, and a schema that lets an unknown key through fails the boot, since the
  * misnamed filter it drops would silently widen the result (#329).
  */

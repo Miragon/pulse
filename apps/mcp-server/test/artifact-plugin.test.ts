@@ -16,7 +16,7 @@ import { isModelVisible, toolNamesIn, type WireTool } from "./golden.js"
  * it clones, never one on main that names what the release lacks. The skill starts a copy of the
  * template templates/claude-artifact, which an installed plugin does not hold, so it names its
  * GitHub URL at that tag too, and reaches this repository's content by no other ref; it hands over
- * to the copy's agent file (templates/claude-artifact/CLAUDE.md), which carries the rules in the
+ * to the copy's agent file (templates/claude-artifact/AGENTS.md), which carries the rules in the
  * version the copy pins; both name only tools a page may call: model tools of the read-only floor,
  * which hold a Pulse variant's tools, while a variant of a server of your own calls none of Pulse's
  * (artifact-variants.ts reads whose server each variant reads).
@@ -32,7 +32,7 @@ const TEMPLATE = "templates/claude-artifact"
 /** The repository the marketplace installs the plugin from, as a git URL. */
 const REPOSITORY_GIT = "https://github.com/Miragon/pulse.git"
 /** The copy's agent file the skill hands over to: the rules and the tools a page calls. */
-const TEMPLATE_AGENT_FILE = `${TEMPLATE}/CLAUDE.md`
+const TEMPLATE_AGENT_FILE = `${TEMPLATE}/AGENTS.md`
 
 const read = (rel: string) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")
 const exists = (rel: string) => fs.existsSync(path.join(REPO_ROOT, rel))
@@ -243,7 +243,7 @@ describe(`${PLUGIN_DIR}/SKILL.md`, () => {
   })
 
   it("hands over to the copy's agent file, which the template holds", () => {
-    expect(SKILL).toContain("`CLAUDE.md`")
+    expect(SKILL).toContain("`AGENTS.md`")
     expect(exists(TEMPLATE_AGENT_FILE)).toBe(true)
   })
 

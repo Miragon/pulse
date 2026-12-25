@@ -47,12 +47,12 @@ const C8_ADAPTER_README = "packages/connectors/c8/c8-adapter/README.md"
  * row in MARKDOWN_READERS names them all.
  */
 const READERS = {
-  "scripts/docs-refs.test.mjs": ["CLAUDE.md", "templates/composed-server/README.md"],
-  "scripts/old-names.test.mjs": ["CLAUDE.md"],
-  "scripts/camunda8-scope.test.mjs": ["CLAUDE.md"],
-  "scripts/camunda8-scope.writes.test.mjs": ["CLAUDE.md", "docs/mcp/camunda8.md"],
-  "scripts/verification-claims.test.mjs": ["CLAUDE.md"],
-  "scripts/markdown-tables.test.mjs": ["CLAUDE.md"],
+  "scripts/docs-refs.test.mjs": ["AGENTS.md", "templates/composed-server/README.md"],
+  "scripts/old-names.test.mjs": ["AGENTS.md"],
+  "scripts/camunda8-scope.test.mjs": ["AGENTS.md"],
+  "scripts/camunda8-scope.writes.test.mjs": ["AGENTS.md", "docs/mcp/camunda8.md"],
+  "scripts/verification-claims.test.mjs": ["AGENTS.md"],
+  "scripts/markdown-tables.test.mjs": ["AGENTS.md"],
   "scripts/docs-sidebar.test.mjs": ["docs/kit/charts.md", "docs/mcp/boards.md"],
   "scripts/engine-core-admission.test.mjs": ["packages/connectors/engine/engine-core/README.md"],
   "scripts/ci-scopes.camunda8.test.mjs": [C8_ADAPTER_README, "docs/vscode/camunda8.md"],
@@ -157,8 +157,8 @@ describe("checkAlwaysOnGuards: the guards over Markdown run on every pull reques
     assert.ok(ALWAYS_ON_GUARDS.every((guard) => alwaysOnTests(parse(CI)).has(guard)))
   })
 
-  it("holds the guards to a change of Markdown that runs no scope (CLAUDE.md, a README)", () => {
-    for (const file of ["CLAUDE.md", "templates/composed-server/README.md"]) {
+  it("holds the guards to a change of Markdown that runs no scope (AGENTS.md, a README)", () => {
+    for (const file of ["AGENTS.md", "templates/composed-server/README.md"]) {
       assert.deepEqual([...scopesFor([file], PACKAGES)], [], file)
     }
   })
@@ -228,7 +228,7 @@ describe("the always-on guards read nothing in a describe callback, while a suit
 
   it("finds a call in a describe callback and a nested one, none in a test, a hook or a function", () => {
     const text = [
-      'const top = readFileSync("CLAUDE.md")',
+      'const top = readFileSync("AGENTS.md")',
       'describe("a", () => {',
       '  const text = readFileSync("README.md")',
       "  const pure = new Map(Object.entries({ a: 1 }))",

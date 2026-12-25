@@ -518,7 +518,7 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      (modeler-shell's appearance wiring). Orca's theme event reports only light or dark
      (`apps/orca/types/orca/index.d.ts`), so in Orca high contrast reaches the webview through
      `forced-colors` alone: its bridge sets no `data-cd-kontrast`.
-  4. **Numbers stay neutral** (`packages/core/ui/CLAUDE.md`) on every surface: an alarming count
+  4. **Numbers stay neutral** (`packages/core/ui/AGENTS.md`) on every surface: an alarming count
      gets a tone icon of its own shape and its meaning as screen-reader text, never a coloured
      number, a tinted tile or a dot alone (`CountFigure`, `CountBadge` as a pill; owner's delegate,
      2026-11-13). The webview's red and orange counts turn neutral.
@@ -531,7 +531,7 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      primitives (checkbox, textarea, label and field, progress). Only the split pane and the
      widths it and the tables store stay the editor's. The variable condition dialog becomes a
      native `<dialog>` on the kit's roles; the diagram's overlays stay the webview's own.
-  6. **Named deviations from the guide**, listed in `packages/core/ui/CLAUDE.md`:
+  6. **Named deviations from the guide**, listed in `packages/core/ui/AGENTS.md`:
      28 px controls (buttons, inputs, selects) and clickable 28 px rows, radius sm on labelled
      buttons, 24 px small buttons (in notice strips, to copy, and a table row's actions, so every
      row stays 28 px as in the webview; owner's delegate, 2026-11-13), weight 400 on toolbar
@@ -745,7 +745,7 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      canvas does in the editors (dark, high contrast), instead of light paper in every theme. The
      labels stay bpmn-js's Arial (D9's point 6), and the badges and markers keep their contrast on
      the paper the theme gives. It revises the deviation for embedded chat widgets in the root
-     `CLAUDE.md` that the BPMN paper and its zoom bar stay light, which changes with the step that
+     `AGENTS.md` that the BPMN paper and its zoom bar stay light, which changes with the step that
      implements it: one change of widget-shell's canvas to the theme for the chat's widgets and the
      web app alike, before the web app's instance screen. The zoom bar keeps its place top right,
      where bpmn.io's link takes the bottom right.
@@ -915,12 +915,12 @@ missing value ([user-interface.md](user-interface.md)).
   2026-11-22), while the version scope stays per tool (D10's point 8), where each header names
   it.
 - D10 and the amendments of 2026-11-19 change the texts that say what the code does with the steps
-  that change the code, not with this record: the root `CLAUDE.md` (the surfaces, the package table,
+  that change the code, not with this record: the root `AGENTS.md` (the surfaces, the package table,
   invariants 1, 3, 5, 6 and 7, the count words, the BPMN paper of the embedded widgets, the releases
   and mutation sections), the web app's record `apps/web/docs/screens.md` (its agent file until
   2026-12-08), `docs/web` and `docs/mcp`. `docs/vscode/parity.md` marks each row this record decided
   with the step that lands it. The amendments of 2026-12-08 change their texts the same way, with
-  the steps that build the screen: the named exceptions of the root `CLAUDE.md`'s invariant 7 (the
+  the steps that build the screen: the named exceptions of the root `AGENTS.md`'s invariant 7 (the
   read of D10's point 11, which `packages/core/screens/README.md` holds, beside
   `ElementStatisticsReader`), `apps/web/docs/screens.md`, `docs/web`, `docs/mcp`,
   `docs/vscode/parity.md` and the READMEs of the packages those steps touch.

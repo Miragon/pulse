@@ -83,7 +83,7 @@ describe("scopesFor: prose reaches only the checks that read it", () => {
   })
 
   it("runs nothing beyond the always-on checks for a package README or a root Markdown file", () => {
-    assert.deepEqual(scopes("packages/core/http/README.md", "CLAUDE.md", "TODOS.md"), [])
+    assert.deepEqual(scopes("packages/core/http/README.md", "AGENTS.md", "TODOS.md"), [])
   })
 
   it("brand-lints the root README and the docs site", () => {
@@ -494,7 +494,7 @@ describe("scopesFor: paths outside the packages", () => {
     }
     // The MCP server's plugin test reads the agent file, lint:github the README's release tag.
     for (const file of [
-      "templates/claude-artifact/CLAUDE.md",
+      "templates/claude-artifact/AGENTS.md",
       "templates/claude-artifact/README.md",
     ]) {
       assert.deepEqual(scopes(file), ["typescript"], file)

@@ -157,7 +157,7 @@ describe.runIf(EXAMPLE !== undefined)("the process screen on its recording", () 
 
   it("makes at most three calls a load, of every tool of its variant, and as many on Refresh", async () => {
     const { calls } = await mountPage()
-    expect(calls.length, "a load's budget: three calls (CLAUDE.md)").toBeLessThanOrEqual(3)
+    expect(calls.length, "a load's budget: three calls (AGENTS.md)").toBeLessThanOrEqual(3)
     expect(new Set(calls.map((call) => call.tool))).toEqual(new Set(TOOLS))
     const load = calls.length
     fireEvent.click(screen.getByRole("button", { name: en("page.refresh") }))
