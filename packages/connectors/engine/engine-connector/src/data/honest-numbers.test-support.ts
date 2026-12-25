@@ -90,7 +90,7 @@ export async function build(builder: BuildCase, broken?: { read: string; reply: 
 }
 
 // A board's numbers degrade per engine and tile instead of failing the call (this package's
-// CLAUDE.md): EVERY read of a healthy build is declared with the place its figure shows, and broken
+// AGENTS.md): EVERY read of a healthy build is declared with the place its figure shows, and broken
 // in turn. The build resolves, that place is left out (the engine failed, a count or a group not
 // read, never a 0), and no figure of the build turns 0.
 

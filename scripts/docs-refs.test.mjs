@@ -79,7 +79,7 @@ const isSkillFile = (rel) => isSkill(rel) && rel.endsWith("/SKILL.md")
 /**
  * An agent file below the root: a CLAUDE.md or AGENTS.md anywhere under apps/
  * or packages/. Like the skills, it tells an agent what to write, so its
- * identifiers are checked too. The root CLAUDE.md is not one: it names
+ * identifiers are checked too. The root AGENTS.md is not one: it names
  * Gradle, pnpm, docs-kit and release tooling terms that no source here
  * declares.
  */
@@ -89,14 +89,14 @@ const isNestedAgentFile = (rel) => /^(?:apps|packages)\/(?:.+\/)?(?:CLAUDE|AGENT
  * The Claude artifact template's agent file: the rules a copy's agent follows, which the
  * pulse-artifact skill hands over to, so its identifiers are checked as a skill's are.
  */
-const CLAUDE_ARTIFACT_AGENT_FILE = "templates/claude-artifact/CLAUDE.md"
+const CLAUDE_ARTIFACT_AGENT_FILE = "templates/claude-artifact/AGENTS.md"
 
 /**
  * The Markdown this guard reads (`rel` is a repo-relative POSIX path): the
- * root README.md and CLAUDE.md, the docs pages, every package's README.md and
+ * root README.md and AGENTS.md, the docs pages, every package's README.md and
  * agent files, every Markdown file of an app (its READMEs, agent files, ADRs,
  * shipped skills, store listing), the starter template's README.md and
- * CLAUDE.md, the Claude artifact template's README.md and CLAUDE.md and the skills. Never
+ * AGENTS.md, the Claude artifact template's README.md and AGENTS.md and the skills. Never
  * node_modules, and never a CHANGELOG.md: release-please writes it and quotes
  * old commit text.
  */
@@ -105,12 +105,12 @@ function isCheckedDoc(rel) {
   if (parts.includes("node_modules") || parts.at(-1) === "CHANGELOG.md") return false
   return (
     rel === "README.md" ||
-    rel === "CLAUDE.md" ||
+    rel === "AGENTS.md" ||
     isDocsPage(rel) ||
     /^packages\/.*(?:README|CLAUDE|AGENTS)\.md$/.test(rel) ||
     /^apps\/.*\.md$/.test(rel) ||
     rel === "templates/composed-server/README.md" ||
-    rel === "templates/composed-server/CLAUDE.md" ||
+    rel === "templates/composed-server/AGENTS.md" ||
     rel === "templates/claude-artifact/README.md" ||
     rel === CLAUDE_ARTIFACT_AGENT_FILE ||
     isSkill(rel)
@@ -283,7 +283,7 @@ describe("repo paths in the docs", () => {
         citedPathExists(ref("templates/fixtures/m/README.md", "scripts/x.mjs"), root),
         false,
       )
-      assert.equal(templateOf("templates/composed-server/CLAUDE.md"), "templates/composed-server")
+      assert.equal(templateOf("templates/composed-server/AGENTS.md"), "templates/composed-server")
       assert.equal(templateOf("templates/claude-artifact/README.md"), "templates/claude-artifact")
       assert.equal(templateOf("README.md"), undefined)
     } finally {
@@ -308,15 +308,15 @@ describe("repo paths in the docs", () => {
         const cited = ref(file, token)
         return isPath(cited, root) ? citedPathExists(cited, root) : "unchecked"
       }
-      assert.equal(checked("templates/page/CLAUDE.md", "src/page.config.ts"), true)
-      assert.equal(checked("templates/page/CLAUDE.md", "fixtures/orders.json"), true)
+      assert.equal(checked("templates/page/AGENTS.md", "src/page.config.ts"), true)
+      assert.equal(checked("templates/page/AGENTS.md", "fixtures/orders.json"), true)
       assert.equal(checked("templates/page/README.md", "test/app.test.tsx"), true)
       assert.equal(checked("templates/page/README.md", "src/"), true)
       // A gone file is reported, not skipped.
-      assert.equal(checked("templates/page/CLAUDE.md", "src/app.tsx"), false)
-      assert.equal(checked("templates/page/CLAUDE.md", "test/gone.test.ts"), false)
+      assert.equal(checked("templates/page/AGENTS.md", "src/app.tsx"), false)
+      assert.equal(checked("templates/page/AGENTS.md", "test/gone.test.ts"), false)
       // Not a folder of the template's root: the starter cites a module's src/ from the module.
-      assert.equal(checked("templates/starter/CLAUDE.md", "src/tools.ts"), "unchecked")
+      assert.equal(checked("templates/starter/AGENTS.md", "src/tools.ts"), "unchecked")
       // Outside a template these folders are no root; inside one, no other folder and no build.
       assert.equal(checked("docs/mcp/page.md", "src/page.config.ts"), "unchecked")
       assert.equal(checked("templates/page/README.md", "shots/light.png"), "unchecked")
@@ -459,7 +459,7 @@ describe("installed package paths in the template docs", () => {
     assert.deepEqual([...new Set(citing)].sort(), [
       "templates/composed-server/.claude/skills/add-widget/SKILL.md",
       "templates/composed-server/.claude/skills/create-module/SKILL.md",
-      "templates/composed-server/CLAUDE.md",
+      "templates/composed-server/AGENTS.md",
     ])
   })
 
@@ -1062,10 +1062,10 @@ describe("docs page budgets", () => {
 })
 
 describe("the root agent file's budget", () => {
-  it("CLAUDE.md stays within its words, since every session loads it whole", () => {
+  it("AGENTS.md stays within its words, since every session loads it whole", () => {
     const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")
-    const budget = JSON.parse(read(AGENT_BUDGET))["CLAUDE.md"]
-    const finding = agentBudgetFinding("CLAUDE.md", contentWords(read("CLAUDE.md")), budget)
+    const budget = JSON.parse(read(AGENT_BUDGET))["AGENTS.md"]
+    const finding = agentBudgetFinding("AGENTS.md", contentWords(read("AGENTS.md")), budget)
     assert.ok(finding === undefined, finding)
   })
 })
@@ -1073,7 +1073,7 @@ describe("the root agent file's budget", () => {
 describe("what the guard reads", () => {
   for (const rel of [
     "README.md",
-    "CLAUDE.md",
+    "AGENTS.md",
     "docs/index.md",
     "docs/README.md",
     "docs/cli/index.md",
@@ -1099,9 +1099,9 @@ describe("what the guard reads", () => {
     ".claude/skills/create-board/SKILL.md",
     "templates/composed-server/.claude/skills/add-widget/SKILL.md",
     "templates/composed-server/README.md",
-    "templates/composed-server/CLAUDE.md",
+    "templates/composed-server/AGENTS.md",
     "templates/claude-artifact/README.md",
-    "templates/claude-artifact/CLAUDE.md",
+    "templates/claude-artifact/AGENTS.md",
   ]) {
     it(`reads ${rel}`, () => {
       assert.equal(isCheckedDoc(rel), true)
@@ -1135,9 +1135,9 @@ describe("what the guard reads", () => {
   it("checks the identifiers of the skills, the nested agent files and the artifact template's", () => {
     assert.deepEqual(
       identifierDocs([
-        "CLAUDE.md",
+        "AGENTS.md",
         "README.md",
-        "templates/composed-server/CLAUDE.md",
+        "templates/composed-server/AGENTS.md",
         "apps/vscode/AGENTS.md",
         "apps/vscode/CLAUDE.md",
         "apps/cli/README.md",
@@ -1145,7 +1145,7 @@ describe("what the guard reads", () => {
         ".claude/skills/create-board/SKILL.md",
         "templates/composed-server/.claude/skills/add-widget/SKILL.md",
         "templates/claude-artifact/README.md",
-        "templates/claude-artifact/CLAUDE.md",
+        "templates/claude-artifact/AGENTS.md",
         "apps/cli/skills/pulse-cli/SKILL.md",
         "apps/mcp-server/skills/pulse-artifact/SKILL.md",
         "apps/mcp-server/skills/pulse-artifact/references/recipes.md",
@@ -1159,7 +1159,7 @@ describe("what the guard reads", () => {
         "apps/vscode/AGENTS.md",
         "apps/vscode/CLAUDE.md",
         "packages/connectors/engine/engine-domain/AGENTS.md",
-        "templates/claude-artifact/CLAUDE.md",
+        "templates/claude-artifact/AGENTS.md",
       ],
     )
   })
@@ -1176,7 +1176,7 @@ describe("what the guard reads", () => {
       [
         "CLAUDE.md",
         "AGENTS.md",
-        "templates/composed-server/CLAUDE.md",
+        "templates/composed-server/AGENTS.md",
         "apps/cli/README.md",
         "apps/cli/skills/pulse-cli/SKILL.md",
       ].filter(isNestedAgentFile),
@@ -1269,7 +1269,7 @@ describe("what the guard reads", () => {
         "apps/cli/.vscode-test/ext/tsconfig.json":
           '{ "compilerOptions": { "noEmitOnError": true } }',
         ".claude/skills/x/SKILL.md": `${strict}\n`,
-        "CLAUDE.md": "Run `noSuchRootTool`.\n",
+        "AGENTS.md": "Run `noSuchRootTool`.\n",
       }
       for (const [rel, text] of Object.entries(files)) {
         fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true })
@@ -1296,14 +1296,14 @@ describe("what the guard reads", () => {
   it("reads the repo's docs, READMEs, agent files and skills (the scanner is not blind)", () => {
     for (const doc of [
       "README.md",
-      "CLAUDE.md",
+      "AGENTS.md",
       "docs/index.md",
       "packages/core/widget-shell/README.md",
       "apps/mcp-server/README.md",
       "apps/mcp-server/test-host/README.md",
-      "templates/composed-server/CLAUDE.md",
+      "templates/composed-server/AGENTS.md",
       "templates/claude-artifact/README.md",
-      "templates/claude-artifact/CLAUDE.md",
+      "templates/claude-artifact/AGENTS.md",
       "apps/vscode/skills/pulse-boards/SKILL.md",
       "templates/composed-server/.claude/skills/setup-server/SKILL.md",
     ]) {

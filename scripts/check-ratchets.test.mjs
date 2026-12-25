@@ -2391,15 +2391,15 @@ describe("char budgets (shrink-only)", () => {
 
 describe("the root agent file's budget (shrink-only)", () => {
   const rel = "scripts/agent-budget.json"
-  const base = JSON.stringify({ $comment: "x", "CLAUDE.md": 3400 })
+  const base = JSON.stringify({ $comment: "x", "AGENTS.md": 3400 })
 
   it("flags growth and removal, accepts shrinking and its introduction", () => {
-    const grown = checkRatchetFile(rel, base, JSON.stringify({ "CLAUDE.md": 3401 }))
+    const grown = checkRatchetFile(rel, base, JSON.stringify({ "AGENTS.md": 3401 }))
     assert.equal(grown.length, 1)
     assert.match(grown[0], /3400 -> 3401 words.+Ratchet-Exception trailer/)
     assert.match(checkRatchetFile(rel, base, JSON.stringify({}))[0], /was removed/)
     assert.match(checkRatchetFile(rel, base, null)[0], /was removed/)
-    assert.deepEqual(checkRatchetFile(rel, base, JSON.stringify({ "CLAUDE.md": 3300 })), [])
+    assert.deepEqual(checkRatchetFile(rel, base, JSON.stringify({ "AGENTS.md": 3300 })), [])
     assert.deepEqual(checkRatchetFile(rel, null, base), [])
   })
 })

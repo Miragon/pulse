@@ -66,7 +66,7 @@ describe("every read a view makes is one a view may call", () => {
       .map(({ ref }) => `${ref.file}:${ref.line} ${ref.name}`)
     expect(
       wrong,
-      "a model tool a view reads takes forViews: true on the registrar (this package's CLAUDE.md)",
+      "a model tool a view reads takes forViews: true on the registrar (this package's AGENTS.md)",
     ).toEqual([])
   })
 

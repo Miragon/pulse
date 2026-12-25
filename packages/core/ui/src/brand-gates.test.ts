@@ -46,7 +46,7 @@ const SCANNED = [
 ]
 
 /**
- * The density section's named deviation (packages/core/ui/CLAUDE.md): 12 px icons beside dense
+ * The density section's named deviation (packages/core/ui/AGENTS.md): 12 px icons beside dense
  * text and on 20 px badges, per directory and file, each with its reason. Shrink-only: a listed
  * file that draws no 12 px icon fails as an unused allowance.
  */

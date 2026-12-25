@@ -10,7 +10,7 @@ export default defineConfig({
   // watcher's first build restarts nothing.
   plugins: [react(), tailwindcss(), viewBundleWatchPlugin()],
   resolve: {
-    // LOAD-BEARING (CLAUDE.md invariant 4): widget-shell's list of what the view bundle must
+    // LOAD-BEARING (AGENTS.md invariant 4): widget-shell's list of what the view bundle must
     // resolve to ONE instance (React, TanStack Query, the kit, the view runtime, lucide-react).
     // Each copy carries its own React context, so a second one leaves a widget without a view
     // host and a QueryClient, and every in-widget query hangs on "Loading…". Spread it whole;

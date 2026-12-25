@@ -252,7 +252,7 @@ filters, so the builder keeps them from the incidents read. Honest numbers: the 
 incidents read are the list, so a failure of either is the list's, as thrown; the count at the
 element only adds to a cause, so its failure is `null`, never 0. The incidents read are a capped
 read, the screens' one exception to "never a capped page or scan" (invariant 7 of the root
-`CLAUDE.md`), since no engine counts by a message's signature, so the list says where it stopped:
+`AGENTS.md`), since no engine counts by a message's signature, so the list says where it stopped:
 
 - a group is a process (a key in one tenant) and a cause, engine-core's `IncidentCauses` key of its
   element, the engine's own word for its type and its message's signature, so no group spans two

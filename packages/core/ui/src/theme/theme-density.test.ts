@@ -45,7 +45,7 @@ const STEPS: Record<LengthRole, [compact: Step, comfortable: Step]> = {
   "--control-h": [
     {
       px: 28,
-      named: "no shell token: the compact control, a deviation packages/core/ui/CLAUDE.md names",
+      named: "no shell token: the compact control, a deviation packages/core/ui/AGENTS.md names",
     },
     "--cd-shell-eintrag",
   ],
@@ -53,7 +53,7 @@ const STEPS: Record<LengthRole, [compact: Step, comfortable: Step]> = {
     {
       px: 24,
       named:
-        "the xs control, a deviation packages/core/ui/CLAUDE.md names; WCAG 2.5.8's 24 px target",
+        "the xs control, a deviation packages/core/ui/AGENTS.md names; WCAG 2.5.8's 24 px target",
     },
     "--cd-shell-ziel",
   ],
@@ -61,7 +61,7 @@ const STEPS: Record<LengthRole, [compact: Step, comfortable: Step]> = {
   "--row-h": [
     {
       px: 28,
-      named: "no shell token: the compact row, a deviation packages/core/ui/CLAUDE.md names",
+      named: "no shell token: the compact row, a deviation packages/core/ui/AGENTS.md names",
     },
     "--cd-shell-zeile",
   ],

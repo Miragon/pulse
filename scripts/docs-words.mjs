@@ -44,7 +44,7 @@ export function agentBudgetFinding(file, words, budget) {
   if (words > budget) {
     return (
       `${file} has ${words} words, its budget is ${budget}: move what concerns one package into ` +
-      `its CLAUDE.md or README, drop what a gate's message says, or raise the budget in ` +
+      `its AGENTS.md or README, drop what a gate's message says, or raise the budget in ` +
       `${AGENT_BUDGET} in a commit whose Ratchet-Exception: trailer says why`
     )
   }

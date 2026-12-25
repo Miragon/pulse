@@ -32,7 +32,7 @@ export type ToolArgs<TShape extends ToolShape = ToolShape> = z.infer<z.ZodObject
 export interface ToolConfig<TClient, TShape extends ToolShape = ToolShape> {
   name: string
   description: string
-  /** The domain file the tool lives in (packages/connectors/engine/engine-connector/CLAUDE.md). */
+  /** The domain file the tool lives in (packages/connectors/engine/engine-connector/AGENTS.md). */
   category?: string
   inputSchema?: TShape
   /** An object schema: MCP's `structuredContent` is an object. */
@@ -148,7 +148,7 @@ function plannedHandler<TClient, TShape extends ToolShape>(
 }
 
 /**
- * Every operations tool registers here (CLAUDE.md invariant 1), through the SDK's `registerTool`:
+ * Every operations tool registers here (AGENTS.md invariant 1), through the SDK's `registerTool`:
  * strict input (an unknown key is a tool error naming the valid keys), a throw as
  * `[code] message`, the result mirrored into `structuredContent`, one audit line per call of a
  * write (write-audit.ts), and a destructive or bulk write, or a call its `plan.when` names, behind

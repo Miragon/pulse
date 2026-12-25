@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { scanGlyphs, scanOutlines } from "@miragon/pulse-ui/testing"
 
 // The host bundle's own UI runs pulse-ui's glyph and outline gates like every widget package: no
-// glyph or emoji as an icon, no Lucide sparkle as the AI affordance (CI U4, CLAUDE.md invariant 6)
+// glyph or emoji as an icon, no Lucide sparkle as the AI affordance (CI U4, AGENTS.md invariant 6)
 // and no outline at rest under forced colours.
 const UI_DIR = fileURLToPath(new URL("../src/ui", import.meta.url))
 

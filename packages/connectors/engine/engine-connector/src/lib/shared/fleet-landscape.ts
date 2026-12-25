@@ -1,7 +1,7 @@
 import type { DefinitionStat, JobBacklogData } from "../../view-models.js"
 
 /**
- * The cross-engine landscape, folded from each engine's own reads (CLAUDE.md, "Never aggregate a
+ * The cross-engine landscape, folded from each engine's own reads (AGENTS.md, "Never aggregate a
  * RATE across engines"). Engines host different processes, so a rate or a duration summed over
  * engines would measure their process mix: every figure here is an absolute count, and a figure
  * over several engines is the plain sum of theirs. The backlog carries no process, so it alone is

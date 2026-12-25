@@ -20,7 +20,7 @@ const SRC = fileURLToPath(new URL(".", import.meta.url))
  */
 const SCAN = { timeout: 30_000 }
 
-/** The brand gates every Pulse UI runs over its own sources (CLAUDE.md invariant 6). */
+/** The brand gates every Pulse UI runs over its own sources (AGENTS.md invariant 6). */
 describe("the building blocks keep the brand", SCAN, () => {
   it("draw function icons with Lucide, never a glyph, an emoji or a sparkle", () => {
     expect(scanGlyphs(SRC)).toEqual([])
