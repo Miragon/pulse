@@ -4,7 +4,7 @@
  * miss in one call, the later one takes the counts the earlier part read before it began: the
  * cockpit's process, whose counts per element take the process screen's versions and statistics,
  * and the cockpit's instances of a key, whose list counts take the engine's process statistics.
- * That answer names when the count was read and its floor ages from it (this package's CLAUDE.md:
+ * That answer names when the count was read and its floor ages from it (this package's AGENTS.md:
  * a view names the older of its reads), never from its own later start: 30 s after the shared read,
  * the next call reads anew.
  */

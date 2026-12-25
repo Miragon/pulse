@@ -54,15 +54,15 @@ page: [CLI development](docs/cli/development.md), the [VS Code extension](apps/v
 | [`docs/`](docs)                                                                               | `@miragon/pulse-docs` (private)                     | The docs site                                                                 |
 
 The rules for code changes, the architecture invariants and what each check covers are in
-[`CLAUDE.md`](CLAUDE.md).
+[`AGENTS.md`](AGENTS.md).
 
 ## Pull requests and releases
 
 Use [semantic commit messages](https://www.conventionalcommits.org/): they drive the release, which
 [release-please](https://github.com/googleapis/release-please) cuts for everything together.
-[`CLAUDE.md`](CLAUDE.md) holds the bar a change keeps green
-([Verification](CLAUDE.md#verification-what-each-check-actually-covers)), the docs it updates
-([Docs](CLAUDE.md#docs)) and the release train ([Releases](CLAUDE.md#releases)).
+[`AGENTS.md`](AGENTS.md) holds the bar a change keeps green
+([Verification](AGENTS.md#verification-what-each-check-actually-covers)), the docs it updates
+([Docs](AGENTS.md#docs)) and the release train ([Releases](AGENTS.md#releases)).
 
 ## Product images
 

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * Architecture fitness functions: the dependency half of the CLAUDE.md
+ * Architecture fitness functions: the dependency half of the AGENTS.md
  * "Architecture invariants" made executable. Runs as `pnpm lint:architecture`
  * (chained into the root `pnpm lint`, so CI's quality job enforces it).
  *
@@ -830,7 +830,7 @@ module.exports = {
       name: "connectors-are-peers",
       severity: "error",
       comment:
-        "Connector modules are self-contained peers and never import each other (CLAUDE.md invariant 8). " +
+        "Connector modules are self-contained peers and never import each other (AGENTS.md invariant 8). " +
         "Cross-module needs go through the composition root: what the modules share via " +
         "SharedResources (apps/mcp-server/src/setup.ts; today the app hands nothing through).",
       from: { path: "^packages/connectors/[^/]+/([^/]+)-connector/" },
@@ -851,7 +851,7 @@ module.exports = {
         "A connector may only depend on its own family's client and core (<family>-connector → " +
         "<family>-client, <family>-core). Engine data a foreign module needs arrives as an injected " +
         "port on SharedResources, the composition root's wiring of what the modules share, never " +
-        "as an engine-SDK dependency of that module (CLAUDE.md invariant 8). The engine module " +
+        "as an engine-SDK dependency of that module (AGENTS.md invariant 8). The engine module " +
         "spans the dialect families instead (engine-connector-spans-the-dialects).",
       from: {
         path: "^packages/connectors/[^/]+/([^/]+)-connector/",
@@ -885,7 +885,7 @@ module.exports = {
         "src/data alone, by the main entry (engine-core-consumers, " +
         "engine-connector-contract-by-its-main-entry; admitted with boards, the case #488 names). " +
         "A dialect joins ENGINE_DIALECTS in the commit that first imports it from the engine " +
-        "module (CLAUDE.md, Where code goes: one module for every dialect).",
+        "module (AGENTS.md, Where code goes: one module for every dialect).",
       from: { path: ENGINE_CONNECTOR_TREE },
       to: {
         path: [
@@ -930,7 +930,7 @@ module.exports = {
         "tree). No family's adapter imports one, its own family's included: an adapter of the " +
         "runtime view sends through its family's core and the transport, @miragon/pulse-http " +
         "(owner decision 2026-11-11). No app imports one: the MCP server composes connectors, not " +
-        "their wire, and reaches an engine through resolveEngine/withEngine (CLAUDE.md invariant " +
+        "their wire, and reaches an engine through resolveEngine/withEngine (AGENTS.md invariant " +
         "2); the CLI sends through its own http layer, the editor hosts through a family's " +
         "adapter. No other package either: no foundation package, not the runtime view, no " +
         "family core (its scripts/ included), no shipped ./testing entry. A relative escape " +
@@ -1012,7 +1012,7 @@ module.exports = {
         "builds on: it imports no workspace package and nothing of the MCP, query, server or schema " +
         "stack (@modelcontextprotocol, hono, jose, TanStack, zod, prom-client, " +
         "@hey-api). What needs the host or a tool call belongs in widget-shell, which imports " +
-        "pulse-ui, never the other way round (CLAUDE.md invariants 6 and 8); the BPMN diagram is " +
+        "pulse-ui, never the other way round (AGENTS.md invariants 6 and 8); the BPMN diagram is " +
         "its own entry (ui-bpmn-in-its-entry-alone).",
       from: { path: "^packages/core/ui/" },
       to: {
@@ -1132,7 +1132,7 @@ module.exports = {
         "view-root.tsx) imports the MCP Apps runtime (@modelcontextprotocol/ext-apps but its " +
         "/server half): a widget reaches the host through widget-shell's view host and query " +
         "hooks, so it renders under TestViewHost and in another host (a web app, a VS Code " +
-        "webview) that brings an adapter of its own (CLAUDE.md invariant 6). ESLint's " +
+        "webview) that brings an adapter of its own (AGENTS.md invariant 6). ESLint's " +
         "no-restricted-imports holds the static imports; this rule sees a dynamic import() too.",
       from: { pathNot: EXT_APPS_HOST_ADAPTER },
       to: { path: npm(EXT_APPS_RUNTIME) },
@@ -1207,7 +1207,7 @@ module.exports = {
       name: "packages-never-import-the-app",
       severity: "error",
       comment:
-        "Every app is a composition root or an interface ON TOP of the packages (CLAUDE.md, " +
+        "Every app is a composition root or an interface ON TOP of the packages (AGENTS.md, " +
         "Where code goes): the MCP server, the web app, the CLI and the editor hosts. No package " +
         "imports one (this rule; that no package.json declares one is check-package-naming's). " +
         "Anything a package needs from an app must be inverted into an injected port; see " +
@@ -1800,7 +1800,7 @@ module.exports = {
         "Of the engine module's shipped code only src/lib/engine imports the c8 family's core " +
         "(@miragon/pulse-c8-core): there the server builds its own Camunda 8 wire on " +
         "@miragon/pulse-http (c8-connection.ts), words its failures (c8-errors.ts) and runs " +
-        "C8Runtime per call (engine-runtime.ts), behind resolveRuntimeEngine (CLAUDE.md " +
+        "C8Runtime per call (engine-runtime.ts), behind resolveRuntimeEngine (AGENTS.md " +
         "invariants 2 and 7), and binds c8-core's judgement of a cluster's status to its own " +
         "words (cluster-judgement.ts). Its data builders, tools, providers, widget tools, widgets " +
         "and src/lib/shared read the engine contract's answers (engine-core's main entry, where " +

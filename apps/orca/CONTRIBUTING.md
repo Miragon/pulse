@@ -2,7 +2,7 @@
 
 How the plugin is built, tested and released. Using it is on the
 [docs site](https://miragon.github.io/pulse/orca/). Rules for contributors and coding agents,
-where code goes and how to try the plugin against the sandbox engines: [CLAUDE.md](CLAUDE.md).
+where code goes and how to try the plugin against the sandbox engines: [AGENTS.md](AGENTS.md).
 
 ## Architecture
 
@@ -31,7 +31,7 @@ Run these from the repository root; the repository's bar (`pnpm check`) covers t
 
 `test:orca` and `test:kit` need an installed Orca, or `ORCA_RESOURCES` naming the resources
 folder of a release (CI extracts the pinned `.deb`); how they run, how to try the plugin in your
-Orca and the product shots: [CLAUDE.md](CLAUDE.md#commands).
+Orca and the product shots: [AGENTS.md](AGENTS.md#commands).
 
 ## Release
 
@@ -45,4 +45,4 @@ Orca reads, is off for now (`publish: false` in `.github/workflows/release-pleas
 repository lists `pulse-cockpit` in its `sources.json`. Once it is on, a job with a token of the
 release-please app for that repository alone puts the folder into `plugins/pulse-cockpit` and lists
 it in the catalog, both through pull requests. What every channel shares:
-[the repository's CLAUDE.md](../../CLAUDE.md#releases).
+[the repository's AGENTS.md](../../AGENTS.md#releases).

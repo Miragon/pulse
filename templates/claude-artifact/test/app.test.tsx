@@ -244,7 +244,7 @@ describe.runIf(DASHBOARD !== undefined)("the dashboard on the fixtures", () => {
   it("makes at most three calls a load, of every tool of PAGE_TOOLS, and as many on Refresh, past the caches", async () => {
     const { calls } = await mountPage()
     await settled()
-    expect(calls.length, "a load's budget: three calls (CLAUDE.md)").toBeLessThanOrEqual(3)
+    expect(calls.length, "a load's budget: three calls (AGENTS.md)").toBeLessThanOrEqual(3)
     const toolsOf = (some: PlayedCall[]) => new Set(some.map((call) => call.tool))
     expect(toolsOf(calls)).toEqual(new Set(PAGE_TOOLS))
     expect(calls.every((call) => call.options.connector === undefined)).toBe(true)

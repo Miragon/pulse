@@ -144,7 +144,7 @@ diagram (`.djs-overlays`, the named 20 px deviation) aside. The split's handle i
 over its 1 px line, and every target it reaches over keeps 24 px of its height outside it.
 
 The architecture decisions are the extension's (`apps/vscode/docs/adr/`), where the runtime view
-grew up; the house rules are in `apps/vscode/CLAUDE.md`.
+grew up; the house rules are in `apps/vscode/AGENTS.md`.
 
 The coverage floors (`vitest.config.ts`, ratchets that only rise) hold all of `src` but its
 declaration files, as a whole and per layer: the core, the model reader, the webview and the host

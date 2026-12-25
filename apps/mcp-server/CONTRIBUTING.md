@@ -12,7 +12,7 @@ built by the root `Dockerfile`. Setup and the repository's bar: [CONTRIBUTING.md
 - **Composes modules:** loads the modules named in `MCP_ACTIVE_MODULES` (default: all) and
   registers their tools and widgets on one server; a tool name two modules share fails the boot.
   A module with toolsets runs one fail-closed toolset per boot
-  ([CLAUDE.md](../../CLAUDE.md#architecture-invariants), invariant 1), and the boot log states it.
+  ([AGENTS.md](../../AGENTS.md#architecture-invariants), invariant 1), and the boot log states it.
   Modules self-describe via their
   `src/module.ts` (`configFromEnv`, `knownEnvVars`, `bootWarnings`, `instructions`, plugin
   factory) against the app-owned port in [`src/setup.ts`](src/setup.ts); the app only lists its
@@ -25,7 +25,7 @@ built by the root `Dockerfile`. Setup and the repository's bar: [CONTRIBUTING.md
   each with a prelude naming its view, so `mountViews` picks the tool's view from
   [`src/ui/view-registry.ts`](src/ui/view-registry.ts). The `dedupe` array in
   [`vite.config.ts`](vite.config.ts) is load-bearing (invariant 4 of
-  [CLAUDE.md](../../CLAUDE.md#architecture-invariants)).
+  [AGENTS.md](../../AGENTS.md#architecture-invariants)).
   The image ships `THIRD_PARTY_LICENSES.txt` in `/usr/share/doc/pulse-server`, the works of others
   the bundle holds with their licence files (the bundle carries none, for its size), read from
   the module graph Vite builds and the stylesheets it inlines:
@@ -38,7 +38,7 @@ built by the root `Dockerfile`. Setup and the repository's bar: [CONTRIBUTING.md
   official MCP Inspector as a process of its own.
 
 The server is self-contained (tools + widget UI in one endpoint); an external MCP gateway in front
-aggregates it with other servers ([CLAUDE.md](../../CLAUDE.md#contracts)).
+aggregates it with other servers ([AGENTS.md](../../AGENTS.md#contracts)).
 
 ## Run from source
 

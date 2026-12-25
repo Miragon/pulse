@@ -2,7 +2,7 @@
 
 The CLI lives in `apps/cli` of the Pulse repository, the workspace package `@miragon/pulse-cli`.
 It goes through the repository's gates like every other package; this page covers what is
-particular to it. The rules for agents that change it are in `apps/cli/CLAUDE.md`.
+particular to it. The rules for agents that change it are in `apps/cli/AGENTS.md`.
 
 ## Commands
 
@@ -136,4 +136,4 @@ and the adapters read the catalog.
 ## Ground rules
 
 The rules for a change (docs move with the code, documented commands are tested, generated files,
-commits) are in `apps/cli/CLAUDE.md`.
+commits) are in `apps/cli/AGENTS.md`.

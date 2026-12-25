@@ -103,16 +103,16 @@ describe("a docs page's budget", () => {
 
 describe("an agent file's budget", () => {
   it("binds a file above it and asks for a lower one once the file is 10 % below", () => {
-    assert.equal(agentBudgetFinding("CLAUDE.md", 3400, 3400), undefined)
-    assert.equal(agentBudgetFinding("CLAUDE.md", 3060, 3400), undefined)
+    assert.equal(agentBudgetFinding("AGENTS.md", 3400, 3400), undefined)
+    assert.equal(agentBudgetFinding("AGENTS.md", 3060, 3400), undefined)
     assert.match(
-      agentBudgetFinding("CLAUDE.md", 3401, 3400) ?? "",
-      /^CLAUDE\.md has 3401 words, its budget is 3400: .+Ratchet-Exception/,
+      agentBudgetFinding("AGENTS.md", 3401, 3400) ?? "",
+      /^AGENTS\.md has 3401 words, its budget is 3400: .+Ratchet-Exception/,
     )
-    assert.match(agentBudgetFinding("CLAUDE.md", 3059, 3400) ?? "", /more than 10 % below/)
+    assert.match(agentBudgetFinding("AGENTS.md", 3059, 3400) ?? "", /more than 10 % below/)
   })
 
   it("fails a file without a budget", () => {
-    assert.match(agentBudgetFinding("CLAUDE.md", 10, undefined) ?? "", /has no budget for CLAUDE/)
+    assert.match(agentBudgetFinding("AGENTS.md", 10, undefined) ?? "", /has no budget for AGENTS/)
   })
 })

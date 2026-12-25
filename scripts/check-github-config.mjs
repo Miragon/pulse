@@ -990,7 +990,7 @@ const JVM_BUILD = /(?:^|[\s;&|(])(?:\.\/gradlew|gradlew|gradle|mvnw?|\.\/mvnw)(?
  * Every workflow: a job that mints an App token or reads a secret other than its GITHUB_TOKEN
  * (or a token another job minted) runs no package manager and no JVM build, whose plugins and
  * dependencies would run next to it. Such a job checks out, downloads what a job without the
- * credential built, and publishes or pushes (CLAUDE.md, Releases). A write grant of the job's
+ * credential built, and publishes or pushes (AGENTS.md, Releases). A write grant of the job's
  * own GITHUB_TOKEN is the publish workflows' business (checkPublishWorkflow,
  * checkChannelPublishWorkflows, checkVscodePublish), pure.
  */
@@ -2037,7 +2037,7 @@ if (isMain) {
     for (const error of errors) console.error(`  - ${error}`)
     console.error(
       "\nFix the workflow or config instead of this gate: what it pins never runs in a pull " +
-        "request (CLAUDE.md, Releases).",
+        "request (AGENTS.md, Releases).",
     )
     process.exit(1)
   }

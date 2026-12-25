@@ -22,4 +22,4 @@ build (`pnpm --fail-if-no-match --filter @miragon/pulse-web build`, into `dist/`
 `MCP_WEB_DIR` names; its routes, its session and its security headers are widget-shell's
 ([README](../../packages/core/widget-shell/README.md#the-web-app)). How to set up its sign-in and
 run it: the docs' [web app pages](../../docs/web/index.md). What each address and screen shows:
-[the screens record](docs/screens.md); how the app is built and checked: [CLAUDE.md](CLAUDE.md).
+[the screens record](docs/screens.md); how the app is built and checked: [AGENTS.md](AGENTS.md).

@@ -34,7 +34,7 @@ A module's plugin registers on the official MCP TypeScript SDK itself: `register
 SDK's `registerTool`, `registerPrompt` and `registerResource`, so it follows the
 [SDK docs](https://ts.sdk.modelcontextprotocol.io/v2/) and [MCP Apps](https://apps.extensions.modelcontextprotocol.io/api/).
 Pulse adds what composes modules into one server: the module contract, the registrar, toolsets that fail
-closed and the view runtime. The starter's [CLAUDE.md](https://github.com/Miragon/pulse-starter/blob/main/CLAUDE.md)
+closed and the view runtime. The starter's [AGENTS.md](https://github.com/Miragon/pulse-starter/blob/main/AGENTS.md)
 holds that contract, its [skills](https://github.com/Miragon/pulse-starter/tree/main/.claude/skills) walk through
 a module and a widget, its [README](https://github.com/Miragon/pulse-starter#readme) covers engines, image and assistants.
 

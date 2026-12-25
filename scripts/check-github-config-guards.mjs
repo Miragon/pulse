@@ -2,7 +2,7 @@
 /**
  * The repository's guards over Markdown, a part of the GitHub-config gate
  * (check-github-config.mjs, run as `pnpm lint:github`). A pull request that changes only Markdown
- * outside the TypeScript scope (a root file such as CLAUDE.md, a template's, most package READMEs,
+ * outside the TypeScript scope (a root file such as AGENTS.md, a template's, most package READMEs,
  * the pages under docs/ only the brand scope reads; the rules of scripts/ci-scopes.mjs) skips the
  * TypeScript job, the one that runs `pnpm test`. A guard that reads that Markdown, or that a file
  * of it exists, and runs only there would let such a change merge green and turn the next pull

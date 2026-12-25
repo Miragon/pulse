@@ -36,7 +36,7 @@ takes it from there: your own process, recorded with `pnpm record` from a test e
 fields the page reads, signed in by a bearer token or a header), the screenshots, the publish of
 the three files `pnpm build` writes and the `mcp` capability the artifact then declares. The page
 renders in the system font; Geist from Google Fonts is an opt-in there. The template's
-`CLAUDE.md` holds the rules an AI agent follows on a copy.
+`AGENTS.md` holds the rules an AI agent follows on a copy.
 
 The page reads through widget-shell's page reads (`useSectionRead`, `PageGate`) and mounts with
 its Claude artifact entry (`mountClaudeArtifact`), whose caller alone speaks to the artifact
@@ -63,7 +63,7 @@ The plugin `pulse-artifact` sits in the plugin marketplace `pulse` of this repos
 Its skill loads when you ask Claude for a Claude artifact on a process engine or on your own MCP
 server. The marketplace installs it from the latest release's tag, so the skill names only what
 that release's template holds: it clones the template from that tag and hands over to the copy's
-`CLAUDE.md` and README. The plugin lives in
+`AGENTS.md` and README. The plugin lives in
 [`apps/mcp-server/skills/pulse-artifact`](https://github.com/Miragon/pulse/tree/main/apps/mcp-server/skills/pulse-artifact)
 and carries the server's version. Claude Code does not update third-party plugins on its own: after
 a release, run `claude plugin marketplace update pulse`, then

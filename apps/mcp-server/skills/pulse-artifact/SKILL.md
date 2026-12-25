@@ -112,7 +112,7 @@ Before you start, check these with the person, and say which one fails before yo
   connector has another name is not known yet: say so to whoever publishes the page.
 
 Then the nine steps of the UI kit's page https://miragon.github.io/pulse/kit/connectors, under
-the rules of the copy's `CLAUDE.md`, "Your own connector":
+the rules of the copy's `AGENTS.md`, "Your own connector":
 
 1. Clone the release's tag and install, as above.
 2. In `src/page.config.ts` set `VARIANT = "connector"`, `PAGE_KEY` (what the reads pass the server,
@@ -145,11 +145,11 @@ the Pulse look, a table behind each chart and tested code in their own repositor
 
 ## Then read the copy
 
-Read the copy's `CLAUDE.md`, then its `README.md`, before you change anything. They are written
+Read the copy's `AGENTS.md`, then its `README.md`, before you change anything. They are written
 for the release the copy pins: where they differ from this skill or from what you remember of
 another version, they win.
 
-- `CLAUDE.md`: the artifact runtime's rules, the values a copy sets (the process, the connector
+- `AGENTS.md`: the artifact runtime's rules, the values a copy sets (the process, the connector
   and the tools the page calls), the data rules, which tool feeds which section, the rules of a
   page over your own connector, the look, where the components are documented, and the checklist
   from the recording to the publish.

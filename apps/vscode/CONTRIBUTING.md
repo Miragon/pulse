@@ -99,7 +99,7 @@ starts VS Code with `--password-store=basic`: without a keyring, Set Credentials
 and 44 of `docs:screenshots`) would stop at VS Code's keyring dialog. The store banner comes from
 the same skill, see the repository's [CONTRIBUTING.md](../../CONTRIBUTING.md#product-images).
 
-Rules for contributors and coding agents: [CLAUDE.md](CLAUDE.md).
+Rules for contributors and coding agents: [AGENTS.md](AGENTS.md).
 
 ## Release
 
@@ -116,4 +116,4 @@ updated.
 
 Every pull request packages the extension too (CI job "VS Code package (vsce dry run)"); to check the
 release path by hand, run the Release workflow with `dry_run`. What every channel shares:
-[the repository's CLAUDE.md](../../CLAUDE.md#releases).
+[the repository's AGENTS.md](../../AGENTS.md#releases).

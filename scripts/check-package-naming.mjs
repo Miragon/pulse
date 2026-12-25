@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // @ts-check
 /**
- * Layout + naming gate (CLAUDE.md invariant 8). The dependency-cruiser rules,
+ * Layout + naming gate (AGENTS.md invariant 8). The dependency-cruiser rules,
  * check-ratchets and the ESLint budgets key on WHERE a package
  * lives and WHAT it is called. A package that breaks the convention does not
  * fail them: it silently falls out of them while it is still built and
@@ -495,7 +495,7 @@ if (isMain) {
     console.error("Package layout and naming convention violations:\n")
     for (const error of errors) console.error(`  - ${error}`)
     console.error(
-      "\nLayout + naming are load-bearing (CLAUDE.md invariant 8): rename or move the package " +
+      "\nLayout + naming are load-bearing (AGENTS.md invariant 8): rename or move the package " +
         "to the convention instead of adjusting this check.",
     )
     process.exit(1)

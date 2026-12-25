@@ -9,7 +9,7 @@ import viteConfig from "../vite.config.js"
 const APP = realpathSync(fileURLToPath(new URL("..", import.meta.url)))
 
 /**
- * CLAUDE.md invariant 4: the view bundle resolves widget-shell's VIEW_BUNDLE_DEDUPE to one
+ * AGENTS.md invariant 4: the view bundle resolves widget-shell's VIEW_BUNDLE_DEDUPE to one
  * instance each, or a widget reads a second React context and every in-widget query hangs on
  * "Loading…" (test:host's in-widget query scenario is the end-to-end proof on the built bundle).
  */

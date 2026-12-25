@@ -81,14 +81,14 @@ confronted with runtime data (#1688).
   and pulse-ui's icon size gate allows it only in the files
   `apps/vscode/test/architecture/brand-gates.test.ts` lists, each with its reason; an entry no
   icon needs fails. Since D9 it is the density deviation every surface shares, at stroke 2.5,
-  in the files the icon gate lists (`packages/core/ui/CLAUDE.md`, "Density, on every surface");
+  in the files the icon gate lists (`packages/core/ui/AGENTS.md`, "Density, on every surface");
   `Icon` with `dense` is the 12 px icon.
 - Sizes are the compact ones every surface shares (D9): 40 px bars, 36 px filter bars and tab
   lists, 28 px controls and table rows, 24 px strip buttons, a 12 px gutter, 13 px dense text.
   They come from pulse-ui's density roles (`rem` on the guide's `--cd-shell-*`
   tokens) instead of the webview's own stylesheets, so the reader's font size and VS Code's zoom
   scale them; a coarse pointer gets the comfortable step.
-- Numbers stay neutral (D9, `packages/core/ui/CLAUDE.md`). The _With incident_ and
+- Numbers stay neutral (D9, `packages/core/ui/AGENTS.md`). The _With incident_ and
   _Incidents_ counts of the engine overview and of a scope and a board counter's count over its threshold are neutral
   and carry a tone icon of its own shape (an incident's, a warning's) with its meaning as screen-reader text, never a coloured
   number or a dot alone. The diagram's count badges stay solid 20 px pills, a named deviation.
