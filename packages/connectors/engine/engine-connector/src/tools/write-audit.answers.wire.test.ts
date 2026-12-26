@@ -6,7 +6,12 @@ import {
   fakeEngine,
   served,
 } from "./test-support/audited-writes.js"
-import { type FakeRoutes, registryFor, startFakeEngine } from "./test-support/fake-engine.js"
+import {
+  type FakeReply,
+  type FakeRoutes,
+  registryFor,
+  startFakeEngine,
+} from "./test-support/fake-engine.js"
 
 /**
  * An engine write answered with an error, as the model reads it and as its audit line says it: an
@@ -58,6 +63,18 @@ describe("an engine write answered with an error", () => {
     ["a proxy's 504 page", PAGE, "[504] <html>Gateway Time-out</html>", "may-have-applied"],
     ["an empty 502", { status: 502 }, "[502] empty response body", "may-have-applied"],
     [
+      "a proxy's 504 with a reason phrase in ISO-8859-1",
+      { ...PAGE, statusText: "D\u00E9lai d\u00E9pass\u00E9" },
+      "[504] <html>Gateway Time-out</html>",
+      "may-have-applied",
+    ],
+    [
+      "a status above any a Response holds",
+      { ...PAGE, status: 609 },
+      "[609] <html>Gateway Time-out</html>",
+      "may-have-applied",
+    ],
+    [
       "the engine's own exception",
       { status: 500, body: LOCKED },
       `[500 ${LOCKED.type}] ${LOCKED.message}`,
@@ -83,6 +100,26 @@ describe("an engine write answered with an error", () => {
       ])
     },
   )
+
+  it("done, whatever the reason phrase's encoding, and unknown where its body is not to be read", async () => {
+    const write = "PUT /job/job-1/retries"
+    const [name, args] = ["engine_set_job_retries", { jobId: "job-1", retries: 1 }]
+    const answered = async (answer: FakeReply) => {
+      const engine = await fakeEngine({ [write]: answer })
+      return served(registryFor(engine))(name, args)
+    }
+
+    const done = await answered({ status: 204, statusText: "Pas de donn\u00E9es" })
+    expect(done).not.toHaveProperty("isError")
+    const form = { status: 200, contentType: "multipart/form-data", body: "no form" }
+    const unknown = await answered(form)
+    expect(unknown).toHaveProperty("isError", true)
+    expect(JSON.stringify(unknown)).toMatch(/no valid JSON.* the PUT may still have been applied;/)
+    expect(auditLines()).toEqual([
+      expect.stringMatching(/^write engine_set_job_retries done /),
+      expect.stringMatching(/^write engine_set_job_retries may-have-applied /),
+    ])
+  })
 
   it("says nothing of the kind for a read, a write's own read and a reading POST included", async () => {
     const engine = closing(await startFakeEngine({}, PAGE))

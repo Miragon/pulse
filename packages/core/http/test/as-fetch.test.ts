@@ -31,6 +31,35 @@ describe("asFetch", () => {
     expect(await response.json()).toEqual({ type: "X", message: "gone" })
   })
 
+  it("fails a status no Response holds as `call` does, the answer with it", async () => {
+    const beyond = () => {
+      const answer = textAnswer("gateway trouble", 599)
+      return Object.defineProperty(answer, "status", { value: 609 })
+    }
+    const { fetch } = fetchOf([beyond], { intentOf: () => "write" })
+    await expect(fetch(`${ROOT}/x`, { method: "DELETE" })).rejects.toMatchObject({
+      name: "HttpFailure",
+      reason: "status",
+      status: 609,
+      answer: { status: 609 },
+    })
+  })
+
+  it.each([
+    [204, "Pas de donn\uFFFDes", "No Content"],
+    [204, "\u20AC", "No Content"],
+    [204, "Pas de donn\u00E9es", "Pas de donn\u00E9es"],
+    [299, "Re\uFFFDu", ""],
+  ])("answers a %i with the phrase %j as %j", async (status, sent, statusText) => {
+    const phrased = () =>
+      Object.defineProperty(new Response(null, { status }), "statusText", { value: sent })
+    const { fetch } = fetchOf([phrased], { intentOf: () => "write" })
+    await expect(fetch(`${ROOT}/x`, { method: "DELETE" })).resolves.toMatchObject({
+      status,
+      statusText,
+    })
+  })
+
   it("fails a redirect with an HttpFailure, never following it", async () => {
     const { fetch, calls } = fetchOf([
       new Response(null, { status: 302, headers: { Location: "/login" } }),

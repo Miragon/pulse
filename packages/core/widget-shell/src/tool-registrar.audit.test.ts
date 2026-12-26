@@ -112,6 +112,14 @@ describe("the write audit line of a registrar tool", () => {
     ])
   })
 
+  it("takes the outermost word on it: a write that never got its token was not sent", async () => {
+    const unsent = new Error("no token", { cause: transportCaused(true) })
+    await callAsAlice({
+      handler: () => Promise.reject(Object.assign(unsent, { mayHaveApplied: false })),
+    })
+    expect(stableLines()).toEqual([expect.stringMatching(/^write engine_resolve_incident failed /)])
+  })
+
   it("looks for the transport's word through a bounded chain of causes", async () => {
     const looped: Error & { cause?: unknown } = new Error("loop")
     looped.cause = looped

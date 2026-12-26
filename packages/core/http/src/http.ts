@@ -135,6 +135,17 @@ function checked({ answer, forms, request }: Exchanged): HttpAnswer {
   })
 }
 
+/** The highest status a `Response` holds. */
+const LAST_STATUS = 599
+
+/**
+ * The answer as `asFetch` hands it on, whatever its status; one with a status no `Response` holds
+ * fails as `call` fails it, or its caller could not tell it from a request that never left.
+ */
+function handedOn(exchanged: Exchanged): HttpAnswer {
+  return exchanged.answer.status > LAST_STATUS ? checked(exchanged) : exchanged.answer
+}
+
 function jsonOf(exchanged: Exchanged, integers: IntegerMode): unknown {
   const answer = checked(exchanged)
   if (answer.body.byteLength === 0) return undefined
@@ -163,6 +174,7 @@ export function createHttp(connection: Connection, platform: Platform): Http {
     call: async (request) => checked(await exchange(context, request)),
     json: async (request, integers = "number") =>
       jsonOf(await exchange(context, request), integers),
-    asFetch: (options) => fetchOf(send, options),
+    asFetch: (options) =>
+      fetchOf(async (request) => handedOn(await exchange(context, request)), options),
   }
 }

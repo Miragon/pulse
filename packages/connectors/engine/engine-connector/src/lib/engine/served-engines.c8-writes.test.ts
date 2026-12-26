@@ -11,9 +11,15 @@ import { describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 import type { Client } from "@miragon/pulse-c7-client"
 import { C8WriteError } from "@miragon/pulse-c8-core"
-import type { ToolConfig, ToolRegistrar } from "@miragon/pulse-widget-shell/server"
+import { HttpFailure } from "@miragon/pulse-http"
+import { TokenFailure } from "@miragon/pulse-http/oauth"
+import {
+  runWithMcpRequestInfo,
+  type ToolConfig,
+  type ToolRegistrar,
+} from "@miragon/pulse-widget-shell/server"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
-import { createOwnerCache, engineClientKey } from "./per-engine.js"
+import { createOwnerCache, dropAfterWrite, engineClientKey } from "./per-engine.js"
 import { clusterWriteError } from "./runtime-errors.js"
 import {
   createEngineRegistry,
@@ -139,17 +145,15 @@ describe("after a write on a cluster", () => {
     handler: () => Promise.resolve("ran"),
   })
 
+  const floorAWriteDrops = () =>
+    createOwnerCache<number>({ maxEntries: 8, maxCallers: 1, shared: true, dropOnWrite: true })
+
   it("drops the cluster's floors for every caller, and keeps them after a read and elsewhere", async () => {
     const { registry } = clusters(true)
     const cluster = registry.backends.get("open")
     const c7 = registry.backends.get("c7")
     if (cluster === undefined || c7?.dialect !== "c7") throw new Error("no such engines")
-    const floor = createOwnerCache<number>({
-      maxEntries: 8,
-      maxCallers: 1,
-      shared: true,
-      dropOnWrite: true,
-    })
+    const floor = floorAWriteDrops()
     const reads = { cluster: 0, c7: 0 }
     const count = () => floor(cluster, "counts", () => Promise.resolve(++reads.cluster))
     const counted = () =>
@@ -167,24 +171,27 @@ describe("after a write on a cluster", () => {
     expect(reads).toEqual({ cluster: 2, c7: 1 })
   })
 
+  /** The token request that got no answer, whose own outcome is unknown, before any write left. */
+  const noToken = new TokenFailure(
+    "timeout",
+    {},
+    new HttpFailure("deadline", { method: "POST", target: "", limit: 300, mayHaveApplied: true }),
+  )
+
   it.each([
-    ["drops the floors after one that may have applied", true, 2],
-    ["keeps them after one that applied nothing", false, 1],
-  ])("%s, and fails as the write did", async (_, mayHaveApplied, readsAfter) => {
+    ["drops the floors after one that may have applied", true, new Error("504"), 2],
+    ["keeps them after one that applied nothing", false, new Error("409"), 1],
+    ["keeps them after one that never got its token", false, noToken, 1],
+  ])("%s, and fails as the write did", async (_, mayHaveApplied, cause, readsAfter) => {
     const { registry } = clusters(true)
     const cluster = registry.backends.get("open")
     if (cluster === undefined) throw new Error("no such cluster")
-    const floor = createOwnerCache<number>({
-      maxEntries: 8,
-      maxCallers: 1,
-      shared: true,
-      dropOnWrite: true,
-    })
+    const floor = floorAWriteDrops()
     let reads = 0
     const count = () => floor(cluster, "counts", () => Promise.resolve(++reads))
     // As a cluster's write tool throws it: c8-core's error is the cause of the tool's.
     const failure = clusterWriteError(
-      new C8WriteError("unreachable", "no answer", { mayHaveApplied, cause: new Error("504") }),
+      new C8WriteError("unreachable", "no answer", { mayHaveApplied, cause }),
     )
     const tools = registerOn(registry, {
       ...tool("any_write", false),
@@ -197,6 +204,30 @@ describe("after a write on a cluster", () => {
     )
     await count()
     expect(reads).toBe(readsAfter)
+  })
+
+  it("takes a call for under way from its handler's start, not from its first read", async () => {
+    const { registry } = clusters(true)
+    const cluster = registry.backends.get("open")
+    if (cluster === undefined) throw new Error("no such cluster")
+    const floor = floorAWriteDrops()
+    let reads = 0
+    const meanwhile = vi.fn()
+    const read = {
+      ...tool("any_read", true),
+      handler: async () => {
+        meanwhile()
+        return String(await floor(cluster, "counts", () => Promise.resolve(++reads)))
+      },
+    }
+    const tools = registerOn(registry, read)
+    const call = () =>
+      runWithMcpRequestInfo({}, () => tools.get("any_read")?.handler(registry, { engine: "open" }))
+
+    meanwhile.mockImplementationOnce(() => dropAfterWrite(cluster))
+    expect(await call()).toBe("1")
+    expect(await call()).toBe("2")
+    expect(await call()).toBe("2")
   })
 
   it("refuses a write to a read-only cluster its enum offers before its handler, dropping nothing", async () => {

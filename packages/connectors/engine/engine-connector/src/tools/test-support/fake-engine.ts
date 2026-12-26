@@ -25,6 +25,8 @@ export interface RecordedRequest {
 
 export interface FakeReply {
   status?: number
+  /** The reason phrase, sent as ISO-8859-1; default: Node's own for the status. */
+  statusText?: string
   body?: unknown
   contentType?: string
 }
@@ -54,6 +56,7 @@ function answer(res: ServerResponse, reply: FakeReply | undefined) {
     return res.end()
   }
   const contentType = reply.contentType ?? "application/json"
+  if (reply.statusText !== undefined) res.statusMessage = reply.statusText
   res.writeHead(reply.status ?? 200, { "Content-Type": contentType })
   if (reply.body === undefined) return res.end()
   // A text reply (a stacktrace, an empty body) goes out as it is; everything else as JSON.

@@ -9,7 +9,7 @@
  *
  * - The outcome: `done` (the tool answered), `refused` (Pulse refused it before sending, as the
  *   tool's `audit.refused` says, or refused its plan's token), `may-have-applied` (the failure, or
- *   one it was caused by, says so by its `mayHaveApplied`: the transport's of an answer lost after
+ *   the first of its causes that has a `mayHaveApplied`, says so by it: the transport's of an answer lost after
  *   the write left, or the module's of an error answer that is not the engine's own, a proxy's 504
  *   say), else `failed` (the engine's error answer, or no engine reached). A destructive or bulk
  *   write's call that only answers its plan (write-plan.ts) writes nothing and leaves no line; one
@@ -103,14 +103,15 @@ function mintOperationReference(): number {
 /**
  * Whether `error`, or an error it was caused by, says the write may have left: its outcome is
  * unknown, so its line says `may-have-applied` and its module may drop the reads it kept that the
- * write changes.
+ * write changes. The outermost that says so either way decides, since only it knows the write: the
+ * request for a token that got no answer may have left, the write that waited for the token did not.
  */
 export function mayHaveApplied(error: unknown): boolean {
   let failure = error
   for (let depth = 0; depth <= CAUSES_MAX; depth += 1) {
     if (typeof failure !== "object" || failure === null) return false
-    const { mayHaveApplied: flag, cause } = failure as { mayHaveApplied?: unknown; cause?: unknown }
-    if (flag === true) return true
+    const { mayHaveApplied: said, cause } = failure as { mayHaveApplied?: unknown; cause?: unknown }
+    if (typeof said === "boolean") return said
     failure = cause
   }
   return false

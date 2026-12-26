@@ -14,6 +14,7 @@ import {
   EngineReadOnlyError,
   type EngineRegistry,
 } from "./resolve-engine.js"
+import { noteCall } from "./calls-before-writes.js"
 import { dropAfterWrite, engineClientKey } from "./per-engine.js"
 import { engineParamShape, engineParamShapeFor } from "./with-engine.js"
 import { auditedEngineId, maskRequestCredential, refusedBeforeSending } from "./write-audit.js"
@@ -220,6 +221,7 @@ export function withServedEngines(
         routedBy: "engine",
       },
       handler: async (reg, args, ctx) => {
+        noteCall()
         const engineId = engineServing(engineArg(args), reg, mark)
         try {
           const result = await handler(reg, args, ctx)

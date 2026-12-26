@@ -211,9 +211,9 @@ finds among its oldest 10,000 element instances, 500 a request. Past 10,000 proc
 engine screen; the processes' failure is kept 30 s.
 
 A write sends nothing again by itself. The cluster's 403 reads `[forbidden]` with the grant it
-needs, its 404 and 409 `[rejected]`, a 503 applied nothing; a 504 or a connection lost after the
-request left says once that the cluster may have applied the change. A resolution that fails after
-the job's update says that the job's retries are 1 and the incident may still read open. A
+needs, its 404 and 409 `[rejected]`, its own 503 applied nothing; a proxy's 503, a 504 or a
+connection lost after sending says once that the cluster may have applied the change. A resolution
+that fails after the job's update says its retries are 1 and the incident may still read open. A
 variable change and a cancel read the instance first, since the cluster answers a key it cannot
 place with 503, and one that ended since the search showed it running reads `[rejected]` and
 changed nothing; the cancel of a called instance is refused there, naming its root.
