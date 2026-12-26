@@ -26,9 +26,9 @@ describe("kit widget code draws icons with Lucide, never glyphs or emoji", SCAN,
 })
 
 /**
- * The density section's named deviation (root CLAUDE.md): 12 px icons beside dense text and on
- * 20 px badges, per file with its reason. Shrink-only: a listed file that draws no 12 px icon
- * fails as an unused allowance.
+ * The deviation "Density, on every surface" (packages/core/ui/CLAUDE.md) names: 12 px icons beside
+ * dense text and on 20 px badges, per file with its reason. Shrink-only: a listed file that draws
+ * no 12 px icon fails as an unused allowance.
  */
 const DENSE_ICONS_ALLOWED: Readonly<Record<string, string>> = {
   "id-text.tsx": "the copy button beside an id is 24 px (the xs control), so its icon is 12 px",

@@ -60,5 +60,9 @@ pnpm --fail-if-no-match --filter @miragon/pulse-c7-client third-party-licenses
 ```
 
 If generated SDK files look wrong (e.g. `client.gen.ts` importing `./src/hey-api.js` instead of
-`../hey-api.js`), the shared turbo cache replayed a poisoned `generate` output; the root
-[`CLAUDE.md`](../../../../CLAUDE.md) names the fix.
+`../hey-api.js`), the turbo cache replayed a poisoned `generate` output. Generate them again past
+the cache:
+
+```bash
+pnpm exec turbo run generate --filter=@miragon/pulse-c7-client --force
+```

@@ -6,16 +6,16 @@ where code goes and how to try the plugin against the sandbox engines: [CLAUDE.m
 
 ## Architecture
 
-The plugin is the second editor host of the runtime view (`packages/core/runtime-view`) and the
-C7 adapter (`packages/connectors/c7/c7-adapter`), next to Pulse for VS Code. A trusted
-worker (`src/worker`) composes both, the Pulse panel (`src/panel`) is built from Orca's
-components, and the webview runs in isolated custom-editor frames (`src/editor`). What Orca does
-not offer yet: [the architecture page](https://miragon.github.io/pulse/orca/architecture).
+The plugin is the second editor host of the runtime view (`packages/core/runtime-view`) and the C7
+and C8 adapters (`packages/connectors/c7/c7-adapter`, `packages/connectors/c8/c8-adapter`), next to
+Pulse for VS Code. A trusted worker (`src/worker`) composes them, the Pulse panel (`src/panel`) is
+built from Orca's components, and the webview runs in isolated custom-editor frames (`src/editor`).
+What Orca does not offer yet:
+[the architecture page](https://miragon.github.io/pulse/orca/architecture).
 
 ## Development
 
-Run these from the repository root; the repository's bar (`pnpm build && pnpm typecheck &&
-pnpm test && pnpm lint`) covers the plugin too.
+Run these from the repository root; the repository's bar (`pnpm check`) covers the plugin too.
 
 | Command                                                      | What it does                                                                     |
 | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
@@ -36,9 +36,13 @@ Orca and the product shots: [CLAUDE.md](CLAUDE.md#commands).
 ## Release
 
 The plugin rides Pulse's release train: release-please bumps `apps/orca/package.json` and
-`apps/orca/orca-plugin.json` with every Pulse release, and after the release approval
-`.github/workflows/publish-orca-plugin.yml` builds and checks the plugin folder. Publishing it
-into [Miragon/orca-plugins](https://github.com/Miragon/orca-plugins) is off for now
-(`publish: false` in `.github/workflows/release-please.yml`), until that repository lists
-`pulse-cockpit` in its `sources.json`. The whole train:
+`apps/orca/orca-plugin.json` with every Pulse release, and once someone approves the `release`
+environment, `.github/workflows/publish-orca-plugin.yml` builds the plugin folder without
+credentials and checks it.
+
+Publishing it into [Miragon/orca-plugins](https://github.com/Miragon/orca-plugins), whose catalog
+Orca reads, is off for now (`publish: false` in `.github/workflows/release-please.yml`), until that
+repository lists `pulse-cockpit` in its `sources.json`. Once it is on, a job with a token of the
+release-please app for that repository alone puts the folder into `plugins/pulse-cockpit` and lists
+it in the catalog, both through pull requests. What every channel shares:
 [the repository's CLAUDE.md](../../CLAUDE.md#releases).

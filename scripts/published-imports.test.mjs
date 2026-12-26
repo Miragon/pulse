@@ -620,7 +620,7 @@ describe("published packages declare what their shipped source imports", () => {
     })
   })
 
-  it("reads the repo's nine npm packages (the scanner is not blind)", () => {
+  it("reads the repo's npm packages (the scanner is not blind)", () => {
     const names = publishedPackages().map(({ manifest }) => manifest.name)
     for (const name of [
       "@miragon/pulse-engine-core",

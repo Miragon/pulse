@@ -6,8 +6,8 @@ import { literalText, parseSource, relativePath, sourceFiles, walkNodes } from "
 export const CI_ICON_SIZES: readonly number[] = [16, 24]
 
 /**
- * The named deviation of the density section (root CLAUDE.md): 12 px beside dense text and on
- * 20 px badges, only in the files a gate lists with a reason (`allowDense`).
+ * The named deviation of the density section (packages/core/ui/CLAUDE.md): 12 px beside dense
+ * text and on 20 px badges, only in the files a gate lists with a reason (`allowDense`).
  */
 export const DENSE_ICON_SIZE = 12
 

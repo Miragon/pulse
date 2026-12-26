@@ -40,8 +40,8 @@ type RoleToken = (typeof ROLE_TOKENS)[number]
  * on the neutral status surface. A brand may override these roles, so their pairs are pulse-ui's
  * `ROLE_CONTRAST_PAIRS` too, which a brand's own test measures. The heat ramp's ends are palette
  * tokens: the layer computes its colours from their values, screened into the drawing so the
- * labels keep their ink (derived from point 7, not decided by the owner yet: the root CLAUDE.md's
- * data-viz deviation).
+ * labels keep their ink (derived from point 7, not decided by the owner yet: the charts among the
+ * deviations for embedded chat widgets in packages/core/ui/CLAUDE.md).
  */
 const BPMN_DARK_ROLES = {
   paper: "--background",

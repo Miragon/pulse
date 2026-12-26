@@ -10,14 +10,15 @@ import { type JsonSchema, requiredOf } from "./schema-args.js"
 
 /**
  * The server serves a Camunda 8 engine where a mark names its dialect, nowhere else (each tool's,
- * feed's and route's mark, invariants 1 and 2): the real boot over a camunda8 profile of the client
- * credentials grant, the full surface (admin, deployments allowed), a loopback cluster and token
- * endpoint that count every request. Every tool and feed of the admin golden is classified here, so
- * a new tool fails until it is: the ones that serve such an engine, the one that reads no engine,
- * and the rest. Alone, the engine leaves the rest unregistered. Beside a Camunda 7 engine, the rest
- * offer that engine alone in their `engine` enum, and the call-time net refuses the Camunda 8
- * default each of them goes to without `engine`, with arguments valid by its own input schema,
- * while the cluster and its token endpoint see nothing.
+ * feed's and route's mark, packages/connectors/engine/engine-connector/CLAUDE.md; the refusal,
+ * invariant 2): the real boot over a camunda8 profile of the client credentials grant, the full
+ * surface (admin, deployments allowed), a loopback cluster and token endpoint that count every
+ * request. Every tool and feed of the admin golden is classified here, so a new tool fails until it
+ * is: the ones that serve such an engine, the one that reads no engine, and the rest. Alone, the
+ * engine leaves the rest unregistered. Beside a Camunda 7 engine, the rest offer that engine alone
+ * in their `engine` enum, and the call-time net refuses the Camunda 8 default each of them goes to
+ * without `engine`, with arguments valid by its own input schema, while the cluster and its token
+ * endpoint see nothing.
  */
 
 /**

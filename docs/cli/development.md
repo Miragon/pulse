@@ -6,7 +6,7 @@ particular to it. The rules for agents that change it are in `apps/cli/CLAUDE.md
 
 ## Commands
 
-Run them from the repository root. `pnpm build && pnpm typecheck && pnpm test && pnpm lint` is
+Run them from the repository root. `pnpm check` (build, typecheck, test, lint, format) is
 the bar for every change; the CLI's own scripts run one part of it, and `pnpm test:one` runs
 single test files while you iterate:
 

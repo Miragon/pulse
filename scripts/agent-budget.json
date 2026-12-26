@@ -1,0 +1,4 @@
+{
+  "$comment": "The words (scripts/docs-words.mjs) of the agent file every AI session loads whole. Shrink-only (pnpm lint:ratchets); scripts/docs-refs.test.mjs holds the file to it.",
+  "CLAUDE.md": 3400
+}

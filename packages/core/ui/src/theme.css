@@ -287,9 +287,10 @@
      and the large control --cd-shell-eintrag, the gutter, the section gap and
      the cell's side padding --cd-shell-rand (theme-density.test.ts holds
      them). The 28 px control and row, the 24 px xs control and the sm radius
-     on buttons are the named deviations of the density section in CLAUDE.md;
-     the shell ladder has no 28 px token. Controls and bars take their height
-     as a minimum. The badge is no target and keeps 20 px in both steps. */
+     on buttons are the named deviations of the density section in
+     packages/core/ui/CLAUDE.md; the shell ladder has no 28 px token. Controls
+     and bars take their height as a minimum. The badge is no target and keeps
+     20 px in both steps. */
   --bar-h: 2.5rem; /* 40px */
   --toolbar-h: 2.25rem; /* 36px */
   --entry-h: 2.25rem; /* 36px */

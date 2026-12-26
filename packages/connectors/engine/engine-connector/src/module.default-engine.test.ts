@@ -4,7 +4,7 @@ import { engineModule, engineConfigSchema } from "./module.js"
 
 /**
  * The default for a call without `engine`: ENGINE_DEFAULT, else the profile file's
- * defaultProfile. Either must name a configured engine, or the boot fails (invariant 2); one that
+ * defaultProfile. Either must name a configured engine, or the boot fails (README.md); one that
  * names a refused profile warns, and the call fails with its reason instead of going elsewhere.
  */
 describe("ENGINE_DEFAULT and defaultProfile", () => {

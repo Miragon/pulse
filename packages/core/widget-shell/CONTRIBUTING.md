@@ -6,7 +6,8 @@ modules build on, so every widget gets the same data-loading, refresh and view-c
 behaviour. Its UI builds
 on the design kit [`@miragon/pulse-ui`](../ui). Setup and the repository's bar:
 [CONTRIBUTING.md](../../../CONTRIBUTING.md); the architecture invariants in
-[`CLAUDE.md`](../../../CLAUDE.md) say how a view is registered.
+[`CLAUDE.md`](../../../CLAUDE.md) say how a view is registered, and this package's own
+[`CLAUDE.md`](CLAUDE.md) holds its rules.
 
 ## Checks
 

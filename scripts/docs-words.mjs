@@ -28,6 +28,35 @@ export function wordBudget(words) {
   return Math.ceil(words / 10) * 10
 }
 
+/** The budgets of the agent files every session loads, in words: a ratchet (check-ratchets.mjs). */
+export const AGENT_BUDGET = "scripts/agent-budget.json"
+
+/**
+ * What is wrong with an agent file's budget, if anything: the file holds more words than its
+ * budget, or so few that the budget no longer binds. A raise needs a Ratchet-Exception trailer.
+ * @param {string} file
+ * @param {number} words
+ * @param {number | undefined} budget
+ * @returns {string | undefined}
+ */
+export function agentBudgetFinding(file, words, budget) {
+  if (typeof budget !== "number") return `${AGENT_BUDGET} has no budget for ${file}`
+  if (words > budget) {
+    return (
+      `${file} has ${words} words, its budget is ${budget}: move what concerns one package into ` +
+      `its CLAUDE.md or README, drop what a gate's message says, or raise the budget in ` +
+      `${AGENT_BUDGET} in a commit whose Ratchet-Exception: trailer says why`
+    )
+  }
+  if (words < budget * 0.9) {
+    return (
+      `${file} has ${words} words, more than 10 % below its budget of ${budget}: lower it in ` +
+      `${AGENT_BUDGET}, or the file grows back unseen`
+    )
+  }
+  return undefined
+}
+
 /**
  * What is wrong with a page's budget, if anything: the page holds more words than its budget, or
  * the budget is not what the rule gives the page's words, such as the room a page that shrank

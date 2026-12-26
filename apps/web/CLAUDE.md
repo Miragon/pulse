@@ -3,9 +3,11 @@
 Rules for agents working on Pulse's web app (`@miragon/pulse-web`, private): the page a Pulse
 server serves under `/app`, which shows the MCP server's views and screens of its own to a browser
 signed in through the server's OAuth provider. It is an interface app of the Pulse monorepo; the
-root `CLAUDE.md` holds the package rules of invariant 8, the design section, invariant 6 for
-everything the page renders, the ratchets and Verification, and this file adds the web app's own.
-What each address and screen shows, the frame and how the page moves are the record
+root `CLAUDE.md` holds the package rules of invariant 8, the ratchets and Verification,
+`packages/core/ui/CLAUDE.md` the design rules of everything the page renders (deviations from the
+guide, tones, numbers, icons, words, diagrams), `packages/core/widget-shell/CLAUDE.md` those of the
+view runtime it mounts (states, lists, reads, the web session), and this file adds the web app's
+own. What each address and screen shows, the frame and how the page moves are the record
 `apps/web/docs/screens.md`; why, D10 of `apps/vscode/docs/adr/ui-foundation.md`. A path that does
 not start at the repository's root is one of `apps/web`.
 
@@ -43,9 +45,13 @@ page and the image holds it, `docs/web/architecture.md`.
 - A page writes nothing (root invariant 6) and hands nothing to a chat, so the page mounts with
   `followUp: "none"` and fills no write slot of the blocks (`test/process-screen.test.tsx`,
   `test/instance-screen.test.tsx`, and test:web's `apps/mcp-server/test-host/web/page.spec.ts`).
-- A screen of the page's own is no view and claims its place (root invariant 3) through the
-  router, which names it beside the route (`PageRoute`'s `screen`, `screenOf`) and claims the place
-  by `ViewLocation.claims` (`test/router.test.ts`).
+- A screen of the page's own is no view of the engine module: it renders a screen feed with
+  `@miragon/pulse-blocks`, and the router names it beside the route (`PageRoute`'s `screen`,
+  `screenOf`).
+- Where a screen shows a place of the cockpit's, the page claims that place (`ViewLocation.claims`,
+  which the router answers from `screenOf`), so the embedded cockpit reports a move there and
+  renders nothing; without the claim a drill ends in the cockpit's view of the same place
+  (`test/router.test.ts`, `test/incidents-claims.test.ts`).
 - A screen shows for an engine whose dialect has it on the web, decided on the frame's one read of
   the engine list (`src/screens/screen-shown.ts`, `test/screen-shown.test.tsx`), and any other
   engine keeps the cockpit's view, which says a refused profile's one state.
@@ -109,7 +115,7 @@ page and the image holds it, `docs/web/architecture.md`.
 - The page never decides a verdict and never sums a rate: it shows the server's verdict feed
   (`src/screens/engine/verdict-feed.ts`) and sums counts alone (the blocks' `useFleetSums`; the
   root's Contracts, "Never aggregate a RATE across engines").
-- The root's honest numbers (invariants 6 and 7) hold on the page too: a figure it cannot know is a
+- The root's honest numbers (invariant 7) hold on the page too: a figure it cannot know is a
   dash or a lower bound (`≥ n`), never 0 nor a verdict it did not read
   (`test/cluster-verdict.test.tsx`, `test/instance-tabs.test.tsx`).
 - Nothing polls: a read older than 60 s runs again when the reader comes back
@@ -130,7 +136,7 @@ page and the image holds it, `docs/web/architecture.md`.
 - `src/router/routes.ts`'s `COCKPIT_FLAGS` copies the cockpit tool's boolean arguments, which
   `test/cockpit-flags.test.ts` holds to the tool's input schema as the engine module registers it.
 - The page's words live in `src/messages` (`en.ts`, `de.ts`; `test/messages.test.ts`), its brand
-  gates in `test/brand-gates.test.ts` (invariant 6).
+  gates in `test/brand-gates.test.ts` (root invariant 6).
 - A case that converts between this browser's wall clock and an instant (`src/router/wall-clock.ts`
   and what calls it) runs on every clock (`onEveryClock` of `test/time-zones.test-support.ts`: the
   runner's, Berlin's and Los Angeles'), and `test/wall-clock.test.ts` pins the instants on both
@@ -140,7 +146,7 @@ page and the image holds it, `docs/web/architecture.md`.
   emits it there under a hashed name; nothing is inlined (`assetsInlineLimit: 0`), no script runs
   inline (the server's Content Security Policy allows the page's own scripts only), and `public/`
   stays empty.
-- `vite.config.ts` spreads widget-shell's `VIEW_BUNDLE_DEDUPE` whole (invariant 4):
+- `vite.config.ts` spreads widget-shell's `VIEW_BUNDLE_DEDUPE` whole (root invariant 4):
   `test/bundle-graph.test.ts` holds the page to one copy of each, to the app root and its page view
   without the chat's root, to the screens' blocks and format without a screen's builder or the
   engine contract, and to no MCP Apps runtime, no server half of widget-shell and no transport.

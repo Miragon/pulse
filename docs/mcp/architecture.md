@@ -1,7 +1,8 @@
 # Pulse architecture
 
-Pulse is a single Node.js MCP server that exposes Camunda 7 / CIB seven operations and Camunda 8
-reads to any MCP host (Claude, ChatGPT, …) and to a browser, read from each engine's own API.
+Pulse is a single Node.js MCP server that exposes Camunda 7 / CIB seven operations, Camunda 8 reads
+and three Camunda 8 writes to any MCP host (Claude, ChatGPT, …) and to a browser, read from each
+engine's own API.
 
 ## At a glance
 
@@ -37,19 +38,19 @@ flowchart LR
 - Three axes keep a second engine dialect and a second interface cheap. Engine _vendors_ (CIB seven,
   Operaton, Camunda 7) are per-engine runtime configuration (`flavor` on the engine entry, resolved
   to an `EngineProvider` carrying only the real differences: its dialect, cockpit routes, branding,
-  client hook), never packages or apps. A _dialect_ (an engine API family: Camunda 7, and Camunda 8
-  read-only) is one package family under
+  client hook), never packages or apps. A _dialect_ (an engine API family: Camunda 7 or Camunda 8,
+  which takes [three writes](camunda8.md)) is one package family under
   `packages/connectors/<dialect>/` (`c7`, `c8`). A family is one source the server reads, a dialect
-  or another source (a metrics store, say): its client, its core when its interfaces share a pure
-  domain and, for a source that is no dialect, its connector (the MCP module). A package two
-  interfaces share is extracted on its second consumer into the family's core, like
-  `@miragon/pulse-c7-core`, the core of the Camunda 7 REST dialect family that the CLI bundles, the
-  C7 adapter and the engine connector run (one port per API family; it names no command, flag or
-  tool). `packages/core/` holds what every family builds on, never one family's code. The family
-  `engine` is the neutral layer: one MCP server app, the thin composition root `apps/mcp-server`,
-  and one module (`packages/connectors/engine/engine-connector`) serve every dialect, and its core
-  (`packages/connectors/engine/engine-core`) is the contract each dialect implements. An _interface_
-  is an app: the MCP server, the web app it serves, the CLI, Pulse for VS Code and Pulse for Orca.
+  or another source (a metrics store, say): its client, its core and, for a source that is no
+  dialect, its connector (the MCP module). Its pure rules live in its core from the start, like
+  those of `@miragon/pulse-c7-core`, the core of the Camunda 7 REST dialect family that the CLI
+  bundles, the C7 adapter and the engine connector run (one port per API family; it names no
+  command, flag or tool). `packages/core/` holds what every family builds on, never one family's
+  code. The family `engine` is the neutral layer: one MCP server app, the thin composition root
+  `apps/mcp-server`, and one module (`packages/connectors/engine/engine-connector`) serve every
+  dialect, and its core (`packages/connectors/engine/engine-core`) is the contract each dialect
+  implements. An _interface_ is an app: the MCP server, the web app it serves, the CLI, Pulse for VS
+  Code and Pulse for Orca.
 - Modules are peers: connector packages (`*-connector`) never import each other, and what one module
   needs of another the app injects through `shared`, the port for what a composition's modules share
   (`SharedResources` in `apps/mcp-server/src/setup.ts`; empty today).
@@ -83,8 +84,8 @@ flowchart LR
   rules (`RootCauses`) of every dialect; the runtime view and its two editor hosts, c7-core and
   c8-core, the C7 and C8 adapters, the board builder and the engine connector's server layers
   (`runtimeOf`, a runtime per dialect for the boards) use it, the CLI through c7-core.
-- Extract on the second consumer, never speculatively: a second dialect joins the engine module
-  (`ENGINE_DIALECTS`), never with a widget package or an MCP server app of its own.
+- A neutral package is extracted once a second consumer exists. A second dialect joins the engine
+  module (`ENGINE_DIALECTS`), never with a widget package or an MCP server app of its own.
 
 ## Views and hosts
 

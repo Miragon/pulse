@@ -76,7 +76,7 @@ function selectedBackend(
 
 /**
  * The call-time net of `mark`, before anything resolves a client or sends: the engine a call goes
- * to by invariant 2's precedence, never rerouted. A refused profile fails with
+ * to by `backendFor`'s precedence, never rerouted. A refused profile fails with
  * ENGINE_PROFILE_REFUSED, an engine of a dialect `mark` does not serve with
  * ENGINE_DIALECT_NOT_SERVED, a read-only one under a write with ENGINE_READ_ONLY, which a write's
  * enum offers so a call naming one hears why. The enum keeps a model from naming another dialect's

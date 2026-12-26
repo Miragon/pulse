@@ -32,7 +32,7 @@ export type ToolArgs<TShape extends ToolShape = ToolShape> = z.infer<z.ZodObject
 export interface ToolConfig<TClient, TShape extends ToolShape = ToolShape> {
   name: string
   description: string
-  /** The domain file the tool lives in (CLAUDE.md invariant 1). */
+  /** The domain file the tool lives in (packages/connectors/engine/engine-connector/CLAUDE.md). */
   category?: string
   inputSchema?: TShape
   /** An object schema: MCP's `structuredContent` is an object. */

@@ -28,8 +28,7 @@ Decisions and their reasons: [docs/adr](docs/adr/README.md).
 
 ## Development
 
-Run these from the repository root; the repository's bar (`pnpm build && pnpm typecheck &&
-pnpm test && pnpm lint`) covers the extension too.
+Run these from the repository root; the repository's bar (`pnpm check`) covers the extension too.
 
 | Command                                                    | What it does                                                                                                                   |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -104,11 +103,17 @@ Rules for contributors and coding agents: [CLAUDE.md](CLAUDE.md).
 
 ## Release
 
-The extension rides Pulse's release train: release-please bumps `apps/vscode/package.json`
-with every Pulse release (tag `v<version>`), and after the release approval
-`.github/workflows/publish-vscode-extension.yml` packages the .vsix once, publishes it as a
-plain release to the Visual Studio Marketplace and Open VSX and attaches it to the GitHub
-release. Every pull
-request packages it too (CI job "VS Code package (vsce dry run)"); to check the release path by
-hand, run the Release workflow with `dry_run`. The whole train:
+The extension rides Pulse's release train: release-please bumps `apps/vscode/package.json` with
+every Pulse release (tag `v<version>`), and once someone approves the `release` environment,
+`.github/workflows/publish-vscode-extension.yml` packages the .vsix once, publishes it as a plain
+release to the Visual Studio Marketplace and Open VSX and attaches it to the GitHub release.
+
+Both stores take it by trusted publishing (OIDC, from the `vscode-marketplace` environment), so no
+store token exists. The job that packages holds no credential; the job that publishes builds nothing
+and installs vsce and ovsx with `--ignore-scripts`. Each store matches a workflow file and that
+environment (the workflow's header says which): a rename breaks the publish until the store is
+updated.
+
+Every pull request packages the extension too (CI job "VS Code package (vsce dry run)"); to check the
+release path by hand, run the Release workflow with `dry_run`. What every channel shares:
 [the repository's CLAUDE.md](../../CLAUDE.md#releases).

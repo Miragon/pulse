@@ -6,7 +6,7 @@ import path from "node:path"
 import { afterEach, before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { TEST_FILE } from "./pack-contents.mjs"
-import { budgetFinding, contentWords } from "./docs-words.mjs"
+import { AGENT_BUDGET, agentBudgetFinding, budgetFinding, contentWords } from "./docs-words.mjs"
 import { REPO_ROOT } from "./source-scan.mjs"
 import { fullSurface } from "./tool-surface.mjs"
 import { publishedLibraries } from "./workspace-packages.mjs"
@@ -1059,6 +1059,15 @@ describe("docs page budgets", () => {
       assert.ok(finding === undefined, finding)
     })
   }
+})
+
+describe("the root agent file's budget", () => {
+  it("CLAUDE.md stays within its words, since every session loads it whole", () => {
+    const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), "utf8")
+    const budget = JSON.parse(read(AGENT_BUDGET))["CLAUDE.md"]
+    const finding = agentBudgetFinding("CLAUDE.md", contentWords(read("CLAUDE.md")), budget)
+    assert.ok(finding === undefined, finding)
+  })
 })
 
 describe("what the guard reads", () => {

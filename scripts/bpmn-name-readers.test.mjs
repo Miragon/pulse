@@ -11,11 +11,11 @@ import { REPO_ROOT } from "./source-scan.mjs"
  * protocol, which its `/server` exports (its server half imports no pulse-ui, and the protocol
  * imports nothing). Both packages are leaves that share it through no third package, so each keeps
  * its file, and this guard holds the two to the same bytes: one reader, whichever copy a surface
- * reads (CLAUDE.md invariant 6, "named by ONE reader"). The board builder's `ElementNames`, the
- * names the screens' builder and the editors' core read, decodes a name in a third leaf: its
- * `attribute-text.ts`, whose rules allow no comment and one class a file, is the reader's text
- * from `ENTITIES` to the end of `AttributeText`, which the board's copy exports, so the Camunda
- * Modeler's `&#38;` reads as `&` on every surface.
+ * reads ("named by ONE reader", packages/connectors/engine/engine-connector/CLAUDE.md, Views). The
+ * board builder's `ElementNames`, the names the screens' builder and the editors' core read, decodes
+ * a name in a third leaf: its `attribute-text.ts`, whose rules allow no comment and one class a
+ * file, is the reader's text from `ENTITIES` to the end of `AttributeText`, which the board's copy
+ * exports, so the Camunda Modeler's `&#38;` reads as `&` on every surface.
  */
 
 const COPIES = [

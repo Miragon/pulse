@@ -115,13 +115,13 @@ das der Server nicht nutzt, mit demselben Ton (warning) und demselben Icon. Eine
 andere Sachen.
 
 (⁷) Eine Engine eines anderen Dialekts (Camunda 8) zeigt das Cockpit im Chat in ihrer Übersicht,
-ihren Incidents, einer Ursache, ihrem Prozess, ihren laufenden Instanzen und einer Instanz mit
-ihrem Verlauf (das Modell liest ihre Screens als JSON, die Web-App sie ganz). Jede Route des
-Cockpits, die sie nicht liest (ihre Jobs und die Ansicht eines Incidents, den das Cockpit an seiner
-Instanz öffnet), zeigt für sie einen Zustand, der nichts liest (`BoardsOnlyEngineGate`): dass die Ansicht nur
-Camunda-7-Engines liest, die Abschnitte, die sie lesen, die Boards, die sie nennen, und Operate, wo
-ihr Profil eine Adresse nennt. Ihre Zeile auf der Landing liest das Urteil ihrer Übersicht; die
-Zeile eines Dialekts, dessen Übersicht es nicht liest, nennt das Produkt und ob ein Board sie
+ihren Incidents, einer Ursache, ihrem Prozess, ihren laufenden Instanzen, ihren Jobs und einer
+Instanz mit ihrem Verlauf (das Modell liest ihre Screens als JSON, die Web-App sie ganz). Die eine
+Route des Cockpits, die sie nicht liest (die Ansicht eines Incidents, den das Cockpit an seiner
+Instanz öffnet), zeigt für sie einen Zustand, der nichts liest (`BoardsOnlyEngineGate`): dass die
+Ansicht nur Camunda-7-Engines liest, die Abschnitte, die sie lesen, die Boards, die sie nennen, und
+Operate, wo ihr Profil eine Adresse nennt. Ihre Zeile auf der Landing liest das Urteil ihrer
+Übersicht; die Zeile eines Dialekts, dessen Übersicht es nicht liest, nennt das Produkt und ob ein Board sie
 zeigt, ohne Urteil und ohne Punkt. Die Engine-übergreifende Übersicht, die die Jobs jeder Engine
 liest, lässt sie weg und nennt sie in einer Zeile. Produkt und Web-App
 stehen einmal in `src/widgets/cockpit-app/boards-only.ts`. Ein Aufruf, der sie trotzdem liest, sagt

@@ -16,7 +16,8 @@ export default defineConfig({
     // host and a QueryClient, and every in-widget query hangs on "Loading…". Spread it whole;
     // add to it, never trim it. The lucide-react devDependency this app pins is load-bearing
     // twice: pnpm installs pulse-ui and widget-shell once per peer set, so a second lucide-react
-    // version would give the view runtime a second instance (CLAUDE.md invariant 6).
+    // version would give the view runtime a second instance (scripts/template-pins.mjs holds the
+    // workspace to one pin).
     dedupe: [...VIEW_BUNDLE_DEDUPE],
   },
   build: {

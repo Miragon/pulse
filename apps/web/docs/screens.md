@@ -149,11 +149,11 @@ between `/app/incidents` and the engine's incidents) or a process picked in its 
 entry that leaves the focus at the select (`refine` with `push`), a type, a chip, Show older, the
 search and Clear filters name the entry anew (`refine`).
 
-A page's one `h1` (invariant 6: a view's, the view frame's failure in its place, a state page's
-reason) titles the document, `<h1> · Pulse` in the page's language, and the title follows it as
-the user moves on inside the page (`src/frame/layout.tsx`, WCAG 2.4.2); before a view shows its
-heading the route's title stands (a board's page names the board's id from the URL, its title
-arriving with the view's heading; any other Pulse).
+A page's one `h1` (a view's, the view frame's failure in its place, a state page's reason) titles
+the document, `<h1> · Pulse` in the page's language, and the title follows it as the user moves on
+inside the page (`src/frame/layout.tsx`, WCAG 2.4.2); before a view shows its heading the route's
+title stands (a board's page names the board's id from the URL, its title arriving with the view's
+heading; any other Pulse).
 
 A page with a session starts with a skip link to the content's heading, seen only while it has
 focus, which writes no fragment into the address: the tab order is the skip link, the side (its
@@ -360,14 +360,14 @@ start page, once the screen's failure there stands, the failure shown beside it)
 incidents outside any process that verdict judged (`OutsideAnyProcessNotice`); a cluster's shows
 none where the server could decide none. It writes nothing.
 
-Its states are invariant 6's, a refused profile and an engine whose dialect the server does not
-read among the refusals no retry changes, and a failed refresh over the numbers on screen a strip
-under the bar; a Camunda 8 cluster the screen cannot read as it is set up (below 8.9, without
-secondary storage: c8-core's words after the contract's `[misconfigured]`) in the page's own words
-with its fix, on a first load and in a refresh's strip alike, the server's under Details
-(`src/screens/cluster-problem.tsx`, `ScreenState`, which the process and instance screens take
-too, and `RefreshNotice`), and a token endpoint's refusal as a refused login, as Camunda 7's (the
-kit reads the contract's `[unauthorized]`).
+Its states follow `packages/core/widget-shell/CLAUDE.md`, a refused profile and an engine whose
+dialect the server does not read among the refusals no retry changes, and a failed refresh over the
+numbers on screen a strip under the bar; a Camunda 8 cluster the screen cannot read as it is set up
+(below 8.9, without secondary storage: c8-core's words after the contract's `[misconfigured]`) in
+the page's own words with its fix, on a first load and in a refresh's strip alike, the server's
+under Details (`src/screens/cluster-problem.tsx`, `ScreenState`, which the process and instance
+screens take too, and `RefreshNotice`), and a token endpoint's refusal as a refused login, as
+Camunda 7's (the kit reads the contract's `[unauthorized]`).
 
 `src/screens/engine/engine-route.tsx` decides on the frame's one read of the engine list: the
 screen for an engine of a dialect that has it on the web (Camunda 7's and Camunda 8's), else the

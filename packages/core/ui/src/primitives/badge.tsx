@@ -9,8 +9,8 @@ import { cn } from "../lib/utils.js"
 // Badges and chips take radius sm (CI §6), the badge height of the density roles
 // (20 px in both steps, no target) and the 13 px floor of the type scale
 // (`text-small`; `leading-4` keeps the one line inside it) at weight 600 (the
-// guide's weights are 400, 600 and 700). Its icon is 12 px (the density
-// section's named deviation). A badge that is a link hovers on the hover fill.
+// guide's weights are 400, 600 and 700). Its icon is 12 px (the named deviation of the
+// density section in packages/core/ui/CLAUDE.md). A badge that is a link hovers on the hover fill.
 // The status variants follow the tone model and its ONE vocabulary: tint +
 // foreground text, rim in the tone (TONE_SOFT + TONE_BORDER; CI §3.3 "-soft:
 // Text darauf --cd-schwarz"). The ink is never text on a tint. `danger` is the

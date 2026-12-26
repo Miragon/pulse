@@ -518,10 +518,10 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      (modeler-shell's appearance wiring). Orca's theme event reports only light or dark
      (`apps/orca/types/orca/index.d.ts`), so in Orca high contrast reaches the webview through
      `forced-colors` alone: its bridge sets no `data-cd-kontrast`.
-  4. **Numbers stay neutral** (invariant 6) on every surface: an alarming count gets a tone icon
-     of its own shape and its meaning as screen-reader text, never a coloured number, a tinted
-     tile or a dot alone (`CountFigure`, `CountBadge` as a pill; owner's delegate, 2026-11-13).
-     The webview's red and orange counts turn neutral.
+  4. **Numbers stay neutral** (`packages/core/ui/CLAUDE.md`) on every surface: an alarming count
+     gets a tone icon of its own shape and its meaning as screen-reader text, never a coloured
+     number, a tinted tile or a dot alone (`CountFigure`, `CountBadge` as a pill; owner's delegate,
+     2026-11-13). The webview's red and orange counts turn neutral.
   5. **Building blocks in pulse-ui's root.** What the webview draws and the cockpit can use moves
      into pulse-ui's root, and the cockpit uses it: `ViewBar` (back, title, facts, actions,
      access, freshness), `StatusStrip`, `Facts`, `StateLabel` (a tone icon and text, no pill),
@@ -531,7 +531,7 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      primitives (checkbox, textarea, label and field, progress). Only the split pane and the
      widths it and the tables store stay the editor's. The variable condition dialog becomes a
      native `<dialog>` on the kit's roles; the diagram's overlays stay the webview's own.
-  6. **Named deviations from the guide**, listed in the design section of the root `CLAUDE.md`:
+  6. **Named deviations from the guide**, listed in `packages/core/ui/CLAUDE.md`:
      28 px controls (buttons, inputs, selects) and clickable 28 px rows, radius sm on labelled
      buttons, 24 px small buttons (in notice strips, to copy, and a table row's actions, so every
      row stays 28 px as in the webview; owner's delegate, 2026-11-13), weight 400 on toolbar
@@ -751,13 +751,13 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
      where bpmn.io's link takes the bottom right.
   8. **Versions, pages and freshness of the shared screens.** A process screen shows one version,
      with a picker and a notice about older versions still running; the engine screen's rows span
-     every version and say so. The root `CLAUDE.md`'s rule that a process view spans every version
-     of its key keeps holding for the cockpit. A list pages by a cursor with "Load more" and counts
-     its scopes with "≥" where an engine stops counting; the chat keeps offset pages with an honest
-     total. In the web app each bar has Refresh and the time its data are from, a query older than
-     60 s reads again when the window has focus again, and nothing polls. Where history level NONE
-     leaves a list without what the history holds, the screen says so, with no fallback; variable
-     conditions come with the process screen, a pair feature with this extension.
+     every version and say so. The rule that a process view spans every version of its key keeps
+     holding for the cockpit. A list pages by a cursor with "Load more" and counts its scopes with
+     "≥" where an engine stops counting; the chat keeps offset pages with an honest total. In the
+     web app each bar has Refresh and the time its data are from, a query older than 60 s reads
+     again when the window has focus again, and nothing polls. Where history level NONE leaves a
+     list without what the history holds, the screen says so, with no fallback; variable conditions
+     come with the process screen, a pair feature with this extension.
   9. **No writes in the web app.** They stay out of this plan: a block carries a write control only
      as a slot, which the web app leaves empty and the webview fills. Writing in a browser is a
      decision of its own, since the forward admits reads alone and a write would need the page's
@@ -915,14 +915,14 @@ missing value ([user-interface.md](user-interface.md)).
   2026-11-22), while the version scope stays per tool (D10's point 8), where each header names
   it.
 - D10 and the amendments of 2026-11-19 change the texts that say what the code does with the steps
-  that change the code, not with this record: the root `CLAUDE.md` (the surfaces, the package
-  table, invariants 1, 3, 5, 6 and 7, the count words, the BPMN paper of the embedded widgets, the
-  releases and mutation sections), the web app's record `apps/web/docs/screens.md` (its agent file
-  until 2026-12-08), `docs/web` and `docs/mcp`.
-  `docs/vscode/parity.md` marks each row this record decided with the step that lands it. The
-  amendments of 2026-12-08 change their texts the same way, with the steps that build the screen:
-  the root `CLAUDE.md`'s invariant 7 (the read of D10's point 11 as a second named exception
-  beside `ElementStatisticsReader`), `apps/web/docs/screens.md`, `docs/web`, `docs/mcp`,
+  that change the code, not with this record: the root `CLAUDE.md` (the surfaces, the package table,
+  invariants 1, 3, 5, 6 and 7, the count words, the BPMN paper of the embedded widgets, the releases
+  and mutation sections), the web app's record `apps/web/docs/screens.md` (its agent file until
+  2026-12-08), `docs/web` and `docs/mcp`. `docs/vscode/parity.md` marks each row this record decided
+  with the step that lands it. The amendments of 2026-12-08 change their texts the same way, with
+  the steps that build the screen: the named exceptions of the root `CLAUDE.md`'s invariant 7 (the
+  read of D10's point 11, which `packages/core/screens/README.md` holds, beside
+  `ElementStatisticsReader`), `apps/web/docs/screens.md`, `docs/web`, `docs/mcp`,
   `docs/vscode/parity.md` and the READMEs of the packages those steps touch.
 - Closed on 2026-12-08: whether an inbox of root incidents across engines replaces the embedded
   incidents and cause views, listed as open after 2026-11-21, though the owner decided it that day

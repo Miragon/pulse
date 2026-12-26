@@ -49,7 +49,7 @@ npm view @miragon/pulse-cli@0.22.0 dist.attestations.url
 
 ## One-time setup
 
-1. **npm package.** A trusted publisher needs an existing package. An owner of the npm
+1. **npm package** (each new one). A trusted publisher needs an existing package. An owner of the npm
    organization publishes a placeholder once (`0.0.0-bootstrap.0` under the dist-tag
    `bootstrap`, a package.json and a README only, no code), then adds the trusted publisher:
    `npm trust github @miragon/pulse-cli --file release-please.yml --repo Miragon/pulse --env npm --allow-publish`.
