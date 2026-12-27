@@ -646,7 +646,10 @@ const DOCS_BUDGETS = {
   // they name the jobs without retries (#841 J5); 780 since they name the open user tasks (#841 U3).
   "glossary.md": 780,
   // The MCP server's pages (docs/mcp/).
-  "mcp/index.md": 250,
+  // 260 since it lists the page on unattended agents.
+  "mcp/index.md": 260,
+  // Unattended agents, with the whole configuration of the optional gateway on the page.
+  "mcp/agents.md": 690,
   "mcp/getting-started.md": 360,
   "mcp/architecture.md": 1650,
   "mcp/build-your-own.md": 320,
