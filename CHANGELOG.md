@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.47.1](https://github.com/Miragon/pulse/compare/v0.47.0...v0.47.1) (2026-12-27)
+
+
+### Bug Fixes
+
+* **mcp-server:** build the server image once, without emulation, from the lockfile ([#1029](https://github.com/Miragon/pulse/issues/1029)) ([bf16e1e](https://github.com/Miragon/pulse/commit/bf16e1ec606d973756c17e8d3c5d880cfb65648f))
+* **templates:** the starter's image follows its lockfile ([#1030](https://github.com/Miragon/pulse/issues/1030)) ([bca72d7](https://github.com/Miragon/pulse/commit/bca72d77286aff33c491882f6c55c2226794d01e))
+
 ## [0.47.0](https://github.com/Miragon/pulse/compare/v0.46.2...v0.47.0) (2026-12-27)
 
 
