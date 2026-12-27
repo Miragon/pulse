@@ -9,6 +9,7 @@
 
 import { PulseCliError } from "../errors.js"
 import { compact, profileToSet } from "../util.js"
+import { refuseStdinPassword } from "./auth.js"
 import { normalizeToken } from "./bearer.js"
 import { configError } from "./config-error.js"
 import type { Env } from "./pick.js"
@@ -129,21 +130,16 @@ function missingToken(selectedBy: string, selected: SelectedProfile) {
   )
 }
 
-/** `--auth-password-stdin` with bearer auth: stdin would be read for nothing. */
-function refuseStdinPassword(flags: ConfigFlags, selectedBy: string): void {
-  if (present(flags.authPassword) === undefined) return
-  throw configError(
-    `--auth-password-stdin reads a Basic auth password, but bearer auth is selected by ${selectedBy}`,
-    `Drop --auth-password-stdin: bearer auth sends a token (${STDIN_FLAG} or ${ENV.token}), no password.`,
-  )
-}
-
 /**
  * The bearer token, or the command that prints it; `selectedBy` names what selected bearer auth
  * (`--auth bearer`). A command is not run here.
  */
 export function resolveBearer(context: BearerContext, selectedBy: string): BearerAuthConfig {
-  refuseStdinPassword(context.flags, selectedBy)
+  refuseStdinPassword(
+    context.flags,
+    `bearer auth is selected by ${selectedBy}`,
+    `bearer auth sends a token (${STDIN_FLAG} or ${ENV.token}), no password.`,
+  )
   const found = givenToken(context) ?? storedToken(context)
   if (found === undefined) throw missingToken(selectedBy, context.selected)
   const base = {

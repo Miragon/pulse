@@ -6,7 +6,7 @@ import { NO_PROFILE, profile } from "../../test/support/config-auth.js"
 import { failure } from "../../test/support/failure.js"
 import { compact } from "../util.js"
 import { resolveAuth, selectedAuth } from "./resolve-auth.js"
-import type { AuthType, ConfigFlags, ProfileAuth } from "./types.js"
+import { AUTH_TYPES, type AuthType, type ConfigFlags, type ProfileAuth } from "./types.js"
 
 describe("resolveAuth type inference with bearer tokens", () => {
   it("selects bearer auth for a token of PULSE_CLI_TOKEN or --auth-token-stdin without a type", () => {
@@ -167,6 +167,13 @@ describe("resolveAuth type inference with bearer tokens", () => {
 
   const USERS: Readonly<Record<Origin, string>> = { flag: "u1", env: "u2", profile: "u3" }
 
+  /** Where a login goes, which the client credentials grant refuses, and what the grant needs. */
+  const LOGIN = { PULSE_CLI_OAUTH_ISSUER: "https://login.example.com/realms/x" }
+  const GRANT = {
+    PULSE_CLI_OAUTH_TOKEN_ENDPOINT: "https://login.example.com/oauth/token",
+    PULSE_CLI_OAUTH_CLIENT_SECRET: "s3cr3t",
+  }
+
   function inputs(setup: Setup) {
     const type = (origin: Origin) => (setup.type?.origin === origin ? setup.type.value : undefined)
     const user = (origin: Origin) => (setup.username === origin ? USERS[origin] : undefined)
@@ -182,16 +189,16 @@ describe("resolveAuth type inference with bearer tokens", () => {
       PULSE_CLI_USERNAME: user("env"),
       PULSE_CLI_TOKEN: token("env"),
       PULSE_CLI_PASSWORD: "envpw",
-      PULSE_CLI_OAUTH_ISSUER: "https://login.example.com/realms/x",
       PULSE_CLI_OAUTH_CLIENT_ID: "cli",
+      ...(setup.type?.value === "clientCredentials" ? GRANT : LOGIN),
     })
     const auth: ProfileAuth = compact({ type: type("profile"), username: user("profile") })
     return { flags, env, selected: profile(auth) }
   }
 
   /** Types that read no bearer token, and types that read no Basic auth password. */
-  const NO_TOKEN: ReadonlySet<AuthType> = new Set(["basic", "oauth"])
-  const NO_PASSWORD: ReadonlySet<AuthType> = new Set(["bearer", "oauth"])
+  const NO_TOKEN: ReadonlySet<AuthType> = new Set(["basic", "oauth", "clientCredentials"])
+  const NO_PASSWORD: ReadonlySet<AuthType> = new Set(["bearer", "oauth", "clientCredentials"])
   const MISSING_USERNAME = { error: "Basic auth is selected but the username is missing" }
 
   /** The outcome with an explicit type: it wins, but stdin is never read for nothing. */
@@ -224,7 +231,7 @@ describe("resolveAuth type inference with bearer tokens", () => {
     const setups = fc.record({
       type: fc.option(
         fc.record({
-          value: fc.constantFrom<AuthType>("none", "basic", "oauth", "bearer"),
+          value: fc.constantFrom<AuthType>(...AUTH_TYPES),
           origin: origins,
         }),
         { nil: undefined },

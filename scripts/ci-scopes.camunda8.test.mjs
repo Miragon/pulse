@@ -5,6 +5,7 @@ import path from "node:path"
 import { before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
+import { importedFiles } from "./ci-scopes-imports.mjs"
 import { SCOPES, scopesFor } from "./ci-scopes.mjs"
 
 /**
@@ -14,7 +15,8 @@ import { SCOPES, scopesFor } from "./ci-scopes.mjs"
  * suite reads, which runs the CLI's bundle (#941; its plants in ci-scopes.cli-camunda8.test.mjs).
  * The plants hold a Camunda 8 file in and a file outside it out; the import walk reads each suite's
  * imports and the files it reads, the bundle as the sources it is built from, so a suite that comes
- * to import a file outside its scope fails here until the scope names it.
+ * to import a file outside its scope fails here until the scope names it. The walk stops at shipped
+ * code; ci-scopes.imports.test.mjs reads on from there.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -25,6 +27,7 @@ const packages = expandWorkspaceGlobs(
   dir,
   manifest: JSON.parse(readFileSync(path.join(repoRoot, dir, "package.json"), "utf8")),
 }))
+const workspace = { root: repoRoot, packages }
 
 /** @param {string[]} files */
 const scopes = (...files) => [...scopesFor(files, packages)].sort()
@@ -105,6 +108,8 @@ describe("the camunda8 scope", () => {
       `${CONNECTOR}/src/data/contract/cluster-process.ts`,
       `${CONNECTOR}/src/data/screens/process-screen-data.ts`,
       `${CONNECTOR}/src/data/cluster-incident-scan.ts`,
+      // The processes a cluster's status lists (ci-scopes.imports.test.mjs).
+      `${CONNECTOR}/src/data/cluster-status-processes.ts`,
       // An instance's and its history's read of a cluster, over the web app's instance screen
       // (#767 C5).
       `${CONNECTOR}/src/data/contract/cluster-instance.ts`,
@@ -216,17 +221,6 @@ describe("the camunda8 scope", () => {
   })
 })
 
-/** The specifiers a file imports for their values: `import type` and `export type` stay out. */
-function valueImports(source) {
-  const specifiers = []
-  const statement = /^(?:import|export)\b([\s\S]*?)\bfrom\s+"([^"]+)"|^import\s+"([^"]+)"/gm
-  for (const [, clause = "", from, bare] of source.matchAll(statement)) {
-    if (bare !== undefined) specifiers.push(bare)
-    else if (!/^\s*type\b/.test(clause)) specifiers.push(from)
-  }
-  return specifiers
-}
-
 const URL_READ = /new URL\(\s*["`]([^"`]+)["`],\s*import\.meta\.url,?\s*\)/g
 const PLACEHOLDER = /\$\{[^}]+\}/
 /**
@@ -262,16 +256,6 @@ function readFiles(file, source) {
   return reads
 }
 
-/** A workspace import's source file: its export's dist path mapped onto src. */
-function workspaceSource(specifier) {
-  const match = /^(@miragon\/pulse-[\w-]+)(\/.*)?$/.exec(specifier)
-  const owner = match && packages.find(({ manifest }) => manifest.name === match[1])
-  if (!owner || !match) return undefined
-  const exported = owner.manifest.exports?.[`.${match[2] ?? ""}`]
-  const target = typeof exported === "string" ? exported : exported?.import
-  return path.join(owner.dir, target.replace(/^\.\/dist\//, "./src/").replace(/\.js$/, ".ts"))
-}
-
 /**
  * Every source a bundle is built from: its package's files whole from the entry, another package by
  * its entry. The pages `pulse guide` prints, text the bundle holds (tsdown's .md loader), are no code.
@@ -285,12 +269,7 @@ function bundleSources(entry) {
     if (seen.has(file) || file.endsWith(".md")) continue
     seen.add(file)
     if (!file.startsWith(own) || !file.endsWith(".ts")) continue
-    for (const specifier of valueImports(readFileSync(path.join(repoRoot, file), "utf8"))) {
-      const target = specifier.startsWith(".")
-        ? path.join(path.dirname(file), specifier).replace(/\.js$/, ".ts")
-        : workspaceSource(specifier)
-      if (target !== undefined) queue.push(target)
-    }
+    queue.push(...importedFiles(workspace, file))
   }
   return [...seen]
 }
@@ -311,14 +290,8 @@ function suiteReads(/** @type {string} */ suite) {
     }
     const walked = /\/test\/|\.test-support\.ts$|\.engine\.test\.ts$/.test(file)
     if (!walked || !file.endsWith(".ts")) continue
-    const source = readFileSync(path.join(repoRoot, file), "utf8")
-    for (const specifier of valueImports(source)) {
-      const resolved = specifier.startsWith(".")
-        ? path.join(path.dirname(file), specifier).replace(/\.js$/, ".ts")
-        : workspaceSource(specifier)
-      if (resolved !== undefined) queue.push(resolved)
-    }
-    queue.push(...readFiles(file, source))
+    queue.push(...importedFiles(workspace, file))
+    queue.push(...readFiles(file, readFileSync(path.join(repoRoot, file), "utf8")))
   }
   return [...seen].sort()
 }

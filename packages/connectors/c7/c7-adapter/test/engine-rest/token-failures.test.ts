@@ -6,7 +6,7 @@ import {
 } from "@miragon/pulse-http/oauth"
 import { describe, expect, test } from "vitest"
 import { SecretTexts } from "../../src/engine-rest/http/secret-texts.js"
-import { TokenFailures } from "../../src/engine-rest/http/token-failures.js"
+import { TokenFailures, type TokenSender } from "../../src/engine-rest/http/token-failures.js"
 import { ErrorTranslation } from "../../src/errors/error-translation.js"
 
 const ENDPOINT = "https://login.test/realms/ops/protocol/openid-connect/token?tenant=7"
@@ -28,9 +28,10 @@ function worded(
   kind: TokenFailureKind,
   details: TokenFailureDetails = {},
   cause?: unknown,
+  sender?: TokenSender,
 ): Expected {
   const error = ErrorTranslation.runtimeError(
-    TokenFailures.errorOf(new TokenFailure(kind, details, cause), ENDPOINT, SECRETS),
+    TokenFailures.errorOf(new TokenFailure(kind, details, cause), ENDPOINT, SECRETS, sender),
   )
   return {
     failure: error.failure,
@@ -162,6 +163,47 @@ describe("what the C7 adapter says when the token endpoint gives no token", () =
       failure: "engineFailure",
       message: `The token endpoint limits requests from this address. Pulse asks the token endpoint again ${wait} after its last answer.`,
     })
+  })
+
+  test.each<[TokenFailureKind, TokenFailureDetails, Expected]>([
+    [
+      "rate-limited",
+      { status: 429, holdMs: 120_000 },
+      {
+        failure: "engineFailure",
+        message: "The token endpoint limits requests from this address.",
+      },
+    ],
+    [
+      "forbidden",
+      { status: 403 },
+      {
+        failure: "forbidden",
+        message: "The token endpoint refused to issue a token for this client (HTTP 403).",
+        hint: "Check that the login service lets this client get a token for the audience and the scopes in the profile.",
+      },
+    ],
+    [
+      "redirect",
+      { status: 302 },
+      {
+        failure: "misconfigured",
+        message: "The token endpoint answered with a redirect.",
+        hint: "The profile's tokenEndpoint must be the URL that issues tokens.",
+      },
+    ],
+    [
+      "unexpected",
+      { status: 418 },
+      {
+        failure: "misconfigured",
+        message:
+          "The token endpoint https://login.test/realms/ops/protocol/openid-connect/token answered with HTTP 418.",
+        hint: "The profile's tokenEndpoint must be the URL that issues tokens.",
+      },
+    ],
+  ])("names no hold to a person's sign-in, which keeps none: %s", (kind, details, expected) => {
+    expect(worded(kind, details, undefined, "signIn")).toEqual(expected)
   })
 
   test("shows an endpoint it cannot parse as it is", () => {
