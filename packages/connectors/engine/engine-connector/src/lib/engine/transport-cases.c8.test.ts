@@ -216,7 +216,7 @@ const CLUSTER_WRITE_CASES: readonly TransportCase[] = [
   },
   {
     name: "cluster-write-backpressure",
-    about: "a 503 is the cluster's backpressure: the write is not sent again",
+    about: "the cluster's own 503, its backpressure: the write is not sent again",
     connection: LOOPBACK,
     request: RETRIES,
     answers: [problem(503, "RESOURCE_EXHAUSTED"), { status: 204 }],

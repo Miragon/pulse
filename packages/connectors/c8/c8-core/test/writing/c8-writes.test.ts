@@ -201,14 +201,18 @@ describe("a write that fails", () => {
   })
 
   test.each([
-    [503, false],
-    [504, true],
-  ])("with a %s, left once and is never sent again: may have applied %s", async (status, may) => {
-    const transport = new WritingTransport(answered(status))
-    const error = await refusal(writesOver(transport).writes.send(WRITE))
-    expect([error.failure, error.mayHaveApplied]).toEqual(["engineFailure", may])
-    expect(transport.sent).toHaveLength(1)
-  })
+    [503, "RESOURCE_EXHAUSTED", false],
+    [503, undefined, true],
+    [504, undefined, true],
+  ])(
+    "with a %s %s, left once, never sent again: may have applied %s",
+    async (status, title, may) => {
+      const transport = new WritingTransport(answered(status, title))
+      const error = await refusal(writesOver(transport).writes.send(WRITE))
+      expect([error.failure, error.mayHaveApplied]).toEqual(["engineFailure", may])
+      expect(transport.sent).toHaveLength(1)
+    },
+  )
 
   test("with an error the wire copies no fields of, may have applied in the surface's words", async () => {
     const transport = new WritingTransport(undefined)
@@ -279,7 +283,7 @@ describe("a write that may have applied", () => {
         mayHaveApplied: true,
       }),
     ],
-    ["a 503, which applied nothing", answered(503)],
+    ["the cluster's own 503, which applied nothing", answered(503, "UNAVAILABLE")],
     ["a 409, which applied nothing", answered(409, "INVALID_STATE")],
   ])("keeps the surface's words alone, with %s", async (_about, answer) => {
     const { writes } = writesOver(new WritingTransport(answer), { message: "the surface's words" })

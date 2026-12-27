@@ -1,5 +1,6 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { callerCacheKey } from "@miragon/pulse-widget-shell/server"
+import { intervalBefore, noteDrop } from "./calls-before-writes.js"
 import type { RuntimeEngine } from "./resolve-engine.js"
 import { cancellationOf } from "./runtime-errors.js"
 
@@ -125,18 +126,33 @@ interface OwnerEntries<T> {
   readonly out: Map<string, Entry<T>>
   readonly kept: Map<string, Map<string, Kept<T>>>
   sweptAt: number
+  /** The number of the drop that made them (`noteDrop`); 0 before the first. */
+  readonly since: number
+  /** Whether a later drop took them off the cache: a read still out is then kept nowhere. */
+  dropped: boolean
 }
 
-/** Each cache's entries per owner, of the caches a write to the owner's engine drops. */
-const droppedOnWrite = new Set<WeakMap<object, unknown>>()
+const noEntries = <T>(since: number): OwnerEntries<T> => ({
+  out: new Map(),
+  kept: new Map(),
+  sweptAt: -Infinity,
+  since,
+  dropped: false,
+})
+
+/** What drops an owner's entries of each cache made with `dropOnWrite`, by the drop's number. */
+const droppedOnWrite = new Set<(owner: object, drop: number) => void>()
 
 /**
  * After a write to the engine `owner` stands for (an engine client's interceptors,
  * `engineClientKey`): every caller's entries of that owner in the caches made with `dropOnWrite`
- * go, so the views a write changed read anew. Every other cache keeps its entries.
+ * go, so the views a write changed read anew. Every other cache keeps its entries. The tool calls
+ * under way share what they read from then on among themselves alone (`intervalBefore`): it may
+ * hold counts from before the write, which no caller told to check the state may get.
  */
 export function dropAfterWrite(owner: object): void {
-  for (const caches of droppedOnWrite) caches.delete(owner)
+  const drop = noteDrop()
+  for (const dropFrom of droppedOnWrite) dropFrom(owner, drop)
 }
 
 /** Sets `key` of `map` to `value` as its most recently used. */
@@ -207,9 +223,32 @@ function joined<T>(hit: Entry<T>, release: () => void, again: () => HeldRead<T>)
 function entriesOf<T>(caches: WeakMap<object, OwnerEntries<T>>, owner: object): OwnerEntries<T> {
   const known = caches.get(owner)
   if (known) return known
-  const entries: OwnerEntries<T> = { out: new Map(), kept: new Map(), sweptAt: -Infinity }
+  const entries = noEntries<T>(0)
   caches.set(owner, entries)
   return entries
+}
+
+/**
+ * The entries of each owner the call under way reads: every call's, or where it began before a
+ * write dropped them, those of the calls that began in its interval (`intervalBefore`). With `dropOnWrite` such a write drops them (`dropAfterWrite`).
+ */
+function entriesPerCall<T>(dropOnWrite: boolean): (owner: object) => OwnerEntries<T> {
+  const caches = new WeakMap<object, OwnerEntries<T>>()
+  const before = new WeakMap<object, WeakMap<object, OwnerEntries<T>>>()
+  if (dropOnWrite) {
+    droppedOnWrite.add((owner, drop) => {
+      entriesOf(caches, owner).dropped = true
+      caches.set(owner, noEntries(drop))
+    })
+  }
+  return (owner) => {
+    const entries = entriesOf(caches, owner)
+    const interval = intervalBefore(entries.since)
+    if (interval === undefined) return entries
+    const shared = before.get(interval) ?? new WeakMap<object, OwnerEntries<T>>()
+    before.set(interval, shared)
+    return entriesOf(shared, owner)
+  }
 }
 
 /**
@@ -277,8 +316,9 @@ function keepAnswer<T>(
  * call that started it: when THAT call is cancelled, the read is dropped and a joiner reads again
  * through its own view, so only its own cancellation fails it. With `dropOnWrite`, a write to the
  * owner's engine drops the owner's entries of every caller (`dropAfterWrite`): a read in flight
- * then answers its callers and is kept no longer. With `ageFromAnswer`, a read in flight answers
- * every call of its caller regardless of the TTL, which runs from its answer (or `readAt`).
+ * then answers its callers and is kept no longer, and the calls under way share their later reads
+ * among themselves alone. With `ageFromAnswer`, a read in flight answers every call of its caller regardless
+ * of the TTL, which runs from its answer (or `readAt`).
  */
 export function createHeldCache<T>({
   maxEntries,
@@ -291,8 +331,7 @@ export function createHeldCache<T>({
   ageFromAnswer = false,
   shared = false,
 }: OwnerCacheOptions<T>): HeldCache<T> {
-  const caches = new WeakMap<object, OwnerEntries<T>>()
-  if (dropOnWrite) droppedOnWrite.add(caches)
+  const entriesNow = entriesPerCall<T>(dropOnWrite)
   const bounds = { entries: maxEntries, max: maxCallers }
   const answers = (entry: Entry<T> | undefined): entry is Entry<T> =>
     entry !== undefined && now() - entry.at < ttlMs
@@ -301,7 +340,7 @@ export function createHeldCache<T>({
   const callerOf = shared ? () => "" : callerCacheKey
   const held = (owner: object, id: string, read: () => Promise<T>): HeldRead<T> => {
     const caller = callerOf()
-    const entries = entriesOf(caches, owner)
+    const entries = entriesNow(owner)
     const kept = entries.kept.get(caller)?.get(id)
     if (kept !== undefined) {
       const forget = forgetOf(entries.kept, caller, id, kept)
@@ -321,7 +360,7 @@ export function createHeldCache<T>({
     entries.out.set(slot, entry)
     const release = releaseOf(entries.out, slot, entry)
     entry.read.then((value) => {
-      const stays = entries.out.get(slot) === entry && caches.get(owner) === entries && keep(value)
+      const stays = entries.out.get(slot) === entry && !entries.dropped && keep(value)
       release()
       const at = Math.min(ageFromAnswer ? now() : entry.at, readAt(value))
       const answer = { read: entry.read, at, value }
@@ -332,7 +371,7 @@ export function createHeldCache<T>({
     return { read: entry.read, release }
   }
   const peek = (owner: object, id: string): T | undefined => {
-    const kept = caches.get(owner)?.kept.get(callerOf())?.get(id)
+    const kept = entriesNow(owner).kept.get(callerOf())?.get(id)
     return answers(kept) ? kept.value : undefined
   }
   return Object.assign(held, { peek })

@@ -6,12 +6,14 @@
  * and the cockpit's instances of a key, whose list counts take the engine's process statistics.
  * That answer names when the count was read and its floor ages from it (this package's CLAUDE.md:
  * a view names the older of its reads), never from its own later start: 30 s after the shared read,
- * the next call reads anew.
+ * the next call reads anew. Where a write drops the floors between the two, the later part's answer
+ * holds a count from before the write, so no other call gets it.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { C8Runtime, type CamundaTransport } from "@miragon/pulse-c8-core"
 import { currentMcpCall, runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
+import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { buildContractActivityCounts } from "./activity-counts.js"
 import { buildClusterInstancesData } from "./cluster-instances.js"
@@ -54,18 +56,23 @@ const ANSWERS: Record<string, unknown> = {
   "POST /incidents/search": rows([]),
 }
 
+/** Moves the clock on, so a part that begins after a read begins later than that read was sent. */
+const moveOn = () => {
+  vi.setSystemTime(Date.now() + LATER)
+}
+
 /**
- * A cluster whose clock moves on `LATER` ms as the first request of `moving` arrives, so a part
- * that begins after it begins later than that read was sent; each request it answers in `sent`.
+ * A cluster at which `then` happens as the first request of `moving` arrives, the clock moving on
+ * `LATER` ms by default; each request it answers in `sent`.
  */
-function clusterMovingAt(moving: string) {
+function clusterMovingAt(moving: string, then: (backend: object) => void = moveOn) {
   const sent: string[] = []
   let moved = false
   const answer = (route: string) => {
     sent.push(route)
     if (route === moving && !moved) {
       moved = true
-      vi.setSystemTime(Date.now() + LATER)
+      then(engine.backend)
     }
     if (!(route in ANSWERS)) throw new Error(`no answer to ${route}`)
     return Promise.resolve(structuredClone(ANSWERS[route]))
@@ -143,5 +150,24 @@ describe("an answer that took a count another part of its call read", () => {
     expect(sent.filter((route) => route === "POST /process-instances/search").length).toBe(
       2 * searched,
     )
+  })
+
+  it("stays in its call where a write dropped the floors since that count was read", async () => {
+    const { engine, sent } = clusterMovingAt("POST /incidents/search", dropAfterWrite)
+    const args = { processDefinitionKey: "pulse-order" }
+    const COUNTS = [
+      "POST /process-definitions/statistics/process-instances-by-version",
+      `POST /process-definitions/${KEY}/statistics/element-instances`,
+    ]
+
+    await inACall(() => buildClusterProcessData(engine, args))
+    const read = sent.length
+    await inACall(() => buildContractActivityCounts(engine, args))
+    expect(sent.slice(read)).toEqual(expect.arrayContaining(COUNTS))
+
+    // The later call began after the write: the floor holds its counts for the next one.
+    const again = sent.length
+    await inACall(() => buildContractActivityCounts(engine, args))
+    expect(sent.slice(again)).toEqual([])
   })
 })

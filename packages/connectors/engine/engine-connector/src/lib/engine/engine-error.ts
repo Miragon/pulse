@@ -390,26 +390,31 @@ export function failureError(
 }
 
 /**
- * A success whose body the SDK could not read as JSON: the transport's "invalid-answer", with the
+ * A success whose body the SDK could not read (`cause`): the transport's "invalid-answer", with the
  * write caveat when the request may have changed the engine.
  */
-function invalidAnswer(response: Response, request: Request, ctx: EngineErrorContext) {
-  const failure = new HttpFailure("invalid-answer", {
+function invalidAnswer(
+  response: Response,
+  request: Request,
+  ctx: EngineErrorContext,
+  cause: unknown,
+) {
+  const details = {
     method: request.method,
     target: "",
     status: response.status,
     mayHaveApplied: writeMethodOf(request.method, request, ctx) !== undefined,
-  })
-  return failureError(failure, ctx)
+  }
+  return failureError(new HttpFailure("invalid-answer", details, cause), ctx)
 }
 
 /**
  * The client's error interceptor: whatever a failed engine call threw, as an
  * {@link EngineRequestError}. hey-api throws an error answer's parsed body (an `ExceptionDto`
- * object, the text, or `{}`), which the model would read as "[object Object]", and the
- * `SyntaxError` of a success that is no JSON; the transport throws an `HttpFailure`. Errors that
- * are none of these (a request that could not even be built) pass through unchanged: they carry
- * their own message.
+ * object, the text, or `{}`), which the model would read as "[object Object]", and whatever
+ * reading a success threw (the `SyntaxError` of one that is no JSON); the transport throws an
+ * `HttpFailure`. Errors without an answer that are none of these (a request that could not even be
+ * built) pass through unchanged: they carry their own message.
  */
 export function toEngineToolError(
   error: unknown,
@@ -422,8 +427,6 @@ export function toEngineToolError(
   if (response && !response.ok) {
     return answerError(response, error, ctx, request && writeMethodOf(request.method, request, ctx))
   }
-  if (error instanceof SyntaxError && response && request) {
-    return invalidAnswer(response, request, ctx)
-  }
+  if (response && request) return invalidAnswer(response, request, ctx, error)
   return error
 }

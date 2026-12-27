@@ -86,7 +86,10 @@ function messageOf(kind: TokenFailureKind, details: TokenFailureDetails): string
   return `no token: ${kind}${status}${code === undefined ? "" : ` (${code})`}`
 }
 
-/** An authorization server's refusal or failure: see {@link TokenFailureKind}. */
+/**
+ * An authorization server's refusal or failure: see {@link TokenFailureKind}. Its cause's
+ * `mayHaveApplied` is the token request's.
+ */
 export class TokenFailure extends Error {
   override readonly name = "TokenFailure"
   readonly url: string | undefined
@@ -100,6 +103,8 @@ export class TokenFailure extends Error {
   readonly tokenType: unknown
   readonly holdMs: number
   readonly recordedAt: number | undefined
+  /** A write that waited for the token was not sent, or was refused with the one before (401). */
+  readonly mayHaveApplied = false
 
   constructor(
     readonly kind: TokenFailureKind,

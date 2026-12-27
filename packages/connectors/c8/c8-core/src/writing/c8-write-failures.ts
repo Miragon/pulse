@@ -14,7 +14,11 @@ export interface C8WriteVerdict {
 }
 
 const REFUSED_CHANGES: ReadonlySet<number> = new Set([400, 409])
-const BACKPRESSURE = 503
+const UNAVAILABLE = 503
+const TITLES_BEFORE_A_BROKER_TOOK_IT: ReadonlySet<string | undefined> = new Set([
+  "RESOURCE_EXHAUSTED",
+  "UNAVAILABLE",
+])
 const FIRST_SERVER_ERROR = 500
 const REASONS_AFTER_SENDING: ReadonlySet<CamundaTransportReason> = new Set([
   "deadline",
@@ -41,12 +45,13 @@ export class C8WriteFailures {
   }
 
   private static answered(failure: CamundaAnsweredFailure): C8WriteVerdict {
-    const { status } = failure
+    const { status, title } = failure
     if (REFUSED_CHANGES.has(status)) {
       return { kind: "rejected", mayHaveApplied: false }
     }
-    const unknown = status >= FIRST_SERVER_ERROR && status !== BACKPRESSURE
-    return { kind: C8Failures.kindOf(failure), mayHaveApplied: unknown }
+    const nobodyTookIt = status === UNAVAILABLE && TITLES_BEFORE_A_BROKER_TOOK_IT.has(title)
+    const mayHaveApplied = status >= FIRST_SERVER_ERROR && !nobodyTookIt
+    return { kind: C8Failures.kindOf(failure), mayHaveApplied }
   }
 
   private static unanswered(failure: CamundaTransportFailure): C8WriteVerdict {

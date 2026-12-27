@@ -144,9 +144,12 @@ reads and gives one failure the same kind.
   `unsupported`. `C8WriteFailures.of` is the one rule of a write's failure, total like
   `C8Failures.kindOf`, and says whether the write may have applied: 400, 409 and a 404 that names
   the missing resource `rejected`, nothing applied; the cluster's 403 `forbidden`, its hint naming
-  the permission the write needs (a token endpoint's 403 keeps the surface's hint); 503 (the
-  cluster's backpressure) not applied; any other status from 500 on (a 504 when listeners outrun
-  the request's time), a connection lost or a deadline after sending, and an error the wire copies
+  the permission the write needs (a token endpoint's 403 keeps the surface's hint); the
+  cluster's own 503, which its gateway titles `RESOURCE_EXHAUSTED` (backpressure) or `UNAVAILABLE`
+  (no partition, leader or broker to take the command) before a broker took it, not applied (a
+  broker's connection cut after that is its 502); any other status from 500 on (a 504 when listeners
+  outrun the request's time, a 503 of a proxy, which may have lost the cluster after it handed the
+  write on), a connection lost or a deadline after sending, and an error the wire copies
   no fields of may have applied, as does a failure that can come after sending (a deadline, a lost
   connection, an answer past the cap or of no JSON) on a wire that leaves `mayHaveApplied` out. The
   failure is a `C8WriteError`, a `RuntimeError` with `mayHaveApplied`, worded by the surface as a

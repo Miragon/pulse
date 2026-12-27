@@ -91,8 +91,8 @@ retries (`JOB_NO_RETRIES`, its listener and ad-hoc sub-process kinds): Pulse set
 to 1 and resolves the incident, both requests under one `operationReference`, and a worker runs the
 job again once it activates it. Any other incident offers no _Retry_: fix its cause, then resolve it
 in Operate. If resolving fails after the retries were set, the problem says so, also of an incident
-resolved already that the export still showed open. A 504 may have applied, and the problem says
-so; a 503 or 504 is never sent again.
+resolved already that the export still showed open. A 504 or a proxy's 503 may have applied, and the
+problem says so. Nothing is sent again.
 
 ## Changing a variable
 

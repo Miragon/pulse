@@ -4,6 +4,7 @@
  */
 import { parseJson } from "./json.js"
 import { decodeText, mediaTypeOf } from "./problem.js"
+import { STATUS_TEXT } from "./status.js"
 import type { AsFetchOptions, HttpAnswer, HttpRequest } from "./types.js"
 
 /** Statuses whose Response must have no body. */
@@ -11,6 +12,17 @@ const NULL_BODY: ReadonlySet<number> = new Set([101, 103, 204, 205, 304])
 
 /** A digit run no safe integer has: only then can an answer hold an integer beyond 2^53. */
 const LONG_DIGITS = /\d{16}/
+
+/**
+ * A reason phrase a `Response` takes: a character per byte, no control character. `fetch` reads the
+ * phrase as UTF-8, so one a server wrote as ISO-8859-1 arrives with U+FFFD for each such byte.
+ */
+const PHRASE = /^[\t\u0020-\u007E\u0080-\u00FF]*$/
+
+/** The answer's phrase where a `Response` takes it, else the standard one: its status counts. */
+function phraseOf({ status, statusText }: HttpAnswer): string {
+  return PHRASE.test(statusText) ? statusText : (STATUS_TEXT[status] ?? "")
+}
 
 /** The body the SDK reads: with integers beyond 2^53 as exact-digit strings when asked. */
 function bodyFor(
@@ -35,7 +47,7 @@ function responseOf(answer: HttpAnswer, integers: AsFetchOptions["integers"]): R
   headers.delete("content-length")
   headers.delete("content-encoding")
   const body = NULL_BODY.has(answer.status) ? null : bodyFor(answer, integers)
-  return new Response(body, { status: answer.status, statusText: answer.statusText, headers })
+  return new Response(body, { status: answer.status, statusText: phraseOf(answer), headers })
 }
 
 /** A `fetch` over `send`: see `Http.asFetch`. */
