@@ -16,13 +16,13 @@
  * Its first page with its count stands on a floor of 30 s per caller on Camunda 7, per engine on a
  * cluster (`screen-floor.ts`), per arguments; a later page is read each time, its count with it,
  * since its cursor belongs to the first page read before it. The floor goes for every caller after
- * a write tool answered on the engine (`dropOnWrite`), so the model that completed a task reads the
- * list anew. No page of the web app reads it yet: the model's `engine_get_screen` (`screen`
- * `tasks`, `json-forms.ts`) does, on the same floor. A version's id, an instance's id or a cursor
- * the engine's dialect cannot hold is refused before anything is read (`dialect-arguments.ts`),
- * for the feed as for the model's tool, which refuses it first in its own names: a BPMN process id
- * names no version on a cluster, nor an engine id an instance, whose task search would count exact
- * zeros for it.
+ * a write on the engine (`dropOnWrite`), so the model that completed a task reads the list anew. No
+ * page of the web app reads it yet: the model's `engine_get_screen` (`screen` `tasks`,
+ * `json-forms.ts`) does, on the same floor. A version's id, an instance's id or a cursor the
+ * engine's dialect cannot hold is refused before anything is read (`dialect-arguments.ts`), for the
+ * feed as for the model's tool, which refuses it first in its own names: a BPMN process id names no
+ * version on a cluster, nor an engine id an instance, whose task search would count exact zeros for
+ * it.
  */
 
 import {
@@ -70,7 +70,7 @@ class TaskListSelectionError extends Error {
   }
 }
 
-/** The first page's floor, which a write tool's answer on the engine drops. */
+/** The first page's floor, which a write on the engine drops. */
 const pageFloor = screenFloor<TaskListModel>({ dropOnWrite: true })
 
 /** Refuses an id or a cursor `engine`'s dialect cannot hold, before anything is read. */

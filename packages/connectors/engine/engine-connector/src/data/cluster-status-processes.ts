@@ -4,7 +4,7 @@
  *
  * - a status of named processes reads only theirs, each one's versions and their statistics,
  *   kept 30 s per engine and keys for every caller (owner decision Q9 of #767) and dropped after a
- *   write tool answered on the engine, as the list of processes is;
+ *   write on the engine, as the list of processes is;
  * - a status of the whole cluster lists the engine screen's processes (`readEngineProcesses`, on
  *   its floor); where that list stops at the cluster's cap of 10,000 rows, it lists those c8-core
  *   read past it, a lower bound (`cut`), with the cluster's own count of its open incidents, while

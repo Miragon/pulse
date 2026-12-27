@@ -58,7 +58,7 @@ const FLOOR = {
 
 /**
  * One count of open user tasks, kept SCREEN_FLOOR_MS per engine and filter for every caller, or
- * until a write tool answered on the engine (`dropOnWrite`).
+ * until a write on the engine (`dropOnWrite`).
  */
 const countFloor = createOwnerCache<TaskCount>(FLOOR)
 

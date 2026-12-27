@@ -14,8 +14,8 @@
  * already asks for them no second time. It stands on a floor of its own of 30 s per caller (per
  * engine on a cluster, `screen-floor.ts`), keyed by the key and the tenant asked: a later page of a
  * list reads it again only past that floor, and one that names its tenant never, its first page
- * having listed or refused it. A write tool's answer on the engine drops it, so a deployment's
- * process is listed at once.
+ * having listed or refused it. A write on the engine drops it, so a deployment's process is listed
+ * at once.
  */
 
 import {
@@ -84,7 +84,7 @@ function listReadsOf(engine: RuntimeEngine, runtime: ProcessRuntime): TenantRead
   }
 }
 
-/** The floor of the process a list reads, which a write tool's answer on the engine drops. */
+/** The floor of the process a list reads, which a write on the engine drops. */
 const listedFloor = screenFloor<ProcessInTenant>({ dropOnWrite: true })
 
 /** The process `request` names on `engine` over `runtime`, refused where it has none there. */

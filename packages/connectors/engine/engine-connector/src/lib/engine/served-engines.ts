@@ -1,4 +1,9 @@
-import type { ToolConfig, ToolRegistrar, ToolShape } from "@miragon/pulse-widget-shell/server"
+import {
+  mayHaveApplied,
+  type ToolConfig,
+  type ToolRegistrar,
+  type ToolShape,
+} from "@miragon/pulse-widget-shell/server"
 import type { EngineDialect } from "../../view-models.js"
 import {
   backendFor,
@@ -154,7 +159,8 @@ function engineArg(args: unknown): string | undefined {
 }
 
 /**
- * After a write that answered, on the engine it went to: the floors a write changes
+ * After a write that answered or may have applied (`mayHaveApplied`), whose caller is told to check
+ * the state before it writes again, on the engine it went to: the floors a write changes
  * (`dropOnWrite`: the definition statistics, the health, the engine screen's processes and the
  * incident list's first page among them; on a cluster its incident scan, its health, its jobs,
  * causes and counts too) drop that engine's entries for every caller, so the views the write
@@ -172,13 +178,13 @@ function afterWrite(registry: EngineRegistry, engineId: string): void {
  * only where one is writable), the `engine` placeholder's enum the engines it offers, and the
  * call-time net (`engineServing`) before the handler of every tool that goes to an engine, by an
  * `engine` field of any shape or as a write, so the net never hangs on the placeholder; after a
- * write that answered, its engine's floors that a write changes go (`afterWrite`), its audit
- * line names the engine the call goes to, calls the net's refusals refused and masks the request's
- * credential where it is one, and the plan of a write that plans names that engine and its
- * environment, refusing as the net does with the audit line of a refused write, its token bound
- * to it and not to `engine`. A read without
- * an `engine` field (the engine list, which reads none) keeps its config as it is; a tool with its
- * own `engine` field keeps that field.
+ * write that answered or may have applied, its engine's floors that a write changes go
+ * (`afterWrite`); its audit line names the engine the call goes to, calls the net's refusals
+ * refused and masks the request's credential where it is one, and the plan of a write that plans
+ * names that engine and its environment, refusing as the net does with the audit line of a refused
+ * write, its token bound to it and not to `engine`. A read without an `engine` field (the engine
+ * list, which reads none) keeps its config as it is; a tool with its own `engine` field keeps that
+ * field.
  */
 export function withServedEngines(
   register: ToolRegistrar<EngineRegistry>,
@@ -215,9 +221,14 @@ export function withServedEngines(
       },
       handler: async (reg, args, ctx) => {
         const engineId = engineServing(engineArg(args), reg, mark)
-        const result = await handler(reg, args, ctx)
-        if (mark.write === true) afterWrite(reg, engineId)
-        return result
+        try {
+          const result = await handler(reg, args, ctx)
+          if (mark.write === true) afterWrite(reg, engineId)
+          return result
+        } catch (error) {
+          if (mark.write === true && mayHaveApplied(error)) afterWrite(reg, engineId)
+          throw error
+        }
       },
     })
   }

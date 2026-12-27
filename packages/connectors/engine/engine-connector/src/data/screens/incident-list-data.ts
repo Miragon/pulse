@@ -28,10 +28,10 @@
  * processes on the engine screen's own (`readEngineProcesses`), which a page reading both shares,
  * the first page of rows on this feed's per arguments, filters included; a later page is read each
  * time, since its cursor belongs to the first page read before it. Both floors go for every caller
- * after a write tool answered on the engine (`dropOnWrite`), so the model that resolved an incident
- * or set a job's retries reads the list anew, as it reads the health. The list is as old as the
- * older of its reads. No page of the web app reads it yet: the model's `engine_get_screen`
- * (`screen` `incidents`, `json-forms.ts`) does, on the same floors.
+ * after a write on the engine (`dropOnWrite`), so the model that resolved an incident or set a
+ * job's retries reads the list anew, as it reads the health. The list is as old as the older of its
+ * reads. No page of the web app reads it yet: the model's `engine_get_screen` (`screen`
+ * `incidents`, `json-forms.ts`) does, on the same floors.
  */
 
 import { engineDateMillis, toEngineDate } from "@miragon/pulse-c7-core"
@@ -92,7 +92,7 @@ interface IncidentPage {
 /** What a refusal of a Camunda 7 instance's id on a cluster adds: where an instance is found. */
 const FIND_IT = "engine_get_screen with screen find finds an instance by its business key."
 
-/** The first page's floor, which a write tool's answer on the engine drops, as the processes'. */
+/** The first page's floor, which a write on the engine drops, as the processes'. */
 const pageFloor = screenFloor<ListedPage>({ dropOnWrite: true })
 
 /** The older of two times. */

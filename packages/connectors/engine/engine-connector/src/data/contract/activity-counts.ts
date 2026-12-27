@@ -91,7 +91,7 @@ interface Answer {
 
 /**
  * The floor under the answers: per configured engine and arguments, every caller's, gone after a
- * write tool answered on the engine (`dropOnWrite`).
+ * write on the engine (`dropOnWrite`).
  */
 const countsFloor = createOwnerCache<Answer>({
   maxEntries: COUNTS_PER_ENGINE,

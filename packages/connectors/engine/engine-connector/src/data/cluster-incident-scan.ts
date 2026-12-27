@@ -8,9 +8,9 @@
  * rows name holds across the pages, and stands on the screens' floor of 30 s, per engine and
  * process, which every caller shares (owner decision Q9: every caller reads a cluster through the
  * server's one client), as the one floored scan of Camunda 7's verdict feed does per caller
- * (screens/verdict-data.ts), until a write tool answered on the cluster (`dropOnWrite`), as
- * Camunda 7's health goes. A cause's scan (`scanClusterCause`) walks the same way over the
- * incidents of one element and type, the cockpit's cause view's (#767, slice C7).
+ * (screens/verdict-data.ts), until a write on the cluster (`dropOnWrite`), as Camunda 7's health
+ * goes. A cause's scan (`scanClusterCause`) walks the same way over the incidents of one element
+ * and type, the cockpit's cause view's (#767, slice C7).
  *
  * The cause list (#671, slice S5) reads its scans by the whole filter it pushes down
  * (`scanClusterFiltered`), each kept under the key of that filter, so the whole cluster, a process
@@ -41,7 +41,7 @@ export interface TimedScan {
   readonly asOf: Date
 }
 
-/** Its scans, which a write tool's answer on the cluster drops for every caller (S1 of #842). */
+/** Its scans, which a write on the cluster drops for every caller (S1 of #842). */
 const scanFloor = screenFloor<TimedScan>({ dropOnWrite: true })
 
 /**
