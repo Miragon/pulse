@@ -12,8 +12,8 @@ export {
   type SecretStorage,
   type SignedInCredentials,
 } from "./connections/credential-store.js"
-export { EndpointPath } from "./connections/endpoint-path.js"
 export { EngineBadges } from "./connections/engine-badges.js"
+export { EngineBulkRuns } from "./connections/engine-bulk-runs.js"
 export { EngineLanes, type LaneRequest } from "./connections/engine-lanes.js"
 export { EngineReloads, type ReloadSteps } from "./connections/engine-reloads.js"
 export { EngineRoot } from "./connections/engine-root.js"
@@ -70,6 +70,7 @@ export {
 } from "./connections/write-confirmations.js"
 export { WritePolicy, type WritesSetting } from "./connections/write-policy.js"
 export type { WritesWording } from "./connections/writes-wording.js"
+export { LocalNudges, type LocalNudge } from "./live/local-nudges.js"
 export { TimerScheduler } from "./live/timer-scheduler.js"
 export { NotificationText } from "./notification-text.js"
 export { PanelBinding } from "./panels/panel-binding.js"

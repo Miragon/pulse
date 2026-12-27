@@ -1,7 +1,8 @@
 # Live updates
 
 - Status: accepted
-- Last reviewed: 2026-11-14 (With incident is a runtime count in the C7 adapter); 2026-11-03
+- Last reviewed: 2026-12-27 (both hosts nudge through the host kit's `LocalNudges`, so a save
+  within the 5 s counts in Pulse for Orca too); 2026-11-14 (With incident is a runtime count in the C7 adapter); 2026-11-03
 
 ## Context
 
@@ -149,10 +150,13 @@ A running bulk operation ([writes.md](writes.md)) is followed by a poll of its o
   rebinds cannot paint over the new session, and a closed instance panel stops checking its
   retry. A session with nothing loaded (its first load failed, or it was rebound while its
   engine was blocked) runs its full load on the next tick.
+- `packages/core/runtime-view/src/host-kit/live`, for both hosts: `TimerScheduler` and
+  `LocalNudges` (the dev loop's nudges and their 5 s).
 - `apps/vscode/src/host/live`: `WindowAttention` (focus, activity, 15 min idle),
-  `TimerScheduler`, `LiveWiring` (a `LiveContext` per connection with its log),
-  `LiveTriggers` (dev-loop nudges). `EngineLanes` keeps lanes across connection reloads.
-  `OpenPanel` creates and disposes the session with its loop, also on rebind.
+  `LiveWiring` (a `LiveContext` per connection with its log), `LiveTriggers` (the events that
+  nudge; Pulse for Orca's `WorkerTriggers` hears a saved model only). `EngineLanes` keeps lanes
+  across connection reloads. `OpenPanel` creates and disposes the session with its loop, also
+  on rebind.
   `EnginesTreeLive` runs one `DefinitionsLoop` per engine of the tree.
 - The contract does not change: no `observedAt`, no change probe. `asOf` is the start of the
   load.

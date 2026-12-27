@@ -49,7 +49,7 @@ export interface MigrationState {
 export interface MigrationLoaded extends MigrationState, Snapshot<MigrationView> {}
 
 export class MigrationReads {
-  private tenantId: TenantId | null | undefined
+  private readonly tenants = new Map<DefinitionId, TenantId | null>()
 
   constructor(
     private readonly context: PanelContext,
@@ -153,10 +153,10 @@ export class MigrationReads {
     const { tenantId, versions } = await ProcessVersions.of(
       this.context.runtime,
       this.bpmnProcessId,
-      this.tenantId,
+      this.tenants.get(source),
       source,
     )
-    this.tenantId = tenantId
+    this.tenants.set(source, tenantId)
     return versions
   }
 

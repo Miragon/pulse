@@ -5,6 +5,7 @@ import type { ViewHandle, ViewRequest } from "../protocol.js"
 
 const FOLDER = join(".pulse", "views")
 const SHORT_ID = 8
+const NUMBERED = /^\d+$/
 
 export class ViewHandles {
   static async write(root: string, request: ViewRequest): Promise<string> {
@@ -61,16 +62,19 @@ export class ViewHandles {
           ? request.bpmnProcessId
           : `${request.bpmnProcessId} ${ViewHandles.hash(request)}`
       case "instance":
-        return request.instanceId.slice(0, SHORT_ID)
+        return NUMBERED.test(request.instanceId)
+          ? request.instanceId
+          : request.instanceId.slice(0, SHORT_ID)
       case "migration":
         return `migrate ${request.bpmnProcessId}`
       case "model":
-        return `${basename(request.modelPath)} runtime`
+        return `${basename(request.modelPath)} runtime ${ViewHandles.hash(request)}`
     }
   }
 
   private static hash(request: ViewRequest): string {
-    return createHash("sha256").update(JSON.stringify(request)).digest("hex").slice(0, 6)
+    const named = { ...request, pulse: undefined }
+    return createHash("sha256").update(JSON.stringify(named)).digest("hex").slice(0, 6)
   }
 
   private static safe(name: string): string {

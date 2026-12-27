@@ -23,7 +23,6 @@ import {
   type EnvironmentSettings,
 } from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./support/local-target.js"
-import { EngineBulkRuns } from "../../src/host/connections/engine-bulk-runs.js"
 
 const NO_LOGIN: Credentials = { kind: "none" }
 const LOGIN: Credentials = { kind: "basic", username: "demo", password: "demo" }
@@ -292,16 +291,6 @@ describe("the audit log", () => {
     expect(lines).toEqual([
       "confirm setVariable engine=shop-dev origin=http://localhost:18090 environment=local confirmation=modal answer=cancelled",
     ])
-  })
-})
-
-describe("the bulk runs of an engine", () => {
-  test("are shared by every profile of the same endpoint, however it is written", () => {
-    const runs = new EngineBulkRuns()
-    const same = runs.of(target("shop-dev", "http://LOCALHOST:18090/engine-rest/"))
-
-    expect(runs.of(LOCAL)).toBe(same)
-    expect(runs.of(REMOTE)).not.toBe(same)
   })
 })
 

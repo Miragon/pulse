@@ -15,7 +15,7 @@ import {
   type PanelContext,
   type TreeItem,
 } from "orca"
-import type { EngineList, EngineRow, UserConfigRow } from "../protocol.js"
+import type { DefinitionRow, EngineList, EngineRow, UserConfigRow } from "../protocol.js"
 import { GoToInstance } from "./go-to-instance.js"
 import { LoginForm } from "./login-form.js"
 import { PanelState } from "./panel-state.js"
@@ -43,12 +43,17 @@ class EnginesTree {
   }
 
   static act(key: string): void {
-    const [kind, engine, bpmnProcessId] = key.split("|")
+    const [kind, engine, bpmnProcessId, ...tenant] = key.split("|")
     if (engine === undefined) {
       return
     }
     if (kind === "definition" && bpmnProcessId !== undefined) {
-      void plugin.request("views.open", { engine, view: "definition", bpmnProcessId })
+      void plugin.request("views.open", {
+        engine,
+        view: "definition",
+        bpmnProcessId,
+        ...(tenant.length === 0 ? {} : { tenantId: tenant.join("|") }),
+      })
       return
     }
     if (kind === "engine") {
@@ -58,9 +63,16 @@ class EnginesTree {
     EnginesTree.select(key)
   }
 
-  static selection(): { selected?: string } {
+  static selection(engines: readonly EngineRow[]): { selected?: string } {
     const selected = read(PanelState.selected)
-    return selected === undefined ? {} : { selected }
+    if (selected === undefined) {
+      return {}
+    }
+    const keys = engines.flatMap((engine) =>
+      engine.definitions.map((definition) => EnginesTree.definitionKey(engine, definition)),
+    )
+    const inTenant = keys.find((key) => key.startsWith(`${selected}|`))
+    return { selected: keys.includes(selected) ? selected : (inTenant ?? selected) }
   }
 
   static toggle(key: string, open: boolean): void {
@@ -83,11 +95,16 @@ class EnginesTree {
       return [{ key: `empty|${engine.name}`, label: NOTHING_VISIBLE, icon: "layers" }]
     }
     return engine.definitions.map((definition) => ({
-      key: `definition|${engine.name}|${definition.bpmnProcessId}`,
+      key: EnginesTree.definitionKey(engine, definition),
       label: definition.label,
       description: definition.description,
       icon: definition.withIncident > 0 ? "error" : "layers",
     }))
+  }
+
+  private static definitionKey(engine: EngineRow, definition: DefinitionRow): string {
+    const tenant = definition.tenantId === undefined ? "" : `|${definition.tenantId}`
+    return `definition|${engine.name}|${definition.bpmnProcessId}${tenant}`
   }
 }
 
@@ -191,7 +208,7 @@ export default function Panel() {
         <Tree
           label="Engines"
           items={EnginesTree.items(answer.engines)}
-          {...EnginesTree.selection()}
+          {...EnginesTree.selection(answer.engines)}
           expanded={read(PanelState.expanded)}
           onToggle={({ key, expanded }) => {
             EnginesTree.toggle(key, expanded)

@@ -17,6 +17,17 @@ export const SHOP_DEV: EngineRow = {
   ],
 }
 
+export const TWO_TENANTS: EngineRow = {
+  ...SHOP_DEV,
+  definitions: ["north", "south"].map((tenantId) => ({
+    bpmnProcessId: "order",
+    tenantId,
+    label: "Order fulfillment",
+    description: `v3 · tenant ${tenantId}`,
+    withIncident: 0,
+  })),
+}
+
 export const SHOP_TEST: EngineRow = {
   name: "shop-test",
   description: "TEST · localhost:18091",

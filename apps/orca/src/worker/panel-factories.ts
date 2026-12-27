@@ -7,6 +7,7 @@ import {
   InstancePanel,
   MigrationPanel,
   type DefinitionTarget,
+  type LocalModel,
   type MigrationTarget,
 } from "@miragon/pulse-runtime-view/core"
 import type { ViewSpec } from "../protocol.js"
@@ -35,15 +36,19 @@ export class PanelFactories {
     }
   }
 
+  static async localModel(modelPath: string): Promise<LocalModel | undefined> {
+    const xml = await readFile(modelPath, "utf8").catch(() => undefined)
+    return xml === undefined ? undefined : { fileName: basename(modelPath), xml }
+  }
+
   private static async model(
     bpmnProcessId: string,
     modelPath: string,
   ): Promise<PanelFactory | string> {
-    const xml = await readFile(modelPath, "utf8").catch(() => undefined)
-    if (xml === undefined) {
+    const localModel = await PanelFactories.localModel(modelPath)
+    if (localModel === undefined) {
       return `Pulse can't read ${modelPath}.`
     }
-    const localModel = { fileName: basename(modelPath), xml }
     return (context) =>
       new DefinitionPanel(context, { bpmnProcessId: BpmnProcessId(bpmnProcessId), localModel })
   }

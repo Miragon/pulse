@@ -1,7 +1,11 @@
 import { vi } from "vitest"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { DiagramCache, type LocalSources } from "@miragon/pulse-runtime-view/core"
-import { type Connection, WriteAudit } from "@miragon/pulse-runtime-view/host-kit"
+import {
+  type Connection,
+  WriteAudit,
+  type WriteConfirmations,
+} from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./local-target.js"
 import { CockpitViews } from "../src/worker/cockpit-views.js"
 import type { ServiceHost } from "../src/worker/effects-host.js"
@@ -16,13 +20,15 @@ export class ViewsFixture {
   readonly closed: string[] = []
   readonly engines = new Map<string, Connection>()
   readonly live = new OrcaLive(() => undefined)
+  readonly confirmBulk = vi.fn<WriteConfirmations["confirmBulk"]>(() => Promise.resolve({}))
+  readonly engine = new FakeEngine(FakeWorld.seed().state)
   readonly connection: Connection
   private readonly changes: (() => void)[] = []
   readonly views: CockpitViews
   openFails = false
 
   constructor(sources = {} as LocalSources) {
-    const runtime = new FakeEngine(FakeWorld.seed().state)
+    const runtime = this.engine
     this.connection = {
       target: LOCAL_TARGET,
       badge: { name: "local", environment: "local", host: "localhost:8080", webUi: "Cockpit" },
@@ -45,7 +51,11 @@ export class ViewsFixture {
       live: this.live,
       audit: new WriteAudit({ info: () => undefined }),
       sources,
-      services: { notice: vi.fn() } as unknown as ServiceHost,
+      services: {
+        notice: vi.fn(),
+        noteWrite: vi.fn(),
+        confirmation: { confirmBulk: this.confirmBulk },
+      } as unknown as ServiceHost,
       openFile: (request) => {
         this.opened.push(request)
         return this.openFails

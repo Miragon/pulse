@@ -37,6 +37,26 @@ describe("view handles", () => {
     expect(filtered).toMatch(/^e\/order [0-9a-f]{6}\.pulse-view$/)
   })
 
+  test("keep two instances of one Camunda 8 partition apart, whose keys share their first digits", () => {
+    const [first, second] = ["2251799813685312", "2251799813799001"].map((instanceId) =>
+      ViewHandles.keyOf({ engine: "c8", view: "instance", instanceId }),
+    )
+
+    expect(first).toBe("c8/2251799813685312.pulse-view")
+    expect(second).toBe("c8/2251799813799001.pulse-view")
+  })
+
+  test("keep models of one file name and the processes of one model apart", () => {
+    const keyOf = (modelPath: string, bpmnProcessId: string) =>
+      ViewHandles.keyOf({ engine: "e", view: "model", bpmnProcessId, modelPath })
+    const shop = keyOf("/shop/order.bpmn", "order")
+
+    expect(shop).toMatch(/^e\/order\.bpmn runtime [0-9a-f]{6}\.pulse-view$/)
+    expect(keyOf("/billing/order.bpmn", "order")).not.toBe(shop)
+    expect(keyOf("/shop/order.bpmn", "refund")).not.toBe(shop)
+    expect(keyOf("/shop/order.bpmn", "order")).toBe(shop)
+  })
+
   test("never let a name leave its folder", () => {
     expect(
       ViewHandles.fileName({ engine: "e", view: "definition", bpmnProcessId: "../../etc/passwd" }),

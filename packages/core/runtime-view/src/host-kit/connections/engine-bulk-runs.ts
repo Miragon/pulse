@@ -1,5 +1,6 @@
-import { BulkRuns } from "@miragon/pulse-runtime-view/core"
-import { EndpointPath, type EngineTarget } from "@miragon/pulse-runtime-view/host-kit"
+import { BulkRuns } from "../../core/index.js"
+import { EndpointPath } from "./endpoint-path.js"
+import type { EngineTarget } from "./engine-target.js"
 
 export class EngineBulkRuns {
   private readonly runs = new Map<string, BulkRuns>()
