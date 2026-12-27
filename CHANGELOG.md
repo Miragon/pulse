@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.46.2](https://github.com/Miragon/pulse/compare/v0.46.1...v0.46.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* **engine-connector,http,c8-core,widget-shell:** say truthfully whether a write may have been applied ([#1023](https://github.com/Miragon/pulse/issues/1023)) ([3b99da8](https://github.com/Miragon/pulse/commit/3b99da8ba4ca1e90c049e2faa7622c01f7eddba4))
+* **engine-connector,widget-shell:** a write with an unknown outcome drops the reads kept from before it ([#1022](https://github.com/Miragon/pulse/issues/1022)) ([968db80](https://github.com/Miragon/pulse/commit/968db803562ef7fba59697e342c128487bac6b20))
+
 ## [0.46.1](https://github.com/Miragon/pulse/compare/v0.46.0...v0.46.1) (2026-12-23)
 
 
