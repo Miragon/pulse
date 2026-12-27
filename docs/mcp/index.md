@@ -18,6 +18,7 @@ configs call the server `pulse`.
 | [Reference](./reference.md)                   | Every tool, the toolsets and the common settings                                            |
 | [Operations](./operations.md)                 | The Docker image, security, environment variables, toolsets, health routes                  |
 | [Identity providers](./identity-providers.md) | Keycloak, Microsoft Entra ID, ADFS and other OpenID Connect providers for `/mcp` and `/app` |
+| [Unattended agents](./agents.md)              | An agent on a schedule: its rights in the engine, an optional gateway                       |
 | [Architecture](./architecture.md)             | The server, its engine module and the systems it talks to                                   |
 | [Build your own server](./build-your-own.md)  | Start a server of your own from the starter, with modules for your own systems              |
 | [Developer guide](./developer.md)             | Run the stack from source and contribute to Pulse                                           |

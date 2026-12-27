@@ -38,8 +38,8 @@ An incomplete provider, two providers, an invalid value or OAuth without `MCP_UR
 Keycloak, Auth0, WorkOS, Better Auth and Convex serve a copy of their metadata at `/.well-known/oauth-authorization-server`; the OpenID Connect and Entra ID providers answer 404 there, since MCP clients read the provider's own.
 <a id="identity-provider-checklist"></a>What to set up at each identity provider (Keycloak, Microsoft Entra ID, ADFS, Okta and others), how MCP clients register and what a refusal at renewal catches: [Identity providers](identity-providers.md).
 
-A gateway that terminates auth **in front of** the server is invisible to it (identity is only a
-bearer token the server validates): such a deployment runs read-only until `MCP_ACTIVE_MODULES`
+A gateway that terminates auth **in front of** the server is invisible to it: such a deployment
+([agents with Entra ID](agents.md#microsoft-entra-id)) runs read-only until `MCP_ACTIVE_MODULES`
 names its toolsets beside `MCP_ALLOW_UNAUTHENTICATED_WRITES=true`. A route answers under its own path only, so a path rule in front reads what the server routes on: a request target that is not its own normal form (a dot or empty segment such as `/./mcp`, `/%2e/mcp`, `//mcp` or `/mcp/`, a backslash, a fragment, an absolute URL) gets 404 on every route, ahead of the `Host` check and OAuth; a percent-encoded alias such as `/%6Dcp` matches no route; a `Host` header that is empty, holds more than a host or names none gets 400; a TRACE gets 405 on every path, its `Allow` naming what the route takes (empty where no route holds the path). Deploying a BPMN/DMN is **code execution inside the engine JVM**, so
 `engine_create_deployment` also needs `ENGINE_ALLOW_DEPLOYMENTS=true`. Passthrough auth
 (`ENGINE_AUTH_TYPE=passthrough`, or a profile's `auth.type`) forwards each caller's token to the engine (under OAuth exactly the token the server verified, and a header with a second credential gets 401),

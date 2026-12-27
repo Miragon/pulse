@@ -46,8 +46,9 @@ MCP server, fixed runs through the CLI.
   the customer, so build no tenancy across customers into the server.
 - **An unknown outcome is no failure.** A write that may have been applied says so and is never
   reported as failed, or its caller runs it twice.
-- **Unattended writes follow a rule file per customer** (decided, not built yet). What it does not
-  allow is refused with its plan, which a person runs; Pulse parks nothing and keeps no queue.
+- **Unattended agents get a server of their own** (`docs/mcp/agents.md`), limited by the engine's own
+  rights and, only where wanted, by an agent gateway in front. Build no rule file, rules per client
+  or queue into Pulse, and never require a gateway.
 
 ### Where code goes
 

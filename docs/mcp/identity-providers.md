@@ -37,7 +37,8 @@ time of the user's sign-in) and `sub`: a realm import that defines its own clien
 both along, else every user gets 401 `Token carries no auth_time claim`. The server takes only the
 token of a user's sign-in at Keycloak: one without `sid` or `auth_time` gets 401, so a service
 account's token (client credentials, also where its client keeps a session for it) and a password
-grant's (Direct Access Grants: a `sid`, no `auth_time`) are refused. Lightweight access tokens carry
+grant's (Direct Access Grants: a `sid`, no `auth_time`) are refused ([agents](agents.md)).
+Lightweight access tokens carry
 no `sub`: turn them off for these clients. The server serves a copy of the realm's metadata, its
 registration endpoint included.
 
