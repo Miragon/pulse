@@ -28,11 +28,10 @@ RUN pnpm install --frozen-lockfile --offline
 RUN pnpm run build
 
 # Selected by path, not by name: renaming the @acme scope needs no edit here.
-# pnpm 10's default deploy only takes a workspace with inject-workspace-packages=true, which this
-# one does not set, so --legacy picks the former implementation. pnpm says so on every build,
-# as expected: "WARN Shared workspace lockfile detected but configuration forces legacy deploy
-# implementation." A prom-client deprecation warning, when one shows, comes from a dependency.
-RUN pnpm --filter ./server deploy --prod --legacy /app/deployed
+# Not --legacy, which resolves the dependencies anew at the registry, past the lockfile's versions.
+# Without it pnpm asks for injected workspace packages, set for this command alone.
+RUN pnpm --filter ./server deploy --prod --offline \
+    --config.inject-workspace-packages=true /app/deployed
 
 FROM base AS runtime
 WORKDIR /app
