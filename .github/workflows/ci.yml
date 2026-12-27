@@ -979,7 +979,7 @@ jobs:
           done
 
       - name: Validate the marketplace and every plugin
-        uses: Miragon/actions/validate-plugins@55d8928074c014e92dc1446023b7e00a6da3e7e5 # v1.1.0
+        uses: Miragon/actions/validate-plugins@7ed43556ba43415ebdcd8c63947b43147b4ab2ec # v1.2.0
 
       - name: Install Claude Code
         run: npm install --global --allow-scripts=@anthropic-ai/claude-code @anthropic-ai/claude-code@stable
@@ -1003,6 +1003,13 @@ jobs:
             fi
             claude plugin validate --strict "$(dirname "$source")"
           done
+
+      # The last step, because the action sets up a Node version of its own.
+      - name: Validate the layout, frontmatter and length of every skill
+        uses: Miragon/actions/validate-skills@7ed43556ba43415ebdcd8c63947b43147b4ab2ec # v1.2.0
+        if: ${{ !cancelled() }}
+        with:
+          paths: apps
 
   # The one requirable check of the CLI jobs and the plugin validation; skipped passes.
   cli:
