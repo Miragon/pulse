@@ -1,6 +1,11 @@
 # syntax=docker/dockerfile:1.7
 
-FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS base
+# The build runs once, on the platform of the machine that builds, and every platform's image takes
+# its result: no step runs under emulation, where Node.js crashed on a release. That holds as long as
+# nothing the image takes is compiled for a platform, which the build's last step checks, and the
+# runtime stage has no RUN. Both stages take the same image by digest; a stage of its own for it would
+# drop --platform.
+FROM --platform=$BUILDPLATFORM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS build
 
 RUN npm install -g pnpm@10.32.1
 ENV PNPM_HOME=/pnpm
@@ -8,7 +13,6 @@ ENV PATH=$PNPM_HOME:$PATH
 ENV TURBO_NO_UPDATE_NOTIFIER=1
 ENV CI=true
 
-FROM base AS build
 WORKDIR /app
 
 # The pnpm store (/pnpm/store, derived from PNPM_HOME) must live IN the layer, never in a
@@ -29,9 +33,16 @@ RUN pnpm install --frozen-lockfile --offline
 RUN --mount=type=cache,id=turbo-server,target=/app/.turbo \
     pnpm turbo build --filter=@miragon/pulse-mcp-server... --filter=@miragon/pulse-web...
 
-RUN pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server deploy --prod --legacy /app/deployed
+# Not --legacy, which resolves the dependencies anew at the registry, past the lockfile's versions;
+# without it deploy asks for injected workspace packages, here alone, not in the workspace.
+RUN pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server deploy --prod --offline \
+    --config.inject-workspace-packages=true /app/deployed
 
-FROM base AS runtime
+# A dependency compiled for one platform would break the others' images unseen.
+RUN ! find /app/deployed -name '*.node' | grep . \
+    && ! grep -rlE --include=package.json '"(cpu|libc)": *\[' /app/deployed/node_modules
+
+FROM node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS runtime
 WORKDIR /app
 COPY --from=build /app/deployed .
 COPY --from=build /app/apps/mcp-server/dist ./dist

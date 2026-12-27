@@ -29,6 +29,6 @@ while read -r file ref; do
   else
     echo "${file}: ${image} is ${behind} days behind its tag, within ${MAX_DAYS}"
   fi
-done < <(grep -rn --include=Dockerfile --exclude-dir=node_modules -E '^FROM[[:space:]]+[^[:space:]]+@sha256:' . |
-  sed -E 's/^\.\/([^:]+):[0-9]+:FROM[[:space:]]+([^[:space:]]+).*/\1 \2/')
+done < <(grep -rn --include=Dockerfile --exclude-dir=node_modules -E '^FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?[^[:space:]]+@sha256:' . |
+  sed -E 's/^\.\/([^:]+):[0-9]+:FROM[[:space:]]+(--platform=[^[:space:]]+[[:space:]]+)?([^[:space:]]+).*/\1 \3/')
 exit "$stale"

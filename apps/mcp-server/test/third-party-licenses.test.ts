@@ -184,7 +184,7 @@ describe("THIRD_PARTY_LICENSES.txt", { timeout: 120_000 }, () => {
 
   it("ships beside LICENSE in the image, the web app's list in web/, which the Docker build checks", () => {
     const dockerfile = readFileSync(join(REPO, "Dockerfile"), "utf8")
-    const runtime = dockerfile.slice(dockerfile.indexOf("\nFROM base AS runtime\n"))
+    const runtime = dockerfile.slice(dockerfile.indexOf(" AS runtime\n"))
     expect(runtime).toContain(
       "\nCOPY LICENSE apps/mcp-server/THIRD_PARTY_LICENSES.txt /usr/share/doc/pulse-server/\n",
     )
@@ -201,7 +201,7 @@ describe("THIRD_PARTY_LICENSES.txt", { timeout: 120_000 }, () => {
 
   it("holds the web app's build in the folder createApp serves /app from, which the Docker build checks", () => {
     const dockerfile = readFileSync(join(REPO, "Dockerfile"), "utf8")
-    const [build, runtime] = dockerfile.split("\nFROM base AS runtime\n")
+    const [build, runtime] = dockerfile.split(" AS runtime\n")
     expect(build).toMatch(/\bpnpm turbo build\b.* --filter=@miragon\/pulse-web\.\.\.\n/)
     expect(runtime).toMatch(/^WORKDIR \/app\n/)
     expect(runtime).toContain("\nCOPY --from=build /app/apps/web/dist ./web\n")
