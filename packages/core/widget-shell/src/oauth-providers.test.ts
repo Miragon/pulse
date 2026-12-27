@@ -2,45 +2,17 @@ import { describe, expect, it } from "vitest"
 import {
   describeOAuthTokens,
   oauthAuth0Provider,
-  oauthBetterAuthProvider,
-  oauthConvexProvider,
   oauthKeycloakProvider,
-  oauthWorkOSProvider,
   type OAuthProvider,
 } from "./oauth-providers.js"
 
 /** The provider table: what each IdP's value becomes, what is refused, and the subject mapping. */
 
 describe("the provider table", () => {
-  it.each<[string, () => OAuthProvider, string, string | undefined]>([
-    [
-      "Auth0",
-      () => oauthAuth0Provider({ domain: "t.auth0.com" }),
-      "https://t.auth0.com/",
-      undefined,
-    ],
-    [
-      "WorkOS",
-      () => oauthWorkOSProvider({ subdomain: "a.authkit.app" }),
-      "https://a.authkit.app",
-      undefined,
-    ],
-    [
-      "Better Auth",
-      () => oauthBetterAuthProvider({ authURL: "https://a.example/api/auth/" }),
-      "https://a.example/api/auth",
-      "https://a.example/api/auth/jwks",
-    ],
-    [
-      "Convex",
-      () => oauthConvexProvider({ authURL: "https://c.example" }),
-      "https://c.example",
-      "https://c.example/.well-known/jwks.json",
-    ],
-  ])("builds %s from its value", (_name, build, issuer, jwksUri) => {
-    const { oauthMetadata } = build()
-    expect(oauthMetadata.issuer).toBe(issuer)
-    expect(oauthMetadata.jwks_uri).toBe(jwksUri)
+  it("builds Auth0 from its domain", () => {
+    const { oauthMetadata } = oauthAuth0Provider({ domain: "t.auth0.com" })
+    expect(oauthMetadata.issuer).toBe("https://t.auth0.com/")
+    expect(oauthMetadata.jwks_uri).toBeUndefined()
     expect(oauthMetadata.code_challenge_methods_supported).toEqual(["S256"])
   })
 
@@ -56,27 +28,22 @@ describe("the provider table", () => {
       "Keycloak realm is invalid",
     ],
     [
-      "a WorkOS value with a path",
-      () => oauthWorkOSProvider({ subdomain: "https://a.example/x" }),
-      "WorkOS subdomain must be a hostname or HTTPS origin",
-    ],
-    [
       "a URL that does not parse",
       () => oauthAuth0Provider({ domain: "https://[" }),
       "Auth0 domain must be an absolute HTTP(S) URL",
     ],
     [
       "credentials in the URL",
-      () => oauthConvexProvider({ authURL: "https://u:p@c.example" }),
-      "Convex authURL must use HTTPS, or HTTP for localhost, without credentials, query, or fragment",
+      () => oauthAuth0Provider({ domain: "https://u:p@t.auth0.com" }),
+      "Auth0 domain must use HTTPS, or HTTP for localhost, without credentials, query, or fragment",
     ],
   ])("refuses %s", (_case, build, message) => {
     expect(build).toThrow(message)
   })
 
   // What the web app's sign-in asks each IdP for: Keycloak no offline token, Auth0 a refresh token
-  // and the API by `audience`, the others what their metadata lists. The sign-out names each, and
-  // only Keycloak's end of its session ends one without an ID token hint and returns.
+  // and the API by `audience`. The sign-out names each, and only Keycloak's end of its session ends
+  // one without an ID token hint and returns.
   it.each<[string, () => OAuthProvider, OAuthProvider["web"]]>([
     [
       "Keycloak",
@@ -87,21 +54,6 @@ describe("the provider table", () => {
       "Auth0",
       () => oauthAuth0Provider({ domain: "t.auth0.com" }),
       { scopes: ["openid", "profile", "offline_access"], audience: "resource", provider: "auth0" },
-    ],
-    [
-      "WorkOS",
-      () => oauthWorkOSProvider({ subdomain: "a.authkit.app" }),
-      { scopes: ["openid", "profile", "email", "offline_access"], provider: "workos" },
-    ],
-    [
-      "Better Auth",
-      () => oauthBetterAuthProvider({ authURL: "https://a.example/api/auth" }),
-      { scopes: ["openid", "profile", "email", "offline_access"], provider: "better-auth" },
-    ],
-    [
-      "Convex",
-      () => oauthConvexProvider({ authURL: "https://c.example" }),
-      { scopes: ["openid", "profile", "email", "offline_access"], provider: "convex" },
     ],
   ])("gives %s the web sign-in's scopes and its sign-out's kind", (_name, build, web) => {
     expect(build().web).toEqual(web)

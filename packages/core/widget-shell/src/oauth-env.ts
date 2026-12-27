@@ -17,10 +17,7 @@ import { ENTRA_ENV, oauthEntraProvider, readEntraSettings } from "./oauth-entra.
 import { OIDC_ENV, oauthOidcProvider, readOidcSettings } from "./oauth-oidc.js"
 import {
   oauthAuth0Provider,
-  oauthBetterAuthProvider,
-  oauthConvexProvider,
   oauthKeycloakProvider,
-  oauthWorkOSProvider,
   type OAuthProvider,
   type ProviderOptions,
 } from "./oauth-providers.js"
@@ -73,24 +70,6 @@ const PROVIDERS: readonly ProviderSpec[] = [
     prefix: "MCP_OAUTH_AUTH0_",
     required: ["MCP_OAUTH_AUTH0_DOMAIN"],
     build: ([domain], _, { options }) => oauthAuth0Provider({ domain, ...options }),
-  },
-  {
-    name: "WorkOS",
-    prefix: "MCP_OAUTH_WORKOS_",
-    required: ["MCP_OAUTH_WORKOS_SUBDOMAIN"],
-    build: ([subdomain], _, { options }) => oauthWorkOSProvider({ subdomain, ...options }),
-  },
-  {
-    name: "Better Auth",
-    prefix: "MCP_OAUTH_BETTER_AUTH_",
-    required: ["MCP_OAUTH_BETTER_AUTH_URL"],
-    build: ([authURL], _, { options }) => oauthBetterAuthProvider({ authURL, ...options }),
-  },
-  {
-    name: "Convex",
-    prefix: "MCP_OAUTH_CONVEX_",
-    required: ["MCP_OAUTH_CONVEX_AUTH_URL"],
-    build: ([authURL], _, { options }) => oauthConvexProvider({ authURL, ...options }),
   },
   {
     name: "OpenID Connect",

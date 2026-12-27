@@ -12,7 +12,7 @@ what the server checks, what a refusal at renewal catches and what the server ca
 | [Microsoft Entra ID](#microsoft-entra-id), one tenant                                                | Entra ID               | `MCP_OAUTH_ENTRA_*`                  |
 | [ADFS](#adfs) 2019 and later                                                                         | Generic OpenID Connect | `MCP_OAUTH_OIDC_*`                   |
 | [Okta, authentik, Zitadel, PingOne](#okta-authentik-zitadel-and-pingone), any with JWT access tokens | Generic OpenID Connect | `MCP_OAUTH_OIDC_*`                   |
-| Auth0, WorkOS, Better Auth, Convex                                                                   | Its own                | [Operations](operations.md#security) |
+| Auth0                                                                                                | Its own                | [Operations](operations.md#security) |
 
 ## Identity provider checklist
 
@@ -149,7 +149,7 @@ another app granted it still passes: name Pulse's clients in `MCP_OAUTH_OIDC_CLI
 admits only them, and on Okta grant the scope to them alone with an access policy rule, since the
 default policy grants a custom scope to any client that asks. Auth0 (`MCP_OAUTH_AUTH0_DOMAIN`) needs
 an API with the identifier `<MCP_URL>/mcp`, which the sign-in names as `audience`, and Allow Offline
-Access; its sign-out takes the ID token hint (end session discovery on, the post-logout URI among the Allowed Logout URLs). Without the hint Auth0 asks to confirm and documents no way back, so that sign-out ends the Pulse session alone, as do WorkOS's, Better Auth's and Convex's, and the signed-out page names the provider.
+Access; its sign-out takes the ID token hint (end session discovery on, the post-logout URI among the Allowed Logout URLs). Without the hint Auth0 asks to confirm and documents no way back, so that sign-out ends the Pulse session alone, and the signed-out page names Auth0.
 
 ## What a renewal catches
 
@@ -188,9 +188,8 @@ engine bounds the load ([Engine load](operations.md#engine-load)).
 
 ## MCP clients
 
-Keycloak, Auth0, WorkOS, Better Auth and Convex let a client register itself, anonymously, so
-anyone may register one. Entra ID, ADFS, Okta (whose registration needs an API token) and most
-others need a client registered per MCP client. Register one per MCP client wherever the provider
+Keycloak and Auth0 let a client register itself, anonymously, so anyone may register one. Entra ID,
+ADFS, Okta (whose registration needs an API token) and most others need a client registered per MCP client. Register one per MCP client wherever the provider
 allows it, as each client documents it:
 
 | Client                              | What to register                                                                                                                                                                                                                        |

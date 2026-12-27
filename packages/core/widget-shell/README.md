@@ -122,7 +122,7 @@ Keycloak, Microsoft Entra ID, ADFS, Okta and the other identity providers under
 
 | OAuth provider | Variables                                                                                                                                                                                                                                                                                      |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The table      | Keycloak (`MCP_OAUTH_KEYCLOAK_SERVER_URL`, `MCP_OAUTH_KEYCLOAK_REALM`), Auth0 (`MCP_OAUTH_AUTH0_DOMAIN`), WorkOS (`MCP_OAUTH_WORKOS_SUBDOMAIN`), Better Auth (`MCP_OAUTH_BETTER_AUTH_URL`), Convex (`MCP_OAUTH_CONVEX_AUTH_URL`)                                                               |
+| The table      | Keycloak (`MCP_OAUTH_KEYCLOAK_SERVER_URL`, `MCP_OAUTH_KEYCLOAK_REALM`), Auth0 (`MCP_OAUTH_AUTH0_DOMAIN`)                                                                                                                                                                                       |
 | OpenID Connect | Any other provider that issues JWT access tokens (ADFS, Okta, authentik, Zitadel, PingOne): `MCP_OAUTH_OIDC_ISSUER` exactly as its discovery names it, and optionally `_AUDIENCE`, `_SCOPES` (required), `_SUBJECT_CLAIM` (default `sub`), `_ALGORITHMS`, `_CLIENT_IDS` and `_REQUIRED_CLAIMS` |
 | Entra ID       | Microsoft Entra ID, one tenant: `MCP_OAUTH_ENTRA_TENANT_ID` (a GUID) and `_API_CLIENT_ID` (the API registration's), and optionally `_SCOPE` (default `user_impersonation`), `_APP_ID_URI` (App ID URIs, default `api://<API client id>`), `_AUTHORITY` (the cloud) and `_CLIENT_IDS`           |
 
@@ -661,9 +661,8 @@ at the provider at least that often, whatever its lifetime. The secret, the keys
 check without the client id fail the boot too, so the web app is never off unseen; `MCP_WEB_DIR`
 may stand alone. The sign-in asks each provider for its
 own scopes: Keycloak `openid profile` (no offline token), Auth0 also `offline_access` and the
-resource as `audience`, WorkOS, Better Auth and Convex `openid profile email offline_access`, the
-generic OpenID Connect provider and a provider of a root's own `openid` unless its `web` names
-others; `MCP_WEB_SCOPES` (separated by spaces or commas, only beside the client id) replaces them
+resource as `audience`, the generic OpenID Connect provider and a provider of a root's own `openid`
+unless its `web` names others; `MCP_WEB_SCOPES` (separated by spaces or commas, only beside the client id) replaces them
 (Okta, authentik and Zitadel `openid profile offline_access`; ADFS needs the generic provider's
 `openid`), and the sign-in asks for a
 provider's `requiredScopes` besides, since the gate checks the session's token for them. It reads
