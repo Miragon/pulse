@@ -11,6 +11,7 @@ import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/se
 import { createCallerCache } from "../lib/engine/per-engine.js"
 import { boundFailureText } from "../lib/mcp/failure-text.js"
 import { placeOnDiagram } from "./activity-diagram.js"
+import { type WatchedAnswer, withPartsWatched } from "./answer-parts.js"
 import {
   type OpenTasks,
   openTasksOf,
@@ -32,7 +33,12 @@ import {
 } from "./definition-info.js"
 import { type ElementCounts, readElementCountsWithHolders } from "./element-counts.js"
 import { optional } from "./engine-reads.js"
-import { fetchRootCauses, type IncidentRow, mergedScans, scanIncidents } from "./incident-scan.js"
+import {
+  fetchRootIncidents,
+  type IncidentRow,
+  mergedScans,
+  scanIncidents,
+} from "./incident-scan.js"
 import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
 
 /**
@@ -143,6 +149,7 @@ interface ActivityCounts {
   engine: string
   processDefinitionKey: string
   processDefinitionName: string | null
+  /** When the oldest of its reads was sent, one kept from an earlier call among them (ISO). */
   asOf: string
   /**
    * The version whose diagram the counts go on: the one asked for (without a tenant, the first of
@@ -172,16 +179,25 @@ const COUNTS_FLOOR_ENTRIES = 4
  */
 const COUNTS_FLOOR_CALLERS = 32
 
+/** An answer, and when the element counts it sums were read (`ElementCountsRead.readAt`). */
+interface Answer {
+  readonly data: ActivityCountsData
+  readonly readAt: number
+}
+
 /**
  * The floor under the counts: a caller's same call within SCREEN_FLOOR_MS (30 s) gets the answer
- * read before, as the element counts under it do (`readElementCounts`). Per engine client and
- * CALLER; a failed read is not kept.
+ * read before, its 30 s running from the oldest of the element counts under it, which stand on a
+ * floor of their own (`readElementCounts`). Per engine client and CALLER; a failed read is not
+ * kept, nor an answer that misses a part (`withPartsWatched`).
  */
-const countsFloor = createCallerCache<ActivityCountsData>({
+const countsFloor = createCallerCache<WatchedAnswer<Answer>>({
   maxEntries: COUNTS_FLOOR_ENTRIES,
   maxCallers: COUNTS_FLOOR_CALLERS,
   ttlMs: SCREEN_FLOOR_MS,
   now: () => Date.now(),
+  keep: ({ complete }) => complete,
+  readAt: ({ value }) => value.readAt,
 })
 
 interface LatestIncidents {
@@ -340,7 +356,7 @@ async function readActivityCounts(
   engineId: string,
   args: ActivityCountsArgs,
   nowMs: number,
-): Promise<ActivityCountsData> {
+): Promise<Answer> {
   const key = args.processDefinitionKey
   const counted = await countedOf(client, args)
   const { diagram } = counted
@@ -348,7 +364,7 @@ async function readActivityCounts(
   const [elements, xml] = await Promise.all([
     readElementCountsWithHolders(client, ids),
     // Enrichment: an unread diagram names nothing and rolls nothing up to a collapsed shape.
-    optional(fetchDefinitionXml(client, diagram.id)),
+    optional(fetchDefinitionXml(client, diagram.id), client),
   ])
   const held = [...elements.counts].filter(([, counts]) => holdsAny(counts))
   const withIncidents = held.some(
@@ -356,13 +372,13 @@ async function readActivityCounts(
   )
   const [scan, tasksBy] = await Promise.all([
     // Enrichment: the newest incidents name each element's latest; unread, they are unknown.
-    withIncidents ? optional(scanOf(client, counted)) : Promise.resolve(null),
+    withIncidents ? optional(scanOf(client, counted), client) : Promise.resolve(null),
     openTasksOf(client, counted.tasks, taskElementsOf(elements, { id: diagram.id, xml })),
   ])
   const latestBy = latestIncidents(scan?.rows ?? [])
   // Enrichment: a copy holds no message; its root incident's, each read once, names the failure.
   const copies = [...latestBy.values()].flatMap(({ called }) => (called ? [called] : []))
-  const roots = copies.length === 0 ? null : await optional(fetchRootCauses(client, copies))
+  const roots = await fetchRootIncidents(client, copies)
   const place = placeOnDiagram(xml)
   const activities: CountedRow[] = held
     .map(([activityId, counts]) => {
@@ -377,30 +393,31 @@ async function readActivityCounts(
         latestIncident: counts.incidents > 0 ? noteOf(own, own?.incidentMessage) : null,
         latestIncidentInCalledInstances:
           counts.incidentsInCalledInstances > 0
-            ? noteOf(called, roots?.get(called?.id ?? "")?.message)
+            ? noteOf(called, roots.get(called?.id ?? "")?.incidentMessage)
             : null,
       }
     })
     .sort(byLoad)
-  return {
+  const data: ActivityCountsData = {
     engine: engineId,
     processDefinitionKey: key,
     ...counted.tenants,
     processDefinitionName: diagram.name ?? bpmnProcessNameOf(readBpmnNames(xml ?? ""), key),
-    asOf: new Date(nowMs).toISOString(),
+    asOf: new Date(Math.min(nowMs, elements.readAt)).toISOString(),
     definitionId: diagram.id,
     version: diagram.version,
     versionsCounted: counted.versions.length,
     decorations: decorationsOf(xml, activities.map(statisticOf)),
     activities,
   }
+  return { data, readAt: elements.readAt }
 }
 
 /**
  * The counts of `args` on the engine behind `client`, kept for 30 s per caller and arguments, the
  * tenant among them.
  */
-export function buildActivityCountsData(
+export async function buildActivityCountsData(
   client: Client,
   engineId: string,
   args: ActivityCountsArgs,
@@ -411,7 +428,10 @@ export function buildActivityCountsData(
     args.tenantId ?? null,
     args.version ?? null,
   ])
-  return countsFloor(client, id, () =>
-    readActivityCounts(client, engineId, args, nowMs ?? Date.now()),
+  const answer = await countsFloor(client, id, () =>
+    withPartsWatched(client, (watched) =>
+      readActivityCounts(watched, engineId, args, nowMs ?? Date.now()),
+    ),
   )
+  return answer.value.data
 }

@@ -6,7 +6,7 @@
  * app's and the model's incident list (D2) wherever the scan beside them agrees: a card per
  * process, a key in one tenant, with open incidents (a cluster copies none), the most first, at
  * least that many where the cluster stopped counting. Its rows are the newest open incidents of the
- * cluster's one scan (`scanClusterIncidents`, which the overview's causes read too), which give
+ * cluster's one scan (`scanClusterFiltered`, which the overview's causes read too), which give
  * each card's breakdown per element and incident type, as Camunda 7's scan gives it: complete only
  * where the card's count is exact and the scan holds as many, so a card never counts its activities
  * from a part. As the overview's health counts (c8-core's judgement, through `countingScanned` of
@@ -27,6 +27,7 @@
  */
 
 import {
+  BpmnProcessId,
   type DefinitionRef,
   type DefinitionSummary,
   type ProcessRuntime,
@@ -48,7 +49,7 @@ import type {
   IncidentsDashboardData,
   IncidentsDashboardProcess,
 } from "../../view-models.js"
-import { scanClusterIncidents } from "../cluster-incident-scan.js"
+import { scanClusterFiltered } from "../cluster-incident-scan.js"
 import { truncateMessage } from "../../lib/mcp/failure-text.js"
 import {
   elementNameIn,
@@ -265,13 +266,15 @@ export async function buildClusterIncidentsData(
   refuseIncidentType(engine, incidentType)
   // One runtime for the call's reads, so the versions the scan names are named once.
   const runtime = runtimeOf(engine)
-  const [{ asOf, definitions }, scan] = await Promise.all([
+  const scope = key === undefined ? {} : { bpmnProcessId: BpmnProcessId(key) }
+  const [{ asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
     readEngineProcesses(engine, { now, runtime }),
-    scanClusterIncidents(engine, { bpmnProcessId: key, runtime }),
+    scanClusterFiltered(engine, scope, { now, runtime }),
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },
-    fetchedAt: asOf.toISOString(),
+    // The older read's time: each may answer from its floor (30 s).
+    fetchedAt: new Date(Math.min(asOf.getTime(), scannedAt.getTime())).toISOString(),
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,
   }

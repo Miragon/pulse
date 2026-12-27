@@ -62,8 +62,8 @@ import { processOfVersion } from "./cluster-causes.js"
 import { enrichment, type Missed } from "./enrichment.js"
 
 /**
- * What the view reads of a cause, kept 30 s per engine until a write on the cluster
- * (`dropOnWrite`): its scan and the counts past it.
+ * What the view reads of a cause, kept 30 s per engine from when its scan began (`readAt`) until a
+ * write on the cluster (`dropOnWrite`): its scan and the counts past it.
  */
 interface CauseRead {
   readonly scan: ClusterIncidentScan
@@ -71,11 +71,14 @@ interface CauseRead {
   readonly total: IncidentCount | null
   /** Those of the last hour, counted where the scan does not reach past the hour. */
   readonly lastHour: IncidentCount | null
-  /** When the read began (ISO): the view's "As of". */
+  /** When the scan began, or the read where that is older (ISO): the view's "As of". */
   readonly readAt: string
 }
 
-const causeFloor = screenFloor<CauseRead>({ dropOnWrite: true })
+const causeFloor = screenFloor<CauseRead>({
+  readAt: ({ readAt }) => Date.parse(readAt),
+  dropOnWrite: true,
+})
 
 /** Whether `scan` holds every incident raised since `sinceMs`: whole, or its oldest older. */
 function reaches(scan: ClusterIncidentScan, sinceMs: number): boolean {
@@ -83,20 +86,24 @@ function reaches(scan: ClusterIncidentScan, sinceMs: number): boolean {
   return !scan.truncated || (oldest !== undefined && Date.parse(oldest.createdAt) < sinceMs)
 }
 
-/** The cause's scan and the counts past it on `runtime`, read at `nowMs`. */
+/**
+ * The cause's scan and the counts past it on `runtime`, read at `nowMs`: as old as its scan, which
+ * may be kept from before, its last hour the one before that.
+ */
 async function readCause(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
   { activityId, incidentType }: ClusterDetailArgs,
   nowMs: number,
 ): Promise<CauseRead> {
-  const scan = await scanClusterCause(
+  const { scan, asOf } = await scanClusterCause(
     engine,
     { elementId: activityId, type: incidentType },
     runtime,
   )
   const filter = { elementId: ElementId(activityId), type: incidentType }
-  const sinceMs = nowMs - HOUR_MS
+  const readAtMs = Math.min(nowMs, asOf.getTime())
+  const sinceMs = readAtMs - HOUR_MS
   const createdAfter = IsoTimestamp(new Date(sinceMs).toISOString())
   const [total, lastHour] = await Promise.all([
     scan.truncated ? runtime.countIncidents(filter) : Promise.resolve(null),
@@ -104,7 +111,7 @@ async function readCause(
       ? Promise.resolve(null)
       : runtime.countIncidents({ ...filter, createdAfter }),
   ])
-  return { scan, total, lastHour, readAt: new Date(nowMs).toISOString() }
+  return { scan, total, lastHour, readAt: new Date(readAtMs).toISOString() }
 }
 
 /** A count as the view model takes it, its lower bound flagged under `flag`. */

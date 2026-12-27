@@ -3,7 +3,7 @@
  * one judgement that `engine_status` and the web app's verdict answer (c8-core's, through
  * `judgeCluster` of lib/engine/cluster-judgement.ts), over the engine screen's list of processes
  * (`readEngineProcesses`) and the cluster's one scan of its newest incidents
- * (`scanClusterIncidents`), each on its floor, so the overview judges and counts as they do:
+ * (`scanClusterFiltered`), each on its floor, so the overview judges and counts as they do:
  *
  * - `status`: the contract's verdict, as exported; none (null) where the cluster lists no process
  *   to the server, whose counts then say nothing either: each is null (`UNJUDGED`), never a 0;
@@ -12,10 +12,10 @@
  *   those the scan holds of a process the list lacks among them; running instances and processes
  *   as the list counts them;
  * - the causes (cluster-causes.ts), the affected activities and the last hour from the scan: the
- *   activities only where it holds every open incident, the last hour where it reaches back an
- *   hour (it reads the newest first); the incidents of a version the cluster no longer answers
- *   count in each as in the judgement (owner decision 25 of #841, `scannedIncidents`), and the
- *   processes that hold one are among the affected;
+ *   activities only where it holds every open incident, the last hour, the one before the scan
+ *   began, where it reaches back so far (it reads the newest first); the incidents of a version
+ *   the cluster no longer answers count in each as in the judgement (owner decision 25 of #841,
+ *   `scannedIncidents`), and the processes that hold one are among the affected;
  * - `started24h` and `completed24h`: the contract's counts in the last 24 hours (B3: started, and
  *   ended, completed or terminated, as Camunda 7's history counts them), a lower bound where the
  *   cluster stopped counting; enrichment, null where a count failed;
@@ -24,7 +24,8 @@
  *
  * It stands on a floor of 30 s for every caller (owner decision Q9, `screenFloor`), unless a part
  * is missing (a failed count or name), until a write on the cluster (`dropOnWrite`, as Camunda 7's
- * health), and is as old as its list of processes.
+ * health), and is as old as the older of its list of processes and its scan, which it names
+ * (`fetchedAt`) and ages from (`readAt`).
  */
 
 import {
@@ -43,7 +44,7 @@ import {
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { EngineHealthData } from "../../view-models.health.js"
-import { type ClusterIncidentScan, scanClusterIncidents } from "../cluster-incident-scan.js"
+import { type ClusterIncidentScan, scanClusterFiltered } from "../cluster-incident-scan.js"
 import { HOUR_MS } from "../cluster-scan.js"
 import { DAY_MS } from "../engine-reads.js"
 import { processIdOf } from "../health-processes.js"
@@ -67,7 +68,12 @@ interface Built {
   readonly complete: boolean
 }
 
-const healthFloor = screenFloor<Built>({ keep: ({ complete }) => complete, dropOnWrite: true })
+const healthFloor = screenFloor<Built>({
+  keep: ({ complete }) => complete,
+  // The health's time is its older read's (`fetchedAt`): it ages with that read.
+  readAt: ({ health }) => Date.parse(health.fetchedAt),
+  dropOnWrite: true,
+})
 
 /** The instant of an incident. */
 const at = (incident: ScannedIncident) => Date.parse(incident.createdAt)
@@ -128,19 +134,20 @@ function lowerBounds(
 }
 
 /**
- * What a judged cluster's summary counts: its judgement, its scan and the scan's incidents, those of
- * versions gone among them, its processes and its day.
+ * What a judged cluster's summary counts: its judgement, its scan, when that began and its
+ * incidents, those of versions gone among them, its processes and its day.
  */
 interface Judged {
   readonly judged: ClusterJudgement
   readonly scan: ClusterIncidentScan
+  readonly scannedAt: Date
   readonly incidents: readonly ScannedIncident[]
   readonly definitions: readonly DefinitionSummary[]
   readonly day: Awaited<ReturnType<typeof dayCounts>>
 }
 
-/** The summary of a judged cluster at `nowMs`; `UNJUDGED` where it has no verdict. */
-function summaryOf({ judged, scan, incidents, definitions, day }: Judged, nowMs: number) {
+/** The summary of a judged cluster; `UNJUDGED` where it has no verdict. */
+function summaryOf({ judged, scan, scannedAt, incidents, definitions, day }: Judged) {
   if (judged.status === null) return UNJUDGED
   const affected = new Set(
     [
@@ -152,7 +159,7 @@ function summaryOf({ judged, scan, incidents, definitions, day }: Judged, nowMs:
     totalIncidents: judged.counts.openRootIncidents,
     ...lowerBounds(judged.counts.atLeast, day.started, day.ended),
     outsideAnyProcess: { count: 0, atLeast: false },
-    lastHourIncidents: raisedSince(incidents, scan.truncated, nowMs - HOUR_MS),
+    lastHourIncidents: raisedSince(incidents, scan.truncated, scannedAt.getTime() - HOUR_MS),
     affectedActivities: scan.truncated
       ? null
       : new Set(incidents.map(({ elementId }) => elementId)).size,
@@ -183,10 +190,10 @@ async function build(
   // The day's counts, which the health does without, ask first: where the parts share a read that
   // fails (the cluster's version), they fail, and the processes and the scan, which waited on that
   // read, read it once themselves (`partOf`).
-  const [day, { asOf, definitions }, scan] = await Promise.all([
+  const [day, { asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
     dayCounts(runtime, nowMs, missed),
     readEngineProcesses(engine, { now, runtime }),
-    scanClusterIncidents(engine, { runtime }),
+    scanClusterFiltered(engine, {}, { now, runtime }),
   ])
   const incidents = scannedIncidents(scan)
   const judged = judgeCluster({ definitions, keys: [], incidents, thresholds })
@@ -199,9 +206,9 @@ async function build(
   const health: EngineHealthData = {
     status: judged.status,
     statusRule: clusterHealthRule(thresholds),
-    summary: summaryOf({ judged, scan, incidents, definitions, day }, nowMs),
+    summary: summaryOf({ judged, scan, scannedAt, incidents, definitions, day }),
     clusters,
-    fetchedAt: asOf.toISOString(),
+    fetchedAt: new Date(Math.min(asOf.getTime(), scannedAt.getTime())).toISOString(),
     engineId: engine.engineId,
   }
   return { health, complete: !missed.part }
