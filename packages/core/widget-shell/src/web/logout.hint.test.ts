@@ -165,7 +165,6 @@ const KINDS: readonly [string, Partial<OAuthWebClient>, string | undefined][] = 
   ["Keycloak", { provider: "keycloak", endsWithoutHint: true }, undefined],
   ["Entra ID", { provider: "entra", endsWithoutHint: true }, undefined],
   ["Auth0", { provider: "auth0" }, "/app/signed-out?reason=signed_out_local&idp=auth0"],
-  ["WorkOS", { provider: "workos" }, "/app/signed-out?reason=signed_out_local&idp=workos"],
   ["the generic OpenID Connect provider", {}, "/app/signed-out?reason=signed_out_local"],
 ]
 

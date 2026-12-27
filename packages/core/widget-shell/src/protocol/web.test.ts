@@ -72,12 +72,18 @@ describe("the identity providers the signed-out page names", () => {
       keycloak: "Keycloak",
       entra: "Microsoft Entra ID",
       auth0: "Auth0",
-      workos: "WorkOS",
-      "better-auth": "Better Auth",
-      convex: "Convex",
     })
     for (const key of Object.keys(WEB_PROVIDERS)) expect(isWebProvider(key), key).toBe(true)
-    for (const value of ["", "Keycloak", "okta", "toString", "hasOwnProperty", undefined, 1]) {
+    for (const value of [
+      "",
+      "Keycloak",
+      "okta",
+      "workos",
+      "toString",
+      "hasOwnProperty",
+      undefined,
+      1,
+    ]) {
       expect(isWebProvider(value), String(value)).toBe(false)
     }
   })

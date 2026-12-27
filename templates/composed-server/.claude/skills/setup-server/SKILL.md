@@ -139,11 +139,10 @@ MCP_ACTIVE_MODULES=engine:operations,notes
 ### OAuth: sign-in and caller identity
 
 The boot reads one provider's `MCP_OAUTH_*` variables; set those of ONE provider. The OAuth block
-of `.env.example` lists the providers, their variables and what fails the boot: Keycloak, Auth0,
-WorkOS, Better Auth and Convex by name, any other OpenID Connect provider with JWT access tokens
-(ADFS, Okta, authentik, Zitadel, PingOne) through `MCP_OAUTH_OIDC_ISSUER`, and Microsoft Entra ID
-for one tenant through `MCP_OAUTH_ENTRA_TENANT_ID` and `MCP_OAUTH_ENTRA_API_CLIENT_ID`. Keycloak,
-say:
+of `.env.example` lists the providers, their variables and what fails the boot: Keycloak and
+Auth0 by name, any other OpenID Connect provider with JWT access tokens (ADFS, Okta, authentik,
+Zitadel, PingOne) through `MCP_OAUTH_OIDC_ISSUER`, and Microsoft Entra ID for one tenant through
+`MCP_OAUTH_ENTRA_TENANT_ID` and `MCP_OAUTH_ENTRA_API_CLIENT_ID`. Keycloak, say:
 
 ```bash
 MCP_URL=https://mcp.example.com     # the public origin, no path; required with OAuth

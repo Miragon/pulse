@@ -37,9 +37,6 @@ describe("oauthFromEnv: the providers", () => {
       "MCP_OAUTH_KEYCLOAK_SERVER_URL",
       "MCP_OAUTH_KEYCLOAK_REALM",
       "MCP_OAUTH_AUTH0_DOMAIN",
-      "MCP_OAUTH_WORKOS_SUBDOMAIN",
-      "MCP_OAUTH_BETTER_AUTH_URL",
-      "MCP_OAUTH_CONVEX_AUTH_URL",
       "MCP_OAUTH_OIDC_ISSUER",
       "MCP_OAUTH_OIDC_AUDIENCE",
       "MCP_OAUTH_OIDC_SCOPES",
@@ -109,10 +106,6 @@ describe("oauthFromEnv: the providers", () => {
       AUTH0,
       { scopes: ["openid", "profile", "offline_access"], audience: "resource", provider: "auth0" },
     ],
-    [
-      { MCP_OAUTH_WORKOS_SUBDOMAIN: "acme.authkit.app" },
-      { scopes: ["openid", "profile", "email", "offline_access"], provider: "workos" },
-    ],
   ])("builds the provider %j with the web sign-in's scopes", (env, web) => {
     expect(fromEnv(env)?.web).toEqual(web)
   })
@@ -120,12 +113,6 @@ describe("oauthFromEnv: the providers", () => {
   it.each([
     [KEYCLOAK, "https://kc.example.com/realms/platform"],
     [AUTH0, "https://tenant.auth0.com/"],
-    [{ MCP_OAUTH_WORKOS_SUBDOMAIN: "acme.authkit.app" }, "https://acme.authkit.app"],
-    [
-      { MCP_OAUTH_BETTER_AUTH_URL: "https://auth.example.com/api/auth" },
-      "https://auth.example.com/api/auth",
-    ],
-    [{ MCP_OAUTH_CONVEX_AUTH_URL: "https://example.convex.site" }, "https://example.convex.site"],
   ])(
     "builds the provider %j names and maps the token subject to user.id (what callerUserId reads)",
     (env, issuer) => {
@@ -283,7 +270,6 @@ describe("oauthFromEnv: what fails the boot", () => {
     ["MCP_OAUTH_ENTRA_CLIENT_ID", "MCP_OAUTH_ENTRA_CLIENT_IDS", "Entra ID", "MCP_OAUTH_ENTRA_"],
     ["MCP_OAUTH_ENTRA_TENANT", "MCP_OAUTH_ENTRA_TENANT_ID", "Entra ID", "MCP_OAUTH_ENTRA_"],
     ["MCP_OAUTH_KEYCLOAK_REALMS", "MCP_OAUTH_KEYCLOAK_REALM", "Keycloak", "MCP_OAUTH_KEYCLOAK_"],
-    ["MCP_OAUTH_WORKOS_DOMAIN", "MCP_OAUTH_WORKOS_SUBDOMAIN", "WorkOS", "MCP_OAUTH_WORKOS_"],
   ])(
     "refuses %s under its provider's prefix, with a provider or without, naming %s",
     (name, meant, provider, prefix) => {
@@ -300,8 +286,6 @@ describe("oauthFromEnv: what fails the boot", () => {
       "Keycloak provider reads MCP_OAUTH_KEYCLOAK_SERVER_URL, MCP_OAUTH_KEYCLOAK_REALM",
     ],
     ["MCP_OAUTH_AUTH0_DOMAIN_URL", "Auth0 provider reads MCP_OAUTH_AUTH0_DOMAIN"],
-    ["MCP_OAUTH_BETTER_AUTH_SECRET", "Better Auth provider reads MCP_OAUTH_BETTER_AUTH_URL"],
-    ["MCP_OAUTH_CONVEX_URL", "Convex provider reads MCP_OAUTH_CONVEX_AUTH_URL"],
     [
       "MCP_OAUTH_OIDC_ISSUER_URL",
       `OpenID Connect provider reads ${Object.values(OIDC_ENV).join(", ")}`,
@@ -318,6 +302,10 @@ describe("oauthFromEnv: what fails the boot", () => {
     ["MCP_OAUTH_ENTRAID_TENANT_ID", " (did you mean MCP_OAUTH_ENTRA_TENANT_ID?)"],
     ["MCP_OAUTH_DEBG", " (did you mean MCP_OAUTH_DEBUG?)"],
     ["MCP_OAUTH_CLERK_FRONTEND_API_URL", ""],
+    // Providers of their own once: a server set up for one boots no open server without it.
+    ["MCP_OAUTH_WORKOS_SUBDOMAIN", ""],
+    ["MCP_OAUTH_BETTER_AUTH_URL", ""],
+    ["MCP_OAUTH_CONVEX_AUTH_URL", ""],
   ])(
     "refuses %s under no provider's prefix, naming the variable meant only where one is close",
     (name, hint) => {
@@ -352,7 +340,7 @@ describe("oauthFromEnv: what fails the boot", () => {
 
   // The boot reads the env it was handed; a variable only process.env holds is not its setting.
   it("reads the env it is handed, not process.env", () => {
-    vi.stubEnv("MCP_OAUTH_WORKOS_SUBDOMAIN", "acme.authkit.app")
+    vi.stubEnv("MCP_OAUTH_OIDC_ISSUER", "https://idp.example.com")
     expect(fromEnv(AUTH0)?.oauthMetadata.issuer).toBe("https://tenant.auth0.com/")
   })
 

@@ -1,8 +1,8 @@
 /**
  * Pulse's OAuth providers: the official SDK has the bearer gate and the discovery documents but no
- * JWT verifier and no IdP table, so this holds the port, the table (Keycloak, Auth0, WorkOS, Better
- * Auth, Convex), each on the one verifier in `oauth-jwt.ts`, and the custom port a root fills
- * itself. The generic OpenID Connect provider is `oauth-oidc.ts`, Microsoft Entra ID's
+ * JWT verifier and no IdP table, so this holds the port, the table (Keycloak, Auth0), each on the
+ * one verifier in `oauth-jwt.ts`, and the custom port a root fills itself. Every other provider goes
+ * through the generic OpenID Connect provider, `oauth-oidc.ts`, Microsoft Entra ID through
  * `oauth-entra.ts`; the gate in front of `/mcp` is `oauth-gate.ts`.
  */
 import type { AuthInfo, OAuthMetadata, OAuthTokenVerifier } from "@modelcontextprotocol/server"
@@ -130,7 +130,7 @@ export function describeOAuthTokens(provider: OAuthProvider, resource: URL): str
   return `OAuth: tokens must carry ${audience} and ${caller}.`
 }
 
-/** A root's own IdP (a test's stub, a customer's): the same port the table's five fill. */
+/** A root's own IdP (a test's stub, a customer's): the same port the table's two fill. */
 export function oauthCustomProvider(options: OAuthProvider): OAuthProvider {
   if (
     typeof options?.createTokenVerifier !== "function" ||
@@ -178,7 +178,7 @@ export function mapSubject(provider: string, callerClaims: readonly string[]) {
 }
 
 /**
- * The endpoints of one IdP, relative to its issuer; the JWT rules are the same for all five: one
+ * The endpoints of one IdP, relative to its issuer; the JWT rules are the same for both: one
  * key set at a fixed path, the resource the one audience, `sub` the caller, every algorithm the
  * set's keys name, and the claims only a signed-in user's token carries where the IdP has them.
  */
@@ -195,10 +195,6 @@ interface IdpTable {
     authorization: string
     token: string
     registration: string
-    jwksInMetadata?: boolean
-    userinfo?: string
-    grants?: string[]
-    scopes?: string[]
   }
 }
 
@@ -213,7 +209,7 @@ function idpProvider(
   { name, jwks, web, userClaims, metadata }: IdpTable,
   { debug }: ProviderOptions,
 ): OAuthProvider {
-  const { authorization, token, registration, jwksInMetadata, userinfo, grants, scopes } = metadata
+  const { authorization, token, registration } = metadata
   return {
     web,
     ...(userClaims && { describeCaller: () => userClaimsText(userClaims) }),
@@ -229,26 +225,19 @@ function idpProvider(
       authorization_endpoint: endpoint(issuer, authorization),
       token_endpoint: endpoint(issuer, token),
       registration_endpoint: endpoint(issuer, registration),
-      ...(jwksInMetadata && { jwks_uri: endpoint(issuer, jwks) }),
-      ...(userinfo && { userinfo_endpoint: endpoint(issuer, userinfo) }),
       response_types_supported: ["code"],
-      grant_types_supported: grants ?? ["authorization_code", "refresh_token"],
+      grant_types_supported: ["authorization_code", "refresh_token"],
       code_challenge_methods_supported: ["S256"],
-      ...(scopes && { scopes_supported: scopes }),
     },
     mapAuthInfo: mapSubject(name, DEFAULT_CALLER_CLAIMS),
   }
 }
 
-const withoutSlash = (url: URL) => url.href.replace(/\/$/, "")
-const OIDC_SCOPES = ["openid", "profile", "email", "offline_access"]
-
 /**
  * The web sign-in's scopes per IdP. Keycloak renews a session's token without `offline_access`,
  * which would mint a long-lived offline token; Auth0 issues a refresh token only with it, and names
- * the API by `audience`; the other three ask for what their metadata lists. Of them only Keycloak
- * ends its session without an ID token hint and returns: Auth0 asks to confirm and documents no
- * return without a hint, and WorkOS, Better Auth and Convex document none.
+ * the API by `audience`. Only Keycloak ends its session without an ID token hint and returns: Auth0
+ * asks to confirm and documents no return without a hint.
  */
 const KEYCLOAK_WEB: OAuthWebClient = {
   scopes: ["openid", "profile"],
@@ -309,76 +298,6 @@ export function oauthAuth0Provider({ domain, ...options }: { domain: string } & 
       jwks: ".well-known/jwks.json",
       web: AUTH0_WEB,
       metadata: { authorization: "authorize", token: "oauth/token", registration: "oidc/register" },
-    },
-    options,
-  )
-}
-
-export function oauthWorkOSProvider({
-  subdomain,
-  ...options
-}: { subdomain: string } & ProviderOptions) {
-  const url = providerUrl(subdomain, "WorkOS subdomain")
-  if (url.pathname !== "/") {
-    throw new TypeError("WorkOS subdomain must be a hostname or HTTPS origin")
-  }
-  return idpProvider(
-    withoutSlash(url),
-    {
-      name: "WorkOS",
-      jwks: "oauth2/jwks",
-      web: { scopes: OIDC_SCOPES, provider: "workos" },
-      metadata: {
-        authorization: "oauth2/authorize",
-        token: "oauth2/token",
-        registration: "oauth2/register",
-      },
-    },
-    options,
-  )
-}
-
-export function oauthBetterAuthProvider({
-  authURL,
-  ...options
-}: { authURL: string } & ProviderOptions) {
-  return idpProvider(
-    withoutSlash(providerUrl(authURL, "Better Auth authURL")),
-    {
-      name: "Better Auth",
-      jwks: "jwks",
-      web: { scopes: OIDC_SCOPES, provider: "better-auth" },
-      metadata: {
-        authorization: "oauth2/authorize",
-        token: "oauth2/token",
-        registration: "oauth2/register",
-        jwksInMetadata: true,
-        grants: ["authorization_code", "client_credentials", "refresh_token"],
-        scopes: OIDC_SCOPES,
-      },
-    },
-    options,
-  )
-}
-
-export function oauthConvexProvider({
-  authURL,
-  ...options
-}: { authURL: string } & ProviderOptions) {
-  return idpProvider(
-    withoutSlash(providerUrl(authURL, "Convex authURL")),
-    {
-      name: "Convex",
-      jwks: ".well-known/jwks.json",
-      web: { scopes: OIDC_SCOPES, provider: "convex" },
-      metadata: {
-        authorization: "authorize",
-        token: "token",
-        registration: "register",
-        jwksInMetadata: true,
-        userinfo: "userinfo",
-        scopes: OIDC_SCOPES,
-      },
     },
     options,
   )

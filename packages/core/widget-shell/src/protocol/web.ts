@@ -120,9 +120,6 @@ export const WEB_PROVIDERS = {
   keycloak: "Keycloak",
   entra: "Microsoft Entra ID",
   auth0: "Auth0",
-  workos: "WorkOS",
-  "better-auth": "Better Auth",
-  convex: "Convex",
 } as const
 
 export type WebProvider = keyof typeof WEB_PROVIDERS

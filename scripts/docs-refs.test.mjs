@@ -664,11 +664,11 @@ const DOCS_BUDGETS = {
   // S8), and for a plan's token, which confirms its plan again within its five minutes, what the
   // engine does with a second send and when a client reads the engine before it (owner decision
   // 2026-12-10).
-  "mcp/operations.md": 3660,
+  "mcp/operations.md": 3640,
   // Each identity provider's side for /mcp and the web app, what a renewal catches, the MCP clients'
   // registration, what the server cannot serve, what was checked and the real-tenant checklist
   // (raised for its step A5: ADFS's MCP clients beside the Web API's audience, unverified on a farm).
-  "mcp/identity-providers.md": 4110,
+  "mcp/identity-providers.md": 4100,
   // The chat's use, its tools in their families (raised for a cluster's status beside Camunda 7's
   // live verdict, #767 B6, for an ended instance's view and an enum's form values, #574, and for
   // the forms' Long beyond 2^53 and their refusal of one beyond int64, #605, for a cluster's
