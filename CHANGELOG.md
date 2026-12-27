@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.47.0](https://github.com/Miragon/pulse/compare/v0.46.2...v0.47.0) (2026-12-27)
+
+
+### ⚠ BREAKING CHANGES
+
+* **widget-shell:** the server no longer reads MCP_OAUTH_WORKOS_SUBDOMAIN, MCP_OAUTH_BETTER_AUTH_URL and MCP_OAUTH_CONVEX_AUTH_URL. For a provider that issues JWT access tokens set MCP_OAUTH_OIDC_ISSUER and the other MCP_OAUTH_OIDC_* variables instead; that is not tested with these three.
+
+### Code Refactoring
+
+* **widget-shell:** drop the unused WorkOS, Better Auth and Convex sign-in presets ([#1026](https://github.com/Miragon/pulse/issues/1026)) ([04bd4bf](https://github.com/Miragon/pulse/commit/04bd4bfbf55470b7087c4a34a362f7a30e42e17a))
+
 ## [0.46.2](https://github.com/Miragon/pulse/compare/v0.46.1...v0.46.2) (2026-12-27)
 
 
