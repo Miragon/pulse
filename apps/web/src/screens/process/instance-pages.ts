@@ -16,9 +16,6 @@ import {
   type InstancesFeed,
 } from "./process-feed.js"
 
-/** How many times a failed read runs again by itself: TanStack's three, never for a refusal. */
-const READ_RETRIES = 3
-
 /** A refusal no retry changes: the kit's, and a condition of a kind the engine refuses. */
 export const isListRefusal = (error: unknown): boolean =>
   isPermanentError(error) || isRefusedCondition(error)
@@ -92,7 +89,7 @@ export function useInstancePages(
     // The rows of the filter before stay while another filter reads: the bar keeps its place.
     // Another version's rows never stand in for this version's.
     placeholderData: (previous, before) => (before?.queryKey[2] === version ? previous : undefined),
-    retry: (failures, error) => failures < READ_RETRIES && !isListRefusal(error),
+    isRefusal: isListRefusal,
   })
   const { callTool } = useViewHost()
   const barShown = useBarShown(version, first.data, first.error)
