@@ -274,7 +274,7 @@ export const enSweep: MessageCatalog = {
     "Throughput needs what each element passed in 30 days, which Pulse does not read from a Camunda 8 cluster.",
   "procIncFlow.throughputLoadError": "Could not load the throughput.",
   "procIncFlow.throughputNote":
-    "Read from the engine's history (history level activity or higher) at {time}, kept for an hour.",
+    "Read from the engine's history (history level activity or higher) at {time}, kept for up to an hour.",
   "procIncFlow.throughputUncounted": ({ count }) =>
     `Not counted: ${countOf(count, "instance", "instances")} started in the window on older or no longer deployed versions.`,
   // A container a Camunda 8 cluster left undivided: its incidents together, the split unknown.

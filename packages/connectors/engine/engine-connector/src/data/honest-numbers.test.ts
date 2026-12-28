@@ -32,6 +32,7 @@ import {
   closeBuildEngines,
   DEGRADE,
   expectFallbacks,
+  healedBuild,
   incidentScan,
   KEY_LOOKUP,
   V1_CALL_ACTIVITIES,
@@ -375,6 +376,19 @@ describe.each(Object.entries(CASES))("%s", (_name, builder) => {
       for (const { read, value, outcome } of degraded) {
         expect(outcome.ok ? null : String(outcome.error), read).toBeNull()
         if (outcome.ok) expect(value(outcome.data as never), read).toBeNull()
+      }
+    },
+  )
+
+  it.runIf(Object.keys(enrichment).length > 0)(
+    "reads each failed enrichment again on the next call: no floor kept the answer without it",
+    PER_READ,
+    async () => {
+      const { outcome } = await build(builder)
+      const healthy = outcome.ok ? outcome.data : undefined
+      for (const [read, value] of Object.entries(enrichment)) {
+        const next = await healedBuild(builder, read)
+        expect(value(next as never), read).toEqual(value(healthy as never))
       }
     },
   )

@@ -278,7 +278,7 @@ export const deSweep: MessageCatalog = {
     "Der Durchlauf braucht, was jedes Element in 30 Tagen durchlaufen hat, und das liest Pulse aus einem Camunda-8-Cluster nicht.",
   "procIncFlow.throughputLoadError": "Der Durchlauf ließ sich nicht laden.",
   "procIncFlow.throughputNote":
-    "Um {time} aus der Historie der Engine gelesen (History-Level activity oder höher), eine Stunde gehalten.",
+    "Um {time} aus der Historie der Engine gelesen (History-Level activity oder höher), höchstens eine Stunde gehalten.",
   "procIncFlow.throughputUncounted": ({ count }) =>
     `Nicht gezählt: ${countOf(count, "Instanz", "Instanzen")}, im Fenster auf älteren oder nicht mehr bereitgestellten Versionen gestartet.`,
   // Ein Container, den ein Camunda-8-Cluster ungeteilt ließ: seine Incidents zusammen, die Teile unbekannt.

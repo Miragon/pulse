@@ -2,7 +2,7 @@
  * The floor under a process's numbers (`engine_process_stats`, F29, owner decision 2026-11-26): a
  * build reads up to a few hundred counts, so a caller's call of the same range gets the answer
  * built before while that stands: 30 s (SCREEN_FLOOR_MS) from its oldest read (`asOf`, `readAt`)
- * once it answered, and however long it waits its turn before (`ageFromAnswer`). It keys on the
+ * once it answered, and however long it waits its turn before (`waitsTurn`). It keys on the
  * process and range the build reads (the key and the tenant the call names, none for every
  * tenant), never the raw arguments: the zone as the runtime spells it, an explicit
  * `from` cut down and `to` cut up to a whole minute (`wholeMinutes`), a `to` the cut brings to now
@@ -77,7 +77,7 @@ const FLOOR_OPTIONS = {
   keep: ({ complete }: StatsAnswer) => complete,
   // Its time is its oldest read's (`asOf`, the statistics' at the latest): it ages with that read.
   readAt: ({ value }: StatsAnswer) => Date.parse(value.asOf),
-  ageFromAnswer: true,
+  waitsTurn: true,
   dropOnWrite: true,
 }
 

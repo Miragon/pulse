@@ -129,7 +129,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   unknown, never 0 (`unread`). Beside them,
   `engine_screen_verdict_data` an engine's live verdict, the contract's over its open root
   incidents by the `ENGINE_HEALTH_*` thresholds, its root incidents from the engine screen's own
-  read and its incident scan on a floor of 30 s per caller (a cluster's for every caller): on
+  read, on a floor of 30 s per caller (a cluster's for every caller) from the older of that read
+  and its incident scan: on
   Camunda 7 the overview's scan, with the root incidents outside any process it judged
   (`outsideAnyProcess`, a lower bound where the scan stops), as the overview's health summary
   carries them, which no process counts; on a Camunda 8 cluster the processes as `engine_status`

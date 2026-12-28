@@ -11,9 +11,11 @@
  *   the engine screen fails as before, that failure kept on the list's floor (Q1 of #941). Only
  *   that cut answer stands on the status's floor of its own (`keep`), 30 s per engine for every
  *   caller, so a call within it reads neither the failing list nor c8-core's again, and an answer
- *   of the list stays the list's floor's alone. The web app's verdict feed judges the whole
- *   cluster's processes so too (`wholeClusterProcesses`, owner decision B of #941), so past the cap
- *   it answers the verdict `engine_status` answers, where the engine screen fails.
+ *   of the list stays the list's floor's alone. The cut answer goes with that failure where the
+ *   floor held it already, as with any older read under it, so the pages may be read again before
+ *   the answer's own 30 s end. The web app's verdict feed judges the whole cluster's processes so
+ *   too (`wholeClusterProcesses`, owner decision B of #941), so past the cap it answers the verdict
+ *   `engine_status` answers, where the engine screen fails.
  *
  * A runtime that is not c8-core's (the kit's fake world in the tests) has no such read: its status
  * reads the engine screen's list, named or not, as before #876's open points were decided.
@@ -25,7 +27,6 @@ import {
   clusterProcessesOf,
   pastTheCap,
 } from "../lib/engine/cluster-judgement.js"
-import { partOf } from "../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { readEngineProcesses } from "./screens/engine-screen-data.js"
 import { screenFloor } from "./screens/screen-floor.js"
@@ -61,7 +62,7 @@ export function statusProcessesOf(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
 ): ProcessesRead | undefined {
-  const read = clusterProcessesOf(partOf(engine, runtime))
+  const read = clusterProcessesOf(runtime)
   if (read === undefined) return undefined
   return (keys) =>
     keys.length > 0

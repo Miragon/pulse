@@ -189,7 +189,8 @@ interface Answer {
  * The floor under the counts: a caller's same call within SCREEN_FLOOR_MS (30 s) gets the answer
  * read before, its 30 s running from the oldest of the element counts under it, which stand on a
  * floor of their own (`readElementCounts`). Per engine client and CALLER; a failed read is not
- * kept, nor an answer that misses a part (`withPartsWatched`).
+ * kept, nor an answer that misses a part (`withPartsWatched`), and a write on the engine drops every
+ * caller's (`dropOnWrite`), as on a cluster, so the model counts what its write did.
  */
 const countsFloor = createCallerCache<WatchedAnswer<Answer>>({
   maxEntries: COUNTS_FLOOR_ENTRIES,
@@ -198,6 +199,7 @@ const countsFloor = createCallerCache<WatchedAnswer<Answer>>({
   now: () => Date.now(),
   keep: ({ complete }) => complete,
   readAt: ({ value }) => value.readAt,
+  dropOnWrite: true,
 })
 
 interface LatestIncidents {

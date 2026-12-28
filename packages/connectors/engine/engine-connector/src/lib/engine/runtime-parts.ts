@@ -6,12 +6,24 @@
 
 import { C8Runtime } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { BuildRecord } from "./build-record.js"
 import { runtimeOf } from "./engine-runtime.js"
 import type { RuntimeEngine } from "./resolve-engine.js"
 
 /**
+ * A part of its own of the cluster's `runtime` of a call (`C8Runtime.part`). A floor's build takes
+ * its part inside the build, which then knows how old the counts are that the part took from another
+ * part of the call (`BuildRecord.shares`), so its answer ages from them.
+ */
+export function clusterPartOf(runtime: C8Runtime): C8Runtime {
+  const part = runtime.part()
+  BuildRecord.current()?.shares(() => part.sharedSince())
+  return part
+}
+
+/**
  * The runtime a part of a call reads `engine` through: where the call hands it its `runtime`, a
- * cluster's part of its own (`C8Runtime.part`), which shares what the call read (the cluster's
+ * cluster's part of its own (`clusterPartOf`), which shares what the call read (the cluster's
  * version, the diagrams, the versions rows name, the counts) and reads once itself a read another
  * part sent that failed, as it did through a runtime of its own (any other runtime as it is); else
  * a runtime of its own.
@@ -21,7 +33,7 @@ export function partOf(
   runtime: ProcessRuntime | undefined,
 ): ProcessRuntime {
   if (runtime === undefined) return runtimeOf(engine)
-  return runtime instanceof C8Runtime ? runtime.part() : runtime
+  return runtime instanceof C8Runtime ? clusterPartOf(runtime) : runtime
 }
 
 /**

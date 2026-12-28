@@ -3,10 +3,10 @@
  * tool answered on an engine, the statistics floor, the health floor, the process numbers' floor
  * and the model's incident list's floors (its first page, the engine screen's processes) of that
  * engine go for every caller, and so does the cause list's walk (#671 S5), so the views a widget's
- * write invalidates (`WRITE_POLICY`), `engine_process_stats` and `engine_get_screen`'s incidents
- * and causes count its effect at their next read within the 30 s, never the read before it. So does
- * a write whose outcome is unknown, since its caller is told to check the state before it writes
- * again. A read and a write the engine refused keep them.
+ * write invalidates (`WRITE_POLICY`), `engine_process_stats`, `engine_activity_counts` and
+ * `engine_get_screen`'s incidents and causes count its effect at their next read within the 30 s,
+ * never the read before it. So does a write whose outcome is unknown, since its caller is told to
+ * check the state before it writes again. A read and a write the engine refused keep them.
  */
 
 import type { CauseListData, IncidentListData } from "@miragon/pulse-screens"
@@ -15,6 +15,7 @@ import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { afterEach, describe, expect, it } from "vitest"
 import { createPlugin } from "../plugin.js"
+import type { ActivityCountsData } from "./activity-counts-data.js"
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_GET_SCREEN,
@@ -32,6 +33,7 @@ import {
 } from "../tools/test-support/fake-engine.js"
 
 const STATISTICS = "/process-definition/statistics"
+const ELEMENT_STATISTICS = /^\/process-definition\/order:\d:d\d\/statistics$/
 const RESOLVE = `/incident/${WORLD.incidentId}`
 
 const engines: FakeEngine[] = []
@@ -61,7 +63,7 @@ function resolvableWorld(resolveAnswer: FakeReply) {
     if (!resolved) return reply
     if (request.path === "/incident") return { body: [] }
     if (request.path === "/incident/count") return { body: { count: 0 } }
-    if (request.path !== STATISTICS) return reply
+    if (request.path !== STATISTICS && !ELEMENT_STATISTICS.test(request.path)) return reply
     const rows = reply.body as object[]
     return { body: rows.map((row) => ({ ...row, failedJobs: 0, incidents: [] })) }
   }
@@ -116,8 +118,15 @@ async function boot(resolveAnswer: FakeReply = { status: 204 }) {
     const groups = (form.data.groups ?? []).map(({ elementId, count }) => [elementId, count])
     return { groups, incidents: form.data.totals?.incidents }
   }
+  /** The root incidents `engine_activity_counts` counts at the process's elements, as `user` reads them. */
+  const elementIncidents = async (user: string) => {
+    const { activities } = await read<ActivityCountsData>(user, "engine_activity_counts", {
+      processDefinitionKey: WORLD.key,
+    })
+    return activities.reduce((sum, { incidents }) => sum + incidents, 0)
+  }
   const reads = (path: string) => engine.requests.filter((r) => r.path === path).length
-  return { call, health, counts, incidentList, causeList, reads }
+  return { call, health, counts, incidentList, causeList, elementIncidents, reads }
 }
 
 const resolve = { incidentId: WORLD.incidentId }
@@ -173,6 +182,19 @@ describe("a write drops its engine's statistics, health, process numbers and inc
     const after = { groups: [], incidents: 0 }
     for (const user of ["ada", "bob"]) expect(await causeList(user), user).toEqual(after)
     expect(reads("/incident")).toBe(4)
+  })
+
+  it("counts a resolve at the model's next counts per element within 30 s, the writer's and another caller's", async () => {
+    const { call, elementIncidents, reads } = await boot()
+    for (const user of ["ada", "bob"]) expect(await elementIncidents(user), user).toBe(1)
+    expect(await elementIncidents("ada")).toBe(1)
+    const versions = reads("/process-definition")
+
+    await call("ada", "engine_resolve_incident", resolve)
+
+    for (const user of ["ada", "bob"]) expect(await elementIncidents(user), user).toBe(0)
+    expect(await elementIncidents("ada")).toBe(0)
+    expect(reads("/process-definition")).toBe(2 * versions)
   })
 
   it("counts a resolve that applied behind a proxy's 504 at the next read, the writer's and another caller's", async () => {

@@ -5,11 +5,12 @@
  * list keep its failure for their TTL, and a call within it fails with it and sends nothing. The
  * floor keeps the read's outcome (`Outcome`, `createHeldCache` over it): an answer as before, a
  * failure `keepsFailure` keeps beside it, which holds its caller's place as an answer does, ages
- * from its read's start and goes as an answer goes (past the TTL, after a write on its engine where
- * the floor drops on one, with its caller). Any other failure (a network's, a 5xx, a 401) is not
- * kept, so the next call reads anew.
+ * from the oldest read it stands on as one does and goes as one goes (past the TTL, after a write
+ * on its engine where the floor drops on one, with its caller). Any other failure (a network's, a
+ * 5xx, a 401) is not kept, so the next call reads anew.
  */
 
+import { BuildRecord } from "./build-record.js"
 import type { OwnerCacheOptions } from "./per-engine.js"
 
 /** What a read gave a floor: its answer, or a failure the floor keeps. */
@@ -23,7 +24,8 @@ export const KEEPS_NO_FAILURE: KeepsFailure = () => false
 
 /**
  * The outcome of `read`: its answer, or its failure where `keepsFailure` keeps it; any other
- * failure fails the read, which its floor then keeps for no one.
+ * failure fails the read, which its floor then keeps for no one. A kept one is all its build
+ * answers, and no gap of a build that does without it (`BuildRecord.answersWith`).
  */
 export async function outcomeOf<T>(
   read: () => Promise<T>,
@@ -33,6 +35,7 @@ export async function outcomeOf<T>(
     return { answer: await read() }
   } catch (error: unknown) {
     if (!keepsFailure(error)) throw error
+    BuildRecord.current()?.answersWith(error)
     return { failure: error }
   }
 }
@@ -45,7 +48,7 @@ export function answerOf<T>(outcome: Outcome<T>): T {
 
 /**
  * A floor's options over outcomes, from `options` over answers: `keep` and `readAt` ask an answer
- * alone, and a kept failure stays, aging from its read's start.
+ * alone, and a kept failure stays, aging from the oldest read it stands on.
  */
 export function outcomeOptions<T>({
   keep = () => true,

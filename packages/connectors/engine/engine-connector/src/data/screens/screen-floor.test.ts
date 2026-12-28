@@ -42,14 +42,14 @@ function counted() {
 }
 
 /** How often two calls read, the second 30 s after the first, whose read still waits its turn. */
-async function readsWhileWaiting(ageFromAnswer: boolean): Promise<number> {
+async function readsWhileWaiting(waitsTurn: boolean): Promise<number> {
   vi.useFakeTimers({ toFake: ["Date"] })
   let answer!: (value: string) => void
   const waits = new Promise<string>((resolve) => {
     answer = resolve
   })
   const read = vi.fn(() => waits)
-  const floor = screenFloor<string>({ ageFromAnswer })
+  const floor = screenFloor<string>({ waitsTurn })
   const engine = camunda7()
   const first = floor(engine, {}, read)
   vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS)
@@ -64,11 +64,11 @@ describe("a floor over a read that waits its engine's turn", () => {
     vi.useRealTimers()
   })
 
-  it("shares it however long it waits where the floor runs from its answer", async () => {
+  it("shares it however long it waits where the floor knows its turn", async () => {
     expect(await readsWhileWaiting(true)).toBe(1)
   })
 
-  it("reads again past the floor where it runs from the read's start", async () => {
+  it("reads again past the floor where it knows none", async () => {
     expect(await readsWhileWaiting(false)).toBe(2)
   })
 })

@@ -6,8 +6,9 @@
  * and the cockpit's instances of a key, whose list counts take the engine's process statistics.
  * That answer names when the count was read and its floor ages from it (this package's CLAUDE.md:
  * a view names the older of its reads), never from its own later start: 30 s after the shared read,
- * the next call reads anew. Where a write drops the floors between the two, the later part's answer
- * holds a count from before the write, so no other call gets it.
+ * the next call reads anew. An answer that names no time ages from it as well, as the process a
+ * status of its key lists does. Where a write drops the floors between the two, the later part's
+ * answer holds a count from before the write, so no other call gets it.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -15,6 +16,8 @@ import { C8Runtime, type CamundaTransport } from "@miragon/pulse-c8-core"
 import { currentMcpCall, runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { statusProcessesOf } from "../cluster-status-processes.js"
+import { buildProcessScreenData } from "../screens/process-screen-data.js"
 import { buildContractActivityCounts } from "./activity-counts.js"
 import { buildClusterInstancesData } from "./cluster-instances.js"
 import { buildClusterProcessData } from "./cluster-process.js"
@@ -150,6 +153,30 @@ describe("an answer that took a count another part of its call read", () => {
     expect(sent.filter((route) => route === "POST /process-instances/search").length).toBe(
       2 * searched,
     )
+  })
+
+  it("goes with that count though it names no time: the process a status of its key lists", async () => {
+    const { engine, sent } = clusterMovingAt(
+      "POST /process-definitions/statistics/process-instances-by-version",
+    )
+    const args = { process: "pulse-order" }
+    const listed = (runtime = engine.backend.runtime()) =>
+      statusProcessesOf(engine, runtime)?.(["pulse-order"])
+
+    await inACall(async () => {
+      const runtime = engine.backend.runtime()
+      await buildProcessScreenData(engine, args, { runtime })
+      await listed(runtime)
+    })
+    expect(Date.now()).toBe(T0 + LATER)
+
+    vi.setSystemTime(T0 + 29_999)
+    const read = sent.length
+    await inACall(async () => listed())
+    expect(sent.length).toBe(read)
+    vi.setSystemTime(T0 + 30_000)
+    await inACall(async () => listed())
+    expect(sent.length).toBeGreaterThan(read)
   })
 
   it("stays in its call where a write dropped the floors since that count was read", async () => {

@@ -184,7 +184,7 @@ describe("definition view flow: Throughput", () => {
     )
     expect(
       screen.getByText(
-        /Read from the engine's history \(history level activity or higher\) at .+, kept for an hour\./,
+        /Read from the engine's history \(history level activity or higher\) at .+, kept for up to an hour\./,
       ),
     ).toBeTruthy()
     // The legend's ends are the values the ramp encodes.

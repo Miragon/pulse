@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { Client } from "@miragon/pulse-c7-client"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { EngineRequestError } from "./engine-error.js"
@@ -178,15 +178,31 @@ describe("createOwnerCache: a value's age", () => {
   })
 })
 
-describe("createOwnerCache: ageFromAnswer", () => {
-  it("shares a read still out past the TTL, which runs from its answer", async () => {
+describe("createOwnerCache: a failed read nobody waits on", () => {
+  it("raises no unhandled rejection, the call that started it or one that joined it gone", async () => {
+    const unhandled = vi.fn()
+    process.on("unhandledRejection", unhandled)
+    const cache = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4 })
+    const owner = {}
+    const read = () => Promise.reject(new Error("down"))
+    void cache(owner, "a", read)
+    void cache(owner, "a", read)
+    await tick()
+    process.off("unhandledRejection", unhandled)
+
+    expect(unhandled).not.toHaveBeenCalled()
+  })
+})
+
+describe("createOwnerCache: waitsTurn", () => {
+  it("shares a read still out past the TTL, which then answers no later call", async () => {
     let clock = 0
     const cache = createOwnerCache<number>({
       maxEntries: 8,
       maxCallers: 4,
       ttlMs: 1000,
       now: () => clock,
-      ageFromAnswer: true,
+      waitsTurn: true,
     })
     const owner = {}
     const out = deferred()
@@ -198,9 +214,7 @@ describe("createOwnerCache: ageFromAnswer", () => {
     const joined = cache(owner, "a", read)
     out.resolve()
     expect([await first, await joined]).toEqual([1, 1])
-    clock = 5999
-    expect(await cache(owner, "a", () => Promise.resolve(++reads))).toBe(1)
-    clock = 6000
+    // It began 5 s ago: its age is the start of its read (its turn's, `createTurn`), not its answer.
     expect(await cache(owner, "a", () => Promise.resolve(++reads))).toBe(2)
   })
 
@@ -212,7 +226,7 @@ describe("createOwnerCache: ageFromAnswer", () => {
       ttlMs: 1000,
       now: () => clock,
       readAt: (value) => value.readAt,
-      ageFromAnswer: true,
+      waitsTurn: true,
     })
     const owner = {}
     const first = await cache(owner, "a", () => Promise.resolve({ readAt: 0 }))

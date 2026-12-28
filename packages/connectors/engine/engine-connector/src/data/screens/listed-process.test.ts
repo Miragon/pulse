@@ -4,7 +4,7 @@
  * floor of 30 s, so a later page of either list that names no tenant (the process of no tenant, as
  * a first page names it by leaving the tenant out) reads its versions again only past the floor or
  * after a write to the engine; a later page that names its tenant reads none, and a refusal is
- * never kept.
+ * never kept. A list is no older for it.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -18,6 +18,7 @@ import {
 } from "@miragon/pulse-engine-core/testing"
 import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { buildProcessInstanceListData } from "./instance-list-data.js"
 import { listedProcessOf } from "./listed-process.js"
 import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 
@@ -78,6 +79,24 @@ describe("the process a list reads", () => {
     await listedProcessOf(engine, runtime, request)
 
     expect(asked).toStrictEqual([WORLD_TENANT.south, WORLD_TENANT.south, WORLD_TENANT.south])
+  })
+
+  it("makes no list older that reads it after another call did", async () => {
+    const { runtime, asked } = runtimeAsked()
+    const search = vi.spyOn(runtime, "searchInstances")
+    const { engine } = c7()
+    const list = () =>
+      buildProcessInstanceListData(engine, { process: LABEL, scope: "all" }, { runtime })
+    await listedProcessOf(engine, runtime, { process: LABEL })
+    const start = Date.now()
+
+    vi.setSystemTime(start + 20_000)
+    await list()
+    vi.setSystemTime(start + 20_000 + SCREEN_FLOOR_MS - 1)
+    await list()
+
+    expect(search).toHaveBeenCalledTimes(1)
+    expect(asked).toStrictEqual([null])
   })
 
   it("reads nothing for a later page that names its tenant", async () => {

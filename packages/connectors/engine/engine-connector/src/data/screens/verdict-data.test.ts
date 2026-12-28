@@ -174,6 +174,24 @@ describe("the verdict feed", () => {
     expect(paths(engine, "/process-definition/statistics")).toHaveLength(2)
   })
 
+  it("stands no longer than the engine screen's read it was judged by", async () => {
+    const start = Date.parse("2026-11-27T09:00:00.000Z")
+    vi.useFakeTimers({ toFake: ["Date"], now: start })
+    const { engine, call } = await boot(CHAIN_ROUTES)
+    await call(ENGINE_SCREEN_PROCESSES_DATA)
+    // Judged 20 s later, on the processes the engine screen read.
+    vi.setSystemTime(start + 20_000)
+    await call(ENGINE_SCREEN_VERDICT_DATA)
+    vi.setSystemTime(start + SCREEN_FLOOR_MS - 1)
+    await call(ENGINE_SCREEN_VERDICT_DATA)
+    expect(paths(engine, "/process-definition/statistics")).toHaveLength(1)
+    expect(paths(engine, "/incident")).toHaveLength(1)
+
+    vi.setSystemTime(start + SCREEN_FLOOR_MS)
+    await call(ENGINE_SCREEN_VERDICT_DATA)
+    expect(paths(engine, "/process-definition/statistics")).toHaveLength(2)
+  })
+
   it.each([
     ["says what the engine is", CHAIN_ROUTES],
     [
