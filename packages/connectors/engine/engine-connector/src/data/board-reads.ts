@@ -1,56 +1,55 @@
 /**
  * The seven reads a board's numbers take (`BoardReads` of @miragon/pulse-board/builder), over the
  * engine contract's runtime of one engine a call resolved, of any dialect the server reads
- * (`resolveRuntimeEngine`, `runtimeOf`, invariant 2): the board builder reads them, the same
- * builder the editors run, so a board shows the same numbers on every surface. Six of them go
- * through the board's floor per engine, caller, read and arguments (`board-floor.ts`) when the
- * build keeps them, the diagram's XML through the one XML cache (`diagramXmlOf`, kept for good per
- * engine and caller). The builder turns a failed read, or one its deadline per engine cut, into a
- * number left out; the log notes both, so a build that missed a read is never kept
- * (`board-data.ts`), and holds the reads still out, so the ones the deadline cut leave the floor
- * as the build ends (`leaveFloor`).
+ * (`resolveRuntimeEngine`, `partOf`, invariant 2): the board builder reads them, the same builder
+ * the editors run, so a board shows the same numbers on every surface. Six of them go through the
+ * board's floor per engine, caller, read and arguments (`board-floor.ts`) when the build keeps them,
+ * the diagram's XML through the one XML cache (`diagramXmlOf`, kept for good per engine and caller).
+ * The builder turns a failed read, or one its deadline per engine cut, into a number left out: each
+ * failure is a gap of the build, so one that missed a read is never kept (`board-data.ts`), and the
+ * log holds the reads still out, so the ones the deadline cut leave the floor as the build ends
+ * (`leaveFloor`).
  */
 
 import type { BoardReads } from "@miragon/pulse-board/builder"
 import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
-import { runtimeOf } from "../lib/engine/engine-runtime.js"
-import { partOf } from "../lib/engine/runtime-parts.js"
-import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
-import { cancellationOf } from "../lib/engine/runtime-errors.js"
+import { enrichment } from "../lib/engine/floor.js"
 import type { HeldRead } from "../lib/engine/per-engine.js"
-import { type BoardReadFloor, type BoardReadFloors, NO_FLOORS, unheld } from "./board-floor.js"
+import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
+import { partOf } from "../lib/engine/runtime-parts.js"
+import { BOARD_READS, type BoardRead } from "./board-floor.js"
 
-/**
- * What the reads of one build met: whether one failed, the caller's cancellation if it came, on
- * either wire (`cancellationOf`), the reads still out (one the builder's deadline cut stays out
- * after the build) and when the oldest answer it took from the floor was read.
- */
-export interface ReadLog {
-  failed: boolean
-  cancelled?: Error
-  readonly out: Set<HeldRead<unknown>>
-  oldest?: number
-}
+/** The reads of one build still out: one the builder's deadline cut stays out after the build. */
+export type ReadLog = Set<HeldRead<unknown>>
 
 /** A log of a build that has read nothing yet. */
-export const newReadLog = (): ReadLog => ({ failed: false, out: new Set() })
+export const newReadLog = (): ReadLog => new Set()
+
+/** Leaves the build under way a gap its record cannot tell by itself, so it is kept for no one. */
+export async function leaveGap(): Promise<void> {
+  await enrichment(Promise.reject(new Error("The board is not final.")))
+}
 
 /**
- * The read `start` begins, its failure noted in `log` (one that throws as it starts included) and
- * passed on to the builder, in `log.out` while it is out.
+ * `read` for the builder, whose failure leaves the build a gap whatever failed: a diagram, whose
+ * cache tells of none, a resource gone since and the failure a floor keeps leave a number out too.
  */
-async function logged<T>(log: ReadLog, start: () => HeldRead<T>): Promise<T> {
-  let held: HeldRead<T> | undefined
+async function told<T>(read: Promise<T>): Promise<T> {
   try {
-    held = start()
-    log.out.add(held)
-    return await held.read
+    return await read
   } catch (error) {
-    log.failed = true
-    log.cancelled ??= cancellationOf(error)
+    await leaveGap()
     throw error
+  }
+}
+
+/** The answer of `held`, in `log` while it is out. */
+async function logged<T>(log: ReadLog, held: HeldRead<T>): Promise<T> {
+  log.add(held)
+  try {
+    return await told(held.read)
   } finally {
-    if (held !== undefined) log.out.delete(held)
+    log.delete(held)
   }
 }
 
@@ -60,48 +59,36 @@ async function logged<T>(log: ReadLog, start: () => HeldRead<T>): Promise<T> {
  * waiting on it and a late answer is kept nowhere. A build that overlapped it still shares it.
  */
 export function leaveFloor(log: ReadLog): void {
-  for (const held of log.out) held.release()
+  for (const held of log) held.release()
 }
 
+/** Whether a build takes its reads from their floors or makes each of them now. */
+export type BoardReading = "kept" | "now"
+
 /**
- * The board reads of `engine`, each failure noted in `log`, each read but the diagram's XML
- * through `floors`: the board's floor, or none for a build made now.
+ * The board reads of `engine`, each still out in `log`: from the board's floor, but the diagram's
+ * XML, or each made now. The diagram goes through a part of its own of the engine's runtime, so it
+ * asks once itself for one the statistics' read failed to get.
  */
 export function boardReadsOf(
   engine: RuntimeEngine,
   log: ReadLog,
-  floors: BoardReadFloors = NO_FLOORS,
+  reading: BoardReading = "now",
 ): BoardReads {
-  const runtime = runtimeOf(engine)
-  const floored = async <T>(
-    floor: BoardReadFloor<T>,
-    args: readonly unknown[],
-    read: () => Promise<T>,
-  ) => {
-    const { value, at } = await logged(log, () => floor(engine, args, read))
-    log.oldest = Math.min(at, log.oldest ?? at)
-    return value
-  }
+  const runtime = partOf(engine)
+  const diagrams = partOf(engine)
+  const read =
+    <Args extends readonly unknown[], T>({ kept, now }: BoardRead<Args, T>) =>
+    async (...args: Args): Promise<T> =>
+      reading === "now" ? told(now(runtime, ...args)) : logged(log, kept(engine, runtime, ...args))
   return {
-    describeEngine: () => floored(floors.describeEngine, [], () => runtime.describeEngine()),
-    listDefinitions: () => floored(floors.listDefinitions, [], () => runtime.listDefinitions()),
-    countInstances: (filter) =>
-      floored(floors.countInstances, [filter], () => runtime.countInstances(filter)),
-    searchInstances: (filter, page) =>
-      floored(floors.searchInstances, [filter, page], () => runtime.searchInstances(filter, page)),
-    getDiagramXml: (definitionId) =>
-      logged(log, () =>
-        unheld(
-          async () =>
-            (await diagramXmlOf(engine, definitionId, partOf(engine, runtime))) ?? undefined,
-        ),
-      ),
-    getElementStatistics: (definitionId) =>
-      floored(floors.getElementStatistics, [definitionId], () =>
-        runtime.getElementStatistics(definitionId),
-      ),
-    searchIncidents: (filter, page) =>
-      floored(floors.searchIncidents, [filter, page], () => runtime.searchIncidents(filter, page)),
+    describeEngine: read(BOARD_READS.describeEngine),
+    listDefinitions: read(BOARD_READS.listDefinitions),
+    countInstances: read(BOARD_READS.countInstances),
+    searchInstances: read(BOARD_READS.searchInstances),
+    getDiagramXml: async (id) => (await told(diagramXmlOf(engine, id, diagrams))) ?? undefined,
+    getElementStatistics: read(BOARD_READS.getElementStatistics),
+    searchIncidents: read(BOARD_READS.searchIncidents),
   }
 }
 
