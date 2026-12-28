@@ -172,7 +172,7 @@ export async function readStatusScreens(
     await readTaskLists(read, STATUS_TASK_LISTS)
     await readElementTasks(read, STATUS_TASK_LISTS)
     return {
-      process: without(process, "webApp"),
+      process: without(process, "webApp", "versionsAnsweredAt"),
       instances,
       instance: without(instance, "webApp", "causes"),
       board: without(board, "asOf"),

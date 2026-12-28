@@ -30,12 +30,12 @@ import {
 } from "@miragon/pulse-engine-core"
 import type { ActivityIncidentsPageArgs } from "../../feed-contracts.js"
 import { clusterRecovery } from "../../lib/engine/cluster-recovery.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { enrichment } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ActivityIncidentsData, IncidentInstance } from "../../view-models.js"
 import { listedProcessOf } from "../screens/listed-process.js"
 import { ACTIVITY_INCIDENTS_PAGE, firstPageTotal, raisedAtFilter } from "./cluster-activities.js"
-import { enrichment } from "./enrichment.js"
 
 /** The first page's total (`firstPageTotal`), a lower bound as one; a later page's none. */
 async function totalOf(
@@ -59,7 +59,6 @@ async function businessKeysOf(
   if (ids.length === 0) return new Map()
   const page = await enrichment(
     runtime.searchInstances({ instanceIds: ids.map(InstanceId) }, { limit: ids.length }),
-    { part: false },
   )
   return new Map(
     (page?.items ?? []).flatMap(({ id, businessKey }) =>
@@ -90,9 +89,9 @@ export async function buildClusterActivityIncidentsData(
   engine: ResolvedContractEngine,
   args: ActivityIncidentsPageArgs,
 ): Promise<ActivityIncidentsData> {
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   // Primary: a process the cluster has no version of is refused, as on the screens.
-  const listed = await listedProcessOf(engine, runtime, {
+  const listed = await listedProcessOf(engine, {
     process: args.processDefinitionKey,
     tenantId: args.tenantId,
     after: args.after,

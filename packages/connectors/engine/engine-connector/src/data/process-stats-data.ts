@@ -408,11 +408,6 @@ async function readDurations(
 }
 
 /**
- * The numbers of `query` on the engine behind `client` at `nowMs`, each read anew: the floor
- * (`buildProcessStatsData`) keeps them and runs one build at a time per engine. A key the engine
- * has no version of is a not-found error.
- */
-/**
  * What holds now and the four history totals (the range's and the last day's started and ended), of
  * the runs the scope counts, each read at once beside the key's versions and the statistics.
  */
@@ -442,7 +437,7 @@ async function readCounts(
     ])
   const incidents = countedStats(statistics.rows, scope)?.incidentCount ?? 0
   const now = { running, incidents, withIncident, failedJobs, openTasks }
-  return { versions, now, readAt: statistics.readAt, history }
+  return { versions, now, history }
 }
 
 /**
@@ -462,6 +457,11 @@ async function keptHistoryOf(
   return { ttl, kept: { keptFrom, recorded } }
 }
 
+/**
+ * The numbers of `query` on the engine behind `client` at `nowMs`, each read anew: the floor
+ * (`buildProcessStatsData`) keeps them and runs one build at a time per engine. A key the engine
+ * has no version of is a not-found error.
+ */
 export async function readProcessStats(
   client: Client,
   engineId: string,
@@ -505,7 +505,7 @@ export async function readProcessStats(
     processDefinitionKey: key,
     ...tenantsCounted(scope, read.versions),
     processDefinitionName: latest.name ?? bpmnProcessNameOf(readBpmnNames(latestXml ?? ""), key),
-    asOf: iso(Math.min(nowMs, read.readAt)),
+    asOf: iso(nowMs),
     versions: {
       count: versions.length,
       latestVersion: latest.version,

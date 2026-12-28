@@ -63,9 +63,10 @@ async function engineHolding(...held: readonly number[]) {
   const registry = registryFor(engine)
   const config = tools.get("engine_get_screen")
   if (!config) throw new Error("engine_get_screen is not registered")
-  const list = async (value: number) => {
+  const list = async (value: number, page: { after?: string } = {}) => {
     const variables = [{ name: "orderId", operator: "equals", value: String(value) }]
-    const args = { screen: "instances", scope: "all", processDefinitionId: VERSION, variables }
+    const list = { screen: "instances", scope: "all", processDefinitionId: VERSION, variables }
+    const args = { ...list, ...page }
     return ((await callTool(config, registry, args)) as ScreenFormData).data as InstanceListData
   }
   const pages = (value: number) =>
@@ -109,5 +110,22 @@ describe("a Camunda 7 list by variable conditions that waited for its turn", () 
 
     await list(1)
     expect(pages(1)).toBe(2)
+  })
+
+  it("waits as a later page too, and names when its own reading began", async () => {
+    const { list, pages, reading, release } = await engineHolding(1, 2)
+    const first = list(1)
+    await reading(1)
+    const later = list(2, { after: "50" })
+    // A page that waited for no turn is out by then.
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(pages(2)).toBe(0)
+
+    at(20_000)
+    release(1)
+    await first
+    await reading(2)
+    release(2)
+    expect((await later).asOf).toBe(new Date(NOW + 20_000).toISOString())
   })
 })

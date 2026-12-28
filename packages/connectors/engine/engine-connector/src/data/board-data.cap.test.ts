@@ -11,10 +11,10 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { EngineBoard } from "../board-files.js"
 import { createC8Connection } from "../lib/engine/c8-connection.js"
 import { c8RuntimeOf } from "../lib/engine/engine-runtime.js"
+import { FLOOR_MS } from "../lib/engine/floor.js"
 import { createEngineRegistry, resolveRuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { c8Platform, CLUSTER, json } from "../lib/engine/test-support/c8-platform.js"
 import { cachedBoardData } from "./board-data.js"
-import { BOARD_FLOOR_MS } from "./board-floor.js"
 
 const STATISTICS = "/v2/process-definitions/statistics/process-instances"
 
@@ -91,7 +91,7 @@ describe("a board over a cluster past 10,000 processes", () => {
     await build()
     expect(statistics()).toBe(20)
 
-    vi.setSystemTime(Date.now() + BOARD_FLOOR_MS)
+    vi.setSystemTime(Date.now() + FLOOR_MS)
     await build()
     expect(statistics()).toBe(40)
   })

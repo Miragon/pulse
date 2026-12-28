@@ -370,6 +370,25 @@ const connectorResourceGate = registrationGate(
   "A connector registers no resource of its own (AGENTS.md invariant 3): its views belong in the host bundle, which the boot serves under ui://views/<tool>.html (showToolBinding), so they stay on the kit and the view host. A finished HTML view is for a customer's module.",
 )
 
+// Invariant 7: an answer the engine module's data builds does without a failed read by
+// `enrichment` alone. A read through the engine's client alone tells no floor that it failed, so an
+// answer built past its failure would be kept without that part, and a handler that takes no error
+// cannot tell the caller's cancellation from a failure. So a handler stands in place, where its
+// error shows, and no promise collects failures. A handler that takes its error and does not use it
+// is `no-unused-vars`'; one that reads it and does too little (it only logs it) or stands under a
+// computed key (`read["catch"]`) is review's job.
+const swallowedReadGate = [
+  "CatchClause:not([param])",
+  // .catch(() => null), .catch(none), .catch((() => null) as Handler)
+  "CallExpression[callee.property.name='catch'] > .arguments:not(:function[params.length>0])",
+  "CallExpression[callee.property.name='then'][arguments.length=2] > .arguments:last-child:not(:function[params.length>0])",
+  "MemberExpression[object.name='Promise'][property.name=/^(allSettled|any)$/]",
+].map((selector) => ({
+  selector,
+  message:
+    "Do without a read that failed by `enrichment` (src/lib/engine/floor.ts): it tells the floor that the answer misses a part, so none keeps it, and fails the call the caller cancelled, which a handler that drops its error hides (AGENTS.md invariant 7). Wait for several reads by `Promise.all`, a promise you would else quiet until you await it among them, or by `inOrder` (src/lib/engine/in-order.ts) where one failure goes before another. For anything but a read, take the error in a handler written in place, return for the one you expect and throw the rest.",
+}))
+
 // Invariant 6: dates and times render through pulse-ui's formatters (`@miragon/pulse-ui`, or
 // `@miragon/pulse-ui/format` where no React runs: the VS Code extension's TimeLabels).
 const widgetDateGate = [
@@ -788,6 +807,24 @@ export default tseslint.config(
       "packages/connectors/engine/engine-connector/src/widget-tools.ts",
       "packages/connectors/engine/engine-connector/src/widget-tools/**",
     ],
+    rules: { "no-restricted-syntax": ["error", ...registrarGate, ...connectorResourceGate] },
+  },
+
+  // Invariant 7: the engine module's data drops no read's error: the union with the block above.
+  // Its tests may, so they get that block's options back.
+  {
+    files: [`packages/connectors/engine/engine-connector/src/data/**/${CONNECTOR_SOURCE}`],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...registrarGate,
+        ...connectorResourceGate,
+        ...swallowedReadGate,
+      ],
+    },
+  },
+  {
+    files: ["packages/connectors/engine/engine-connector/src/data/**/*.{test,test-support}.ts"],
     rules: { "no-restricted-syntax": ["error", ...registrarGate, ...connectorResourceGate] },
   },
 

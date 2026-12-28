@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { EngineBoard } from "../board-files.js"
 import { createC8Connection } from "../lib/engine/c8-connection.js"
 import { c8RuntimeOf } from "../lib/engine/engine-runtime.js"
+import { FLOOR_MS } from "../lib/engine/floor.js"
 import {
   type ContractRuntime,
   createEngineRegistry,
@@ -34,7 +35,6 @@ import {
   startFakeEngine,
 } from "../tools/test-support/fake-engine.js"
 import { BOARD_ENGINE_DEADLINE_MS, cachedBoardData } from "./board-data.js"
-import { BOARD_FLOOR_MS } from "./board-floor.js"
 
 const c7Engines: FakeC7Engine[] = []
 afterEach(async () => {
@@ -328,7 +328,7 @@ describe("a board engine the deadline cut", () => {
     expect(await cachedBoardData(board, resolve)).toEqual(second)
     expect([shop.calls.length, stuck.calls.length]).toEqual(kept)
 
-    await vi.advanceTimersByTimeAsync(BOARD_FLOOR_MS - 20_000)
+    await vi.advanceTimersByTimeAsync(FLOOR_MS - 20_000)
     const third = await cachedBoardData(board, resolve)
     expect(third.asOf).toBe(new Date(Date.parse(asOf) + 20_000).toISOString())
     expect(shop.calls.length).toBeGreaterThan(kept[0] ?? 0)

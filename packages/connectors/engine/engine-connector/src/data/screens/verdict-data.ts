@@ -18,7 +18,7 @@
  * their own without a read of its own (owner decision of 2026-11-26, `scanVerdict`).
  *
  * A Camunda 8 cluster's (owner decision Q1 of #767) reads the whole cluster's processes as
- * `engine_status` lists them (`wholeClusterProcesses`, owner decision B of #941): the same list of
+ * `engine_status` lists them (`statusProcessesOf`, owner decision B of #941): the same list of
  * processes, and past the cluster's cap of 10,000 rows, where that list fails, those c8-core read
  * with the cluster's own count of its open incidents, on the status's floor. Beside them it reads
  * the cluster's own scan of its newest incidents (`scanClusterIncidents`), which `engine_status`
@@ -30,28 +30,23 @@
  * ask for it once the engine screen's figures failed there, a failure the screen's feed leads with
  * its own code (`PAST_THE_CAP`, lib/engine/runtime-errors.ts).
  *
- * The verdict stands on a floor of its own (`screen-floor.ts`), per caller on Camunda 7 and for
- * every caller on a cluster, so a page's Refresh within it reads nothing again. Its 30 s run from
- * the older of its two reads, the processes' where the screen read them before, so past the screen's
- * 30 s a Refresh reads both anew. A write on the engine drops the processes alone, so new figures
- * may stand beside the verdict until its 30 s end. A failed read fails the feed, and the page shows
- * the verdict's failure beside the figures it read apart.
+ * The verdict stands on a floor of its own (`floor`), per caller on Camunda 7 and for every caller
+ * on a cluster, so a page's Refresh within it reads nothing again. Its 30 s run from the older of
+ * its two reads, the processes' where the screen read them before, so past the screen's 30 s a
+ * Refresh reads both anew. A write on the engine drops the processes alone (`outlivesWrites`), so
+ * new figures may stand beside the verdict until its 30 s end. A failed read fails the feed, and
+ * the page shows the verdict's failure beside the figures it read apart.
  */
 
 import type { EngineStatus, VerdictThresholds } from "@miragon/pulse-c7-core"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
-import type {
-  ResolvedContractEngine,
-  ResolvedEngine,
-  RuntimeEngine,
-} from "../../lib/engine/resolve-engine.js"
+import type { ResolvedContractEngine, ResolvedEngine } from "../../lib/engine/resolve-engine.js"
 import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
+import { floor, type Reading } from "../../lib/engine/floor.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { scanOpenIncidents } from "../cluster-scan.js"
-import { wholeClusterProcesses } from "../cluster-status-processes.js"
+import { statusProcessesOf } from "../cluster-status-processes.js"
 import { type ScanVerdict, scanVerdict } from "../scan-verdict.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
-import { screenFloor } from "./screen-floor.js"
 
 /** A cluster's verdict: `ok`, `warning`, `critical`, or none where it lists no process to the server. */
 interface ClusterVerdictData {
@@ -63,8 +58,6 @@ interface ClusterVerdictData {
  * Camunda 7 engine the root incidents outside any process it judged, `atLeast` where the scan stops.
  */
 export type EngineVerdictData = ScanVerdict | ClusterVerdictData
-
-const verdictFloor = screenFloor<EngineVerdictData>()
 
 /** The verdict of a Camunda 7 engine over the engine screen's processes and the overview's scan. */
 async function engineVerdictOf(engine: ResolvedEngine, thresholds: VerdictThresholds) {
@@ -81,10 +74,9 @@ async function clusterVerdictOf(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
 ): Promise<ClusterVerdictData> {
-  const runtime = runtimeOf(engine)
   const [{ definitions, listed, openIncidents }, scan] = await Promise.all([
-    wholeClusterProcesses(engine, runtime),
-    scanClusterIncidents(engine, { runtime }),
+    statusProcessesOf(engine, []),
+    scanClusterIncidents(engine),
   ])
   const incidents = scannedIncidents(scan)
   const judged = { definitions, keys: [], incidents, thresholds, listed, openIncidents }
@@ -92,12 +84,9 @@ async function clusterVerdictOf(
   return { status }
 }
 
-/** The verdict of `engine`: one read in the floor's 30 s, else read now. */
-export function buildEngineVerdictData(
-  engine: RuntimeEngine,
-  thresholds: VerdictThresholds,
-): Promise<EngineVerdictData> {
-  return verdictFloor(engine, {}, () =>
+/** The verdict of an engine by the deployment's thresholds: one read in the floor's 30 s. */
+export const buildEngineVerdictData = floor(
+  ({ engine }: Reading, thresholds: VerdictThresholds): Promise<EngineVerdictData> =>
     "client" in engine ? engineVerdictOf(engine, thresholds) : clusterVerdictOf(engine, thresholds),
-  )
-}
+  { outlivesWrites: true },
+)

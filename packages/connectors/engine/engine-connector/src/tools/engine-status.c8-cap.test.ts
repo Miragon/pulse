@@ -16,8 +16,8 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { type RecordedEngine, startRecordedEngine } from "@miragon/pulse-http/testing/loopback"
+import { FLOOR_MS } from "../lib/engine/floor.js"
 import { c8StatusServer } from "../lib/core-adapter/c8-status.test-support.js"
-import { SCREEN_FLOOR_MS } from "../data/screens/screen-floor.js"
 import {
   ENGINE_COCKPIT_OVERVIEW_DATA,
   ENGINE_GET_SCREEN,
@@ -275,7 +275,7 @@ describe("the views of the list of processes, which fail past 10,000 processes",
     await expect(server.read(ENGINE_HEALTH_DATA, {})).rejects.toThrow(PAST_THE_CAP)
     expect(sentTo(STATISTICS)).toBe(20)
 
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS)
+    vi.setSystemTime(Date.now() + FLOOR_MS)
     await expect(screen()).rejects.toThrow(PAST_THE_CAP)
     expect(sentTo(STATISTICS)).toBe(40)
   })

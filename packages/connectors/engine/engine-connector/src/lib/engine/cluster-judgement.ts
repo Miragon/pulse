@@ -35,6 +35,7 @@ import {
   IncidentScans,
   type ProcessRef,
   type ScannedIncident,
+  StatusReads,
 } from "@miragon/pulse-c8-core"
 import type {
   DefinitionSummary,
@@ -134,12 +135,20 @@ export function pastTheCap(error: unknown): boolean {
   return C8Failures.pastTheCap(error)
 }
 
+/** A status's reads as the server hands them: its processes by the keys named, on its floors. */
+type FlooredStatusReads = Omit<ClusterStatusReads, "definitions"> &
+  Required<Pick<ClusterStatusReads, "processes">>
+
 /** The status of a cluster over `reads`, its lists whole, for the processes `asked` names. */
 export function readClusterStatus(
-  reads: ClusterStatusReads,
+  reads: FlooredStatusReads,
   asked: ClusterStatusAsk,
 ): Promise<ClusterStatusView> {
-  return ClusterStatus.read(reads, asked, SERVER_JUDGEMENT)
+  return ClusterStatus.read(
+    { ...StatusReads.over(reads.runtime), ...reads },
+    asked,
+    SERVER_JUDGEMENT,
+  )
 }
 
 /** The open jobs without retries of `process`, a key in its tenant: the filter of its count. */

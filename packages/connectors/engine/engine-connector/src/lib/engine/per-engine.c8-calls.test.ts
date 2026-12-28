@@ -10,7 +10,9 @@ import { describe, expect, it } from "vitest"
 import { C8Runtime, type CamundaTransport } from "@miragon/pulse-c8-core"
 import { BpmnProcessId } from "@miragon/pulse-engine-core"
 import { currentMcpCall, runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
-import { createHeldCache, createOwnerGate } from "./per-engine.js"
+import { floor, type Reading } from "./floor.js"
+import { createOwnerGate } from "./per-engine.js"
+import type { ResolvedContractEngine } from "./resolve-engine.js"
 
 const COUNTS = "POST /incidents/search"
 const ORDER = { bpmnProcessId: BpmnProcessId("pulse-order") }
@@ -49,15 +51,15 @@ function cluster() {
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe("a cluster's read that one call starts and another waits on", () => {
-  it("answers a call that joins a held read with the read the first call shares", async () => {
+  it("answers a call that joins a floor's read with the read the first call shares", async () => {
     const { sent, letGo, runtime } = cluster()
-    const floor = createHeldCache<readonly number[]>({ maxEntries: 4, maxCallers: 4, shared: true })
-    const counted = (read: ReturnType<typeof runtime>) => async () => [
+    const engine = { engineId: "c8", dialect: "c8", backend: { runtime } }
+    const counted = floor(async ({ runtime: read }: Reading) => [
       (await read.countIncidents(ORDER)).count,
       (await read.countIncidents(ORDER)).count,
-    ]
+    ])
     const call = () =>
-      runWithMcpRequestInfo({}, () => floor(OWNER, "order", counted(runtime())).read)
+      runWithMcpRequestInfo({}, () => counted(engine as unknown as ResolvedContractEngine))
 
     const first = call()
     await settled()

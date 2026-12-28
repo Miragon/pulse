@@ -50,8 +50,9 @@ const SEARCH_SPAN: Readonly<Record<StatsBucket, number>> = { day: 48 * HOUR_MS, 
 export function canonicalTimeZone(value: string): string | null {
   try {
     return new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone
-  } catch {
-    return null
+  } catch (error) {
+    if (error instanceof RangeError) return null
+    throw error
   }
 }
 

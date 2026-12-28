@@ -206,15 +206,17 @@ const isScreenRefusal = (error: unknown): boolean => isRefusal(error) || isListR
 
 /**
  * The list's counts the history's hint compares with the version's running instances, where they
- * were read no earlier than the versions (`runtime-contract.md`: the runtime's count first, then
+ * were read after the versions had answered (`runtime-contract.md`: the runtime's count first, then
  * the history's over every lifecycle, or an instance started between the two reads would read as
- * missing from the history): none while the list's first page is a placeholder or older than the
- * screen's read (an answer the server's floor kept from before a Refresh, say).
+ * missing from the history): none while the list's first page is a placeholder or was read before
+ * (an answer the server's floor kept for another tab or from before a Refresh, say). The screen's
+ * own `asOf` is no such time: it says when the versions' read began.
  */
 function countsAfter(screen: ProcessScreenFeed, list: InstancePages) {
   const { data, isPlaceholderData } = list.first
   if (data === undefined || isPlaceholderData) return undefined
-  return Date.parse(data.asOf) >= Date.parse(screen.asOf) ? data.counts : undefined
+  const afterVersions = Date.parse(data.asOf) >= Date.parse(screen.versionsAnsweredAt)
+  return afterVersions ? data.counts : undefined
 }
 
 /**

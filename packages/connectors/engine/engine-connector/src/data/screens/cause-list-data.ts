@@ -4,7 +4,7 @@
  * and `engine_get_screen`'s kind `causes`. The screens' builder (`CauseList` of
  * @miragon/pulse-screens/builder, #889) groups and bounds them, serialized by `ScreenJson`; this
  * module hands it the reads, each on its floor, and builds the answer per call, as old as the
- * older of its reads:
+ * oldest of them (`view`):
  *
  * - the processes with their counts are the engine screen's (`readEngineProcesses`), the very
  *   numbers the start page and the engine screen show, on their floor;
@@ -19,7 +19,7 @@
  *   element and type, an enrichment (`null` where it failed, never 0): the walk's own where it
  *   ended before its limit, since it read every incident the count counts, else the contract's
  *   `countIncidents`, kept 30 s per caller on Camunda 7 and for every caller on a cluster
- *   (`screen-floor.ts`), gone after a write on the engine (`dropOnWrite`).
+ *   (`floor`), gone after a write on the engine.
  *
  * A later page of a cause's incidents (`after`) reads its walk alone, never the processes or the
  * count: on Camunda 7 the walk of its first page while the floor keeps it and it read every
@@ -73,12 +73,11 @@ import {
   refuseForeignId,
   refuseIncidentTypeOfLaterVersion,
 } from "../../lib/engine/dialect-arguments.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { enrichment, floor, type Reading, view } from "../../lib/engine/floor.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
-import { incidentFilterKey, scanClusterFiltered } from "../cluster-incident-scan.js"
+import { scanClusterFiltered } from "../cluster-incident-scan.js"
 import { CAMUNDA_7_WALK, keptWalkFor, type TimedWalk, walkCamunda7 } from "./cause-walks.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
-import { screenFloor } from "./screen-floor.js"
 
 /**
  * What the feed takes: a process by its key and its tenant, an element, the engine's type word, a
@@ -103,20 +102,16 @@ export interface CauseListRequestData {
  */
 type ForeignType = "refuse" | "none"
 
-/** How a cause list is asked: the clock it is read by, and what a foreign type gets. */
+/** How a cause list is asked: what a foreign type gets. */
 export interface CauseListCall {
-  readonly now?: () => Date
   readonly foreignType?: ForeignType
 }
 
-/** The count at a cause's element and type, kept as the screens' reads are. */
-const countFloor = screenFloor<IncidentCount>({ dropOnWrite: true })
+/** The count at a cause's element and type. */
+const countFloor = floor(({ runtime }, filter: IncidentFilter) => runtime.countIncidents(filter))
 
 /** A walk that read no incident and ended before its limit. */
 const NO_INCIDENTS: IncidentScan = { items: [], truncated: false }
-
-/** The older of two times. */
-const older = (left: Date, right: Date): Date => (left <= right ? left : right)
 
 /** The instant `input` names, ISO 8601 as the schema took it. */
 function instantOf(input: string): IsoTimestamp {
@@ -197,12 +192,9 @@ function causeRequestOf(
   }
 }
 
-/** How the reads of one call are made: its runtime, its clock and what a foreign type gets. */
-interface CallReads {
+/** How the reads of one call are made: its engine and what a foreign type gets. */
+interface CallReads extends Required<CauseListCall> {
   readonly engine: RuntimeEngine
-  readonly runtime: ProcessRuntime
-  readonly now: () => Date
-  readonly foreignType: ForeignType
 }
 
 /** The refusal of a type the cluster's version does not name, the one refusal a scan throws. */
@@ -216,19 +208,17 @@ const isRefusal = (error: unknown): boolean =>
  * holds no incident there: a walk of none, which the floor does not keep.
  */
 async function walkOf(
-  { engine, runtime, now, foreignType }: CallReads,
+  { engine, foreignType }: CallReads,
   filter: IncidentFilter,
 ): Promise<TimedWalk> {
-  if ("client" in engine) return walkCamunda7(engine, filter, { runtime, now })
+  if ("client" in engine) return walkCamunda7(engine, filter)
   const before = (walked: Pick<ProcessRuntime, "describeEngine">) =>
     refuseIncidentTypeOfLaterVersion(engine, walked, filter.type)
   try {
-    const { scan, asOf } = await scanClusterFiltered(engine, filter, { runtime, now, before })
+    const { scan, asOf } = await scanClusterFiltered(engine, filter, { before })
     return { scan: { items: scannedIncidents(scan), truncated: scan.truncated }, asOf }
   } catch (error) {
-    if (foreignType === "none" && isRefusal(error)) {
-      return { scan: NO_INCIDENTS, asOf: now() }
-    }
+    if (foreignType === "none" && isRefusal(error)) return { scan: NO_INCIDENTS, asOf: new Date() }
     throw error
   }
 }
@@ -267,17 +257,13 @@ const listsNothing = (
  * The count at a cause's element and type by `filter`: the walk's own where it ended before its
  * limit, every incident it read once; else the engine's, on its floor; `null` where that failed.
  */
-function countAtElement(
-  { engine, runtime }: CallReads,
+async function countAtElement(
+  engine: RuntimeEngine,
   filter: IncidentFilter,
   scan: IncidentScan,
 ): Promise<IncidentCount | null> {
-  if (!scan.truncated) {
-    return Promise.resolve({ count: new Set(scan.items.map(({ id }) => id)).size })
-  }
-  return countFloor(engine, incidentFilterKey(filter), () => runtime.countIncidents(filter)).catch(
-    () => null,
-  )
+  if (scan.truncated) return enrichment(countFloor(engine, filter))
+  return { count: new Set(scan.items.map(({ id }) => id)).size }
 }
 
 /**
@@ -285,21 +271,21 @@ function countAtElement(
  * the count at that cause's element; a cluster that lists nothing it could count says so.
  */
 async function firstPageOf(reads: CallReads, request: CauseListRequest): Promise<CauseListModel> {
-  const { engine, now } = reads
+  const { engine } = reads
   const scanFilter = CauseList.scanFilter(request)
   const [processes, walk] = await Promise.all([
-    readEngineProcesses(engine, { now, runtime: reads.runtime }),
+    readEngineProcesses(engine),
     walkOf(reads, scanFilter),
   ])
   const unknown = listsNothing(engine, processes.definitions, walk.scan)
   const answered: CauseListRequest = unknown ? { ...request, unread: ["noProcessListed"] } : request
   const atElement =
     CauseList.countsAtElement(answered) && !unknown
-      ? await countAtElement(reads, scanFilter, walk.scan)
+      ? await countAtElement(engine, scanFilter, walk.scan)
       : undefined
   return CauseList.of({
     engine: engine.engineId,
-    asOf: older(processes.asOf, walk.asOf),
+    asOf: new Date(),
     request: answered,
     scan: walk.scan,
     definitions: processes.definitions,
@@ -311,8 +297,8 @@ async function firstPageOf(reads: CallReads, request: CauseListRequest): Promise
  * The answer of a type `engine`'s dialect cannot hold, as the page's feed asks it, read of nothing:
  * no incident of it, exactly, so no process, no cause and a count of 0 at a cause's element.
  */
-function noneOf(engine: RuntimeEngine, request: CauseListRequest, asOf: Date): CauseListModel {
-  const facts = { engine: engine.engineId, asOf, request, scan: NO_INCIDENTS }
+function noneOf(engine: RuntimeEngine, request: CauseListRequest): CauseListModel {
+  const facts = { engine: engine.engineId, asOf: new Date(), request, scan: NO_INCIDENTS }
   if (request.after !== undefined) return CauseList.later(facts)
   const atElement = CauseList.countsAtElement(request) ? { count: 0 } : undefined
   return CauseList.of({ ...facts, definitions: [], atElement })
@@ -322,25 +308,33 @@ function noneOf(engine: RuntimeEngine, request: CauseListRequest, asOf: Date): C
 const holdsType = (engine: RuntimeEngine, type: string | undefined): boolean =>
   type === undefined || dialectArgumentsOf(engine).incidentType(type)
 
+/** What a list is asked, and what a foreign type gets. */
+interface CausesAsked extends Required<CauseListCall> {
+  readonly request: CauseListRequestData
+}
+
+const causesOf = view(
+  async ({ engine }: Reading, { request, foreignType }: CausesAsked): Promise<CauseListData> => {
+    if (foreignType === "refuse") refuseForeignId(engine, "incident type", request.incidentType)
+    const filter = filterOf(engine, request)
+    if (request.after !== undefined) checkCursor(engine, filter, request.after)
+    const asked = causeRequestOf(engine, filter, request.after)
+    if (!holdsType(engine, filter.type)) return ScreenJson.causeList(noneOf(engine, asked))
+    const page = request.after === undefined ? firstPageOf : laterPageOf
+    return ScreenJson.causeList(await page({ engine, foreignType }, asked))
+  },
+)
+
 /**
- * The cause list of `request` on `engine`, read at `now`: its processes, its walk and, where it
- * names a whole cause, the count at that cause's element, each on its floor; a later page its walk
- * alone. A type the engine cannot hold is refused, or for the page's feed (`foreignType: "none"`)
- * holds no incident there.
+ * The cause list of `request` on `engine`: its processes, its walk and, where it names a whole
+ * cause, the count at that cause's element, each on its floor; a later page its walk alone. A type
+ * the engine cannot hold is refused, or for the page's feed (`foreignType: "none"`) holds no
+ * incident there.
  */
-export async function buildCauseListData(
+export function buildCauseListData(
   engine: RuntimeEngine,
   request: CauseListRequestData,
-  { now = () => new Date(), foreignType = "refuse" }: CauseListCall = {},
+  { foreignType = "refuse" }: CauseListCall = {},
 ): Promise<CauseListData> {
-  if (foreignType === "refuse") refuseForeignId(engine, "incident type", request.incidentType)
-  const filter = filterOf(engine, request)
-  if (request.after !== undefined) checkCursor(engine, filter, request.after)
-  const asked = causeRequestOf(engine, filter, request.after)
-  if (!holdsType(engine, filter.type)) return ScreenJson.causeList(noneOf(engine, asked, now()))
-  // One runtime for the call's reads: the processes, the walk and the count.
-  const reads: CallReads = { engine, runtime: runtimeOf(engine), now, foreignType }
-  const model =
-    request.after === undefined ? await firstPageOf(reads, asked) : await laterPageOf(reads, asked)
-  return ScreenJson.causeList(model)
+  return causesOf(engine, { request, foreignType })
 }

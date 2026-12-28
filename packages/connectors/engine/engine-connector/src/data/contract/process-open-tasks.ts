@@ -39,37 +39,29 @@ import {
   type ProcessTaskCount,
 } from "../../lib/engine/cluster-tasks.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
+import { enrichment } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { countedVersionsIn } from "./counted-versions.js"
-import { enrichment, type Missed } from "./enrichment.js"
 
 /** A process's open user tasks: null where they could not be read (decision 13). */
 export type ProcessTasks = ProcessTaskCount
 
-/** A key's open user tasks, and whether every part of them was read (the diagram an enrichment). */
-export interface KeyTasks {
-  readonly tasks: ProcessTasks
-  readonly complete: boolean
-}
-
 /**
  * The open user tasks of the named key's process in each tenant of its rows, as
- * `engine_process_stats` counts them without a tenant, read through the call's `runtime`; where it
- * has no row, what the cluster lists of the key in every tenant, guarded.
+ * `engine_process_stats` counts them without a tenant, read through `runtime`; where it has no row,
+ * what the cluster lists of the key in every tenant, guarded.
  */
-export async function readKeyOpenTasks(
+export function readKeyOpenTasks(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
   named: NamedProcess,
-): Promise<KeyTasks> {
-  const missed: Missed = { part: false }
-  const tasks = await namedOpenTasks(
+): Promise<ProcessTasks> {
+  return namedOpenTasks(
     {
       runtime,
       versions: async (key, tenants) => (await countedVersionsIn(runtime, key, tenants)).summaries,
-      diagram: (id) => enrichment(diagramXmlOf(engine, id, runtime), missed),
+      diagram: (id) => enrichment(diagramXmlOf(engine, id, runtime)),
     },
     named,
   )
-  return { tasks, complete: !missed.part }
 }

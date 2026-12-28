@@ -4,7 +4,8 @@
  * the filter it pushes down, 30 s per caller, at most 2 walks per caller and engine and 16 callers
  * per engine, gone for every caller after a write; each incident kept compact, its message cut at
  * 300 with its root cause line kept, unless the cut would move its cause; the walk a caller keeps
- * of a cause's first page, which its later page reads where it holds that page whole. Over a stand-in engine whose incident search holds as many
+ * of a cause's first page, which its later page reads where it holds that page whole; and the
+ * list's time, its oldest read's. Over a stand-in engine whose incident search holds as many
  * incidents as a test asks for, the newest first (cluster-incidents.test-support.ts).
  */
 
@@ -20,8 +21,17 @@ import {
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { dropAfterWrite, engineClientKey } from "../../lib/engine/per-engine.js"
 import type { ResolvedEngine } from "../../lib/engine/resolve-engine.js"
+import type * as EngineRuntime from "../../lib/engine/engine-runtime.js"
 import { clusterIncident, searchOf, worldRuntime } from "../cluster-incidents.test-support.js"
+import { buildCauseListData } from "./cause-list-data.js"
 import { keptIncident, keptMessage, keptWalkFor, walkCamunda7 } from "./cause-walks.js"
+
+const runtime = vi.hoisted((): { current?: ProcessRuntime } => ({}))
+
+vi.mock("../../lib/engine/engine-runtime.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof EngineRuntime>()),
+  runtimeOf: () => runtime.current,
+}))
 
 const as = <T>(user: string, call: () => Promise<T> | T) =>
   runWithMcpRequestInfo({ authUserId: user, authorization: `Bearer ${user}` }, async () => call())
@@ -31,11 +41,11 @@ function engineOf(): ResolvedEngine {
   return { engineId: "shop", client: {} } as unknown as ResolvedEngine
 }
 
-/** A runtime whose incident search holds `total` incidents, each search counted. */
+/** The engine's runtime with an incident search that holds `total` incidents, each search counted. */
 function walking(total: number) {
   const search = vi.fn((_: unknown, page: PageRequest) => searchOf(total)(page))
-  const runtime: ProcessRuntime = worldRuntime({ searchIncidents: search })
-  return { search, read: { runtime, now: () => new Date() } }
+  runtime.current = worldRuntime({ searchIncidents: search })
+  return { search }
 }
 
 beforeEach(() => {
@@ -48,9 +58,9 @@ afterEach(() => {
 
 describe("walkCamunda7", () => {
   it("walks 2,000 incidents in pages of 500, and names the cut", async () => {
-    const { search, read } = walking(2_600)
+    const { search } = walking(2_600)
 
-    const { scan, asOf } = await walkCamunda7(engineOf(), {}, read)
+    const { scan, asOf } = await walkCamunda7(engineOf(), {})
 
     expect(search.mock.calls.map(([, page]) => page.limit)).toEqual([500, 500, 500, 500])
     expect(scan.items).toHaveLength(2_000)
@@ -59,25 +69,35 @@ describe("walkCamunda7", () => {
   })
 
   it("keeps a walk per caller and filter for 30 s, then walks anew", async () => {
-    const { search, read } = walking(3)
+    const { search } = walking(3)
     const engine = engineOf()
 
-    const first = await as("ada", () => walkCamunda7(engine, {}, read))
-    const again = await as("ada", () => walkCamunda7(engine, {}, read))
-    await as("bob", () => walkCamunda7(engine, {}, read))
+    const first = await as("ada", () => walkCamunda7(engine, {}))
+    const again = await as("ada", () => walkCamunda7(engine, {}))
+    await as("bob", () => walkCamunda7(engine, {}))
     expect(search).toHaveBeenCalledTimes(2)
     expect(again).toBe(first)
 
     vi.setSystemTime(new Date("2026-11-30T12:01:00Z"))
-    await as("ada", () => walkCamunda7(engine, {}, read))
+    await as("ada", () => walkCamunda7(engine, {}))
     expect(search).toHaveBeenCalledTimes(3)
   })
 
-  it("keeps 2 walks per caller and engine, the least recently used one going", async () => {
-    const { search, read } = walking(3)
+  it("shows a list as old as its processes, kept by a list of another filter", async () => {
+    walking(3)
     const engine = engineOf()
-    const walk = (filter: Record<string, string>) =>
-      as("ada", () => walkCamunda7(engine, filter, read))
+    const { asOf } = await buildCauseListData(engine, {})
+
+    vi.setSystemTime(new Date("2026-11-30T12:00:50Z"))
+    const other = await buildCauseListData(engine, { incidentType: "failedJob" })
+    expect(asOf).toBe("2026-11-30T12:00:30.000Z")
+    expect(other.asOf).toBe(asOf)
+  })
+
+  it("keeps 2 walks per caller and engine, the least recently used one going", async () => {
+    const { search } = walking(3)
+    const engine = engineOf()
+    const walk = (filter: Record<string, string>) => as("ada", () => walkCamunda7(engine, filter))
 
     await walk({ type: "a" })
     await walk({ type: "b" })
@@ -91,28 +111,28 @@ describe("walkCamunda7", () => {
   })
 
   it("keeps 16 callers per engine, the least recently active one's walks going", async () => {
-    const { search, read } = walking(3)
+    const { search } = walking(3)
     const engine = engineOf()
     const callers = Array.from({ length: 17 }, (_, n) => `caller-${String(n)}`)
 
-    for (const caller of callers) await as(caller, () => walkCamunda7(engine, {}, read))
+    for (const caller of callers) await as(caller, () => walkCamunda7(engine, {}))
     expect(search).toHaveBeenCalledTimes(17)
-    await as("caller-16", () => walkCamunda7(engine, {}, read))
-    await as("caller-1", () => walkCamunda7(engine, {}, read))
+    await as("caller-16", () => walkCamunda7(engine, {}))
+    await as("caller-1", () => walkCamunda7(engine, {}))
     expect(search).toHaveBeenCalledTimes(17)
-    await as("caller-0", () => walkCamunda7(engine, {}, read))
+    await as("caller-0", () => walkCamunda7(engine, {}))
     expect(search).toHaveBeenCalledTimes(18)
   })
 
   it("walks anew for every caller once a write tool answered on its engine", async () => {
-    const { search, read } = walking(3)
+    const { search } = walking(3)
     const engine = engineOf()
 
-    await as("ada", () => walkCamunda7(engine, {}, read))
-    await as("bob", () => walkCamunda7(engine, {}, read))
+    await as("ada", () => walkCamunda7(engine, {}))
+    await as("bob", () => walkCamunda7(engine, {}))
     dropAfterWrite(engineClientKey(engine.client))
-    await as("ada", () => walkCamunda7(engine, {}, read))
-    await as("bob", () => walkCamunda7(engine, {}, read))
+    await as("ada", () => walkCamunda7(engine, {}))
+    await as("bob", () => walkCamunda7(engine, {}))
 
     expect(search).toHaveBeenCalledTimes(4)
   })
@@ -166,10 +186,10 @@ describe("keptWalkFor", () => {
   const filter = { elementId: ElementId("chargePayment"), type: "JOB_NO_RETRIES" }
 
   it("hands a later page the walk this caller keeps of its first page's filter, none of another", async () => {
-    const { read } = walking(2_500)
+    walking(2_500)
     const engine = engineOf()
 
-    const walk = await as("ada", () => walkCamunda7(engine, filter, read))
+    const walk = await as("ada", () => walkCamunda7(engine, filter))
 
     expect(await as("ada", () => keptWalkFor(engine, filter))).toBe(walk)
     expect(await as("bob", () => keptWalkFor(engine, filter))).toBeUndefined()

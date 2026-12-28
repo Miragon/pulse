@@ -2,10 +2,8 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { mapLimit } from "@miragon/pulse-c7-core"
 import type { ElementStatisticsWithFailedJobs } from "@miragon/pulse-c7-core/runtime"
 import { DefinitionId } from "@miragon/pulse-engine-core"
-import { c7RuntimeOf } from "../lib/engine/engine-runtime.js"
-import { createCallerCache, createOwnerCache } from "../lib/engine/per-engine.js"
-import { definitionKeyInId, foldStatsByKey } from "./definition-info.js"
-import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
+import { type Camunda7, floor, type FloorReading, type Reading } from "../lib/engine/floor.js"
+import { foldStatsByKey } from "./definition-info.js"
 import { peekStatistics, readStatistics, type StatisticsRead } from "./statistics-floor.js"
 
 /**
@@ -25,64 +23,40 @@ const VERSION_READS_AT_ONCE = 4
  */
 const COLD_FLOOR_VERSIONS = 2 * VERSION_READS_AT_ONCE
 
-/** Keys a caller keeps the counts of per engine; past it the least recently read key's go. */
-const KEYS_PER_CALLER = 4
-
-/** Callers whose keys an engine keeps; past it the least recently active caller's go. */
-const CALLERS_PER_ENGINE = 16
-
 /**
- * What chooses the versions while the caller's statistics floor is cold: every version asked, one
- * chooser per engine client and caller for SCREEN_FLOOR_MS (30 s) or until a write (`dropOnWrite`),
- * as the statistics read is one on a warm floor. The counts it chose are kept under it (`keptKeys`)
- * and hold their own age, so it gives them none (`ageless`).
+ * When the versions were chosen while the caller's statistics floor is cold: every version asked,
+ * one choice per engine and caller for 30 s or until a write, as the statistics read is one on a
+ * warm floor. The counts it chose are kept under it (`versionFloor`) and hold their own age, so it
+ * gives them none (`ageless`).
  */
-const coldFloors = createCallerCache<object>({
-  maxEntries: 1,
-  maxCallers: CALLERS_PER_ENGINE,
-  ttlMs: SCREEN_FLOOR_MS,
-  now: () => Date.now(),
-  dropOnWrite: true,
-  ageless: true,
-})
-
-/**
- * The keys each caller read per engine client, each with its versions' counts per chooser: the
- * statistics read that chose them, or the cold floor (`coldFloors`). A chooser answers 30 s at
- * most and a write drops it; the next chooses anew and every version is read anew under it, so a
- * version's counts go with their chooser and never sum with counts another chose: an instance
- * migrated between two versions counts once. A key's versions stay together, so a read of a key
- * never evicts its own versions, however many it holds, and one caller's keys never evict
- * another's. Per engine at most CALLERS_PER_ENGINE × KEYS_PER_CALLER (64) keys, each with the
- * counts its caller's current choosers chose (a replaced chooser's go with it, `WeakMap`): the
- * statistics read's only the versions it names held or does not list, the cold floor's at most
- * COLD_FLOOR_VERSIONS a call. It holds the counts for good and is none itself, so it gives them no
- * age (`ageless`).
- */
-const keptKeys = createCallerCache<WeakMap<object, object>>({
-  maxEntries: KEYS_PER_CALLER,
-  maxCallers: CALLERS_PER_ENGINE,
-  ageless: true,
-})
-
-/** A version's element counts and when their read was sent (epoch milliseconds). */
-interface VersionCounts {
-  readonly elements: readonly ElementStatisticsWithFailedJobs[]
-  readonly readAt: number
-}
+const coldFloors = floor(
+  ({ sentAt }: FloorReading<Camunda7>) => Promise.resolve({ chosenAt: sentAt.getTime() }),
+  { ageless: true },
+)
 
 /**
  * The floor under a version's element counts: they read the statistics with every incident and the
  * incidents at the version's call activities whole, which loads the engine's database as the shared
- * process screen's read does (plan 3.2), so a caller's read of the same version while its chooser
+ * process screen's read does (plan 3.2), so a caller's read of the same version while what chose it
  * answers (30 s at most) gets the counts read before, whichever view asked ("Running", the process
- * route or `engine_activity_counts`), and a Refresh within it reads nothing again. Kept under the
- * key and chooser (`keptKeys`), so the bound is theirs; a failed read is not kept.
+ * route or `engine_activity_counts`), and a Refresh within it reads nothing again.
+ *
+ * Each is kept under when it was chosen (`chosenAt`: the statistics read, or the cold floor). The
+ * next choice reads every version anew, so counts one choice picked never sum with another's: an
+ * instance migrated between two versions counts once. A caller keeps every version it read, so a
+ * read of a key never evicts its own versions, however many it holds, and one caller's never
+ * another's; as it keeps an answer the floor lets go those past their 30 s, so it holds what 16
+ * callers read in about the minute before, the statistics' choice only the versions it names held or
+ * does not list, the cold floor's at most COLD_FLOOR_VERSIONS a call.
  */
-const versionFloor = createOwnerCache<VersionCounts>({
-  maxEntries: Infinity,
-  maxCallers: 1,
-})
+const versionFloor = floor(
+  (
+    { runtime }: Reading<Camunda7>,
+    { id }: { readonly id: string; readonly chosenAt: number },
+  ): Promise<readonly ElementStatisticsWithFailedJobs[]> =>
+    runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
+  { holds: { answers: Infinity, callers: 16 } },
+)
 
 /** What one element of a key holds now, summed over the versions read. */
 export interface ElementCounts {
@@ -107,47 +81,28 @@ export interface ElementCountsRead {
    * another type).
    */
   readonly holders: ReadonlyMap<string, readonly string[]>
-  /**
-   * When the oldest read they stand on was sent (epoch milliseconds): a version's, or the
-   * statistics read that chose the versions; never (`Infinity`) where no version was asked.
-   */
-  readonly readAt: number
 }
 
-/** A version whose element statistics are read, and the key they are kept under. */
-interface VersionRead {
-  key: string
-  id: string
-}
-
-/** The versions a call reads, and what chose them: their counts are kept under it. */
+/** The versions a call reads, and when they were chosen: their counts are kept under it. */
 interface ChosenVersions {
-  chooser: object
-  reads: VersionRead[]
-  /** When the read that chose them was sent; never (`Infinity`) on a cold floor. */
-  readAt: number
+  readonly ids: readonly string[]
+  readonly chosenAt: number
 }
 
 /**
- * The versions of `asked` whose element statistics can count anything, each with its key: those
- * the engine-wide statistics name held (`KeyStats.heldVersionIds`: running instances, jobs without
- * retries or open root incidents), and those it does not list (deployed since), which it cannot say
- * hold nothing. A version's tokens and the copies its call activities hold live on its running
- * instances (a copy on the instance that waits at the call), its jobs without retries and root
- * incidents the statistics count themselves, so every other version's element statistics are all
- * zero: it counts nothing and costs no read.
+ * The versions of `asked` whose element statistics can count anything: those the engine-wide
+ * statistics name held (`KeyStats.heldVersionIds`: running instances, jobs without retries or open
+ * root incidents), and those it does not list (deployed since), which it cannot say hold nothing. A
+ * version's tokens and the copies its call activities hold live on its running instances (a copy on
+ * the instance that waits at the call), its jobs without retries and root incidents the statistics
+ * count themselves, so every other version's element statistics are all zero: it counts nothing and
+ * costs no read.
  */
-function heldIn(statistics: StatisticsRead, asked: readonly string[]): VersionRead[] {
-  const listed = new Map<string, VersionRead & { held: boolean }>()
-  for (const [key, stats] of foldStatsByKey(statistics.rows)) {
-    const held = new Set(stats.heldVersionIds)
-    for (const id of stats.versionIds) listed.set(id, { key, id, held: held.has(id) })
-  }
-  return asked.flatMap((id): VersionRead[] => {
-    const version = listed.get(id)
-    if (version === undefined) return [{ key: definitionKeyInId(id) ?? id, id }]
-    return version.held ? [{ key: version.key, id }] : []
-  })
+function heldIn(statistics: StatisticsRead, asked: readonly string[]): string[] {
+  const stats = [...foldStatsByKey(statistics.rows).values()]
+  const listed = new Set(stats.flatMap(({ versionIds }) => versionIds))
+  const held = new Set(stats.flatMap(({ heldVersionIds }) => heldVersionIds))
+  return asked.filter((id) => held.has(id) || !listed.has(id))
 }
 
 /**
@@ -161,21 +116,9 @@ async function versionsToRead(client: Client, asked: readonly string[]): Promise
     peekStatistics(client) ??
     (asked.length > COLD_FLOOR_VERSIONS ? await readStatistics(client) : undefined)
   if (statistics !== undefined) {
-    const { readAt } = statistics
-    return { chooser: statistics, reads: heldIn(statistics, asked), readAt }
+    return { ids: heldIn(statistics, asked), chosenAt: statistics.readAt }
   }
-  const chooser = await coldFloors(client, "cold", () => Promise.resolve({}))
-  const reads = asked.map((id) => ({ key: definitionKeyInId(id) ?? id, id }))
-  return { chooser, reads, readAt: Infinity }
-}
-
-/** The owner `chooser`'s counts of a key are kept under, in the key's `owners`. */
-function ownerUnder(owners: WeakMap<object, object>, chooser: object): object {
-  const known = owners.get(chooser)
-  if (known !== undefined) return known
-  const owner = {}
-  owners.set(chooser, owner)
-  return owner
+  return { ids: asked, ...(await coldFloors({ client })) }
 }
 
 /**
@@ -201,8 +144,7 @@ export async function readElementCounts(
 
 /**
  * The counts of `readElementCounts`, from the same reads, with the versions that hold each
- * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts), and
- * how old those reads are (`readAt`), which an answer built on them names and ages from.
+ * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts).
  */
 export async function readElementCountsWithHolders(
   client: Client,
@@ -211,20 +153,12 @@ export async function readElementCountsWithHolders(
   const counts = new Map<string, ElementCounts>()
   const holders = new Map<string, string[]>()
   const asked = [...new Set(versionIds)]
-  if (asked.length === 0) return { counts, holders, readAt: Infinity }
-  const runtime = c7RuntimeOf(client)
-  const { chooser, reads, readAt: chosenAt } = await versionsToRead(client, asked)
-  const perVersion = await mapLimit(reads, VERSION_READS_AT_ONCE, async ({ key, id }) => {
-    const owners = await keptKeys(client, key, () => Promise.resolve(new WeakMap()))
-    const read = await versionFloor(ownerUnder(owners, chooser), id, async () => {
-      const readAt = Date.now()
-      return {
-        elements: await runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
-        readAt,
-      }
-    })
-    return { id, ...read }
-  })
+  if (asked.length === 0) return { counts, holders }
+  const { ids, chosenAt } = await versionsToRead(client, asked)
+  const perVersion = await mapLimit(ids, VERSION_READS_AT_ONCE, async (id) => ({
+    id,
+    elements: await versionFloor({ client }, { id, chosenAt }),
+  }))
   for (const { id: versionId, elements } of perVersion) {
     for (const element of elements) {
       const id = element.elementId
@@ -244,6 +178,5 @@ export async function readElementCountsWithHolders(
       }
     }
   }
-  const readAt = Math.min(chosenAt, ...perVersion.map((version) => version.readAt))
-  return { counts, holders, readAt }
+  return { counts, holders }
 }

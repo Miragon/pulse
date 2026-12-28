@@ -484,7 +484,7 @@ shown), older versions that still run with the way to the newest of them
 screens' `HistoryGaps`: the version's running instances, which the runtime counts, against the
 list's count over every lifecycle, which the history answers, read in that order: the list's
 first page is sent only once the versions answered, and its counts count only where read no
-earlier than the versions (`asOf`), never a floor's answer of an earlier read; the owner's
+earlier than that (`versionsAnsweredAt`), never a floor's answer of an earlier read; the owner's
 decision of 2026-11-19, no fallback to the runtime), and what it could not read beside its
 versions (the counts on its diagram, the processes it calls; never a 0).
 
@@ -555,8 +555,9 @@ refused profile is read nothing of, its refusal the list's reason in the server'
 
 Its bar: what was searched as the h1 (none: "Find an instance" and how to search, nothing read),
 once every engine settled how many instances were found on how many engines and that the search
-is exact, the Refresh (every engine again), Copy link, when the hits were read (the oldest
-answer); an engine searched over 60 s ago is read again when the reader comes back
+is exact, the Refresh (every engine again), Copy link, the oldest read an engine's answer stands
+on (its hits', or the one that told whether its history misses running instances, which the
+server keeps 30 s for every text); an engine searched over 60 s ago is read again when the reader comes back
 (`useReadsOnReturn`, each engine by its own last read: one still being read is left to that read,
 one refused for good is never read again, and neither holds back nor hurries the others;
 `test/search-return.test.tsx`).

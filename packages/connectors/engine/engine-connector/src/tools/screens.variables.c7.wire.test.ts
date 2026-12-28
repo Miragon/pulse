@@ -8,6 +8,7 @@
  * passes; a list without conditions asks no row past the cap.
  */
 
+import { setTimeout } from "node:timers/promises"
 import { VARIABLE_COUNT_MOST } from "@miragon/pulse-c7-core/runtime"
 import type { InstanceListData, ProcessInstanceListData } from "@miragon/pulse-screens"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -217,5 +218,31 @@ describe("engine_get_screen's Camunda 7 lists by variable conditions, in turn", 
     const lastOfFirst = engine.requests.map(valueOf).lastIndexOf(1)
     const firstOfSecond = engine.requests.findIndex((request) => valueOf(request) === 2)
     expect(firstOfSecond).toBeGreaterThan(lastOfFirst)
+  })
+
+  it.each([
+    ["first page", {}],
+    ["later page", { after: "50" }],
+  ])("reads a process's %s in the same turn", async (_page, page) => {
+    const answer = answers({ past: true })
+    const reading = new Set<unknown>()
+    let together = 0
+    const { list } = await c7Engine(async (request) => {
+      const value = valueOf(request)
+      if (value === undefined) return answer(request)
+      together = Math.max(together, reading.add(value).size)
+      await setTimeout(20)
+      reading.delete(value)
+      return answer(request)
+    })
+    const byValue = (value: string) => ({
+      processDefinitionKey: "order",
+      variables: [{ name: "orderId", operator: "equals", value }],
+      ...page,
+    })
+
+    await Promise.all([list(byValue("1")), list(byValue("2"))])
+
+    expect(together).toBe(1)
   })
 })

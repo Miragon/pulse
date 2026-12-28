@@ -14,6 +14,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { C8Runtime, type CamundaTransport } from "@miragon/pulse-c8-core"
 import { currentMcpCall, runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
+import { edgeView } from "../../lib/engine/floor.js"
 import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { statusProcessesOf } from "../cluster-status-processes.js"
@@ -160,22 +161,22 @@ describe("an answer that took a count another part of its call read", () => {
       "POST /process-definitions/statistics/process-instances-by-version",
     )
     const args = { process: "pulse-order" }
-    const listed = (runtime = engine.backend.runtime()) =>
-      statusProcessesOf(engine, runtime)?.(["pulse-order"])
+    const listed = () => statusProcessesOf(engine, ["pulse-order"])
 
-    await inACall(async () => {
-      const runtime = engine.backend.runtime()
-      await buildProcessScreenData(engine, args, { runtime })
-      await listed(runtime)
-    })
+    await inACall(() =>
+      edgeView(async () => {
+        await buildProcessScreenData(engine, args)
+        await listed()
+      }),
+    )
     expect(Date.now()).toBe(T0 + LATER)
 
     vi.setSystemTime(T0 + 29_999)
     const read = sent.length
-    await inACall(async () => listed())
+    await inACall(listed)
     expect(sent.length).toBe(read)
     vi.setSystemTime(T0 + 30_000)
-    await inACall(async () => listed())
+    await inACall(listed)
     expect(sent.length).toBeGreaterThan(read)
   })
 

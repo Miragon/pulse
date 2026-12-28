@@ -20,6 +20,7 @@ import {
 } from "./cluster-scan.js"
 import { truncateMessage } from "../lib/mcp/failure-text.js"
 import { bpmnCallActivityIds } from "../lib/bpmn/bpmn-parse.js"
+import { enrichment } from "../lib/engine/floor.js"
 import {
   elementNameIn,
   fetchDefinitionXml,
@@ -29,7 +30,7 @@ import {
   resolveDefinitionKeys,
 } from "./definition-info.js"
 import { clusterProcessOf } from "./cluster-process.js"
-import { countOf, optional, rowsOf } from "./engine-reads.js"
+import { countOf, rowsOf } from "./engine-reads.js"
 import { idMatcher } from "./id-search.js"
 import { fetchBusinessKeys, isOnOrAfter } from "./incident-scan.js"
 
@@ -82,7 +83,7 @@ export async function buildClusterDetailData(
           : Promise.resolve(false),
     }),
     // Enrichment: a failed lookup names the rows by their short ids.
-    optional(
+    enrichment(
       fetchBusinessKeys(
         client,
         page.map((i) => i.processInstanceId),
@@ -235,7 +236,7 @@ async function countableAt(
   definitionId: string | null | undefined,
   activityId: string,
 ): Promise<boolean> {
-  const xml = definitionId ? await optional(fetchDefinitionXml(client, definitionId)) : null
+  const xml = definitionId ? await enrichment(fetchDefinitionXml(client, definitionId)) : null
   return xml !== null && !bpmnCallActivityIds(xml).includes(activityId)
 }
 

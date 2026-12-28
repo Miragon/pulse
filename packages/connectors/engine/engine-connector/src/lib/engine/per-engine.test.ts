@@ -3,11 +3,11 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { EngineRequestError } from "./engine-error.js"
 import {
-  createCallerCache,
-  createGate,
   createHeldCache,
   createOwnerCache,
+  createOwnerGate,
   dropAfterWrite,
+  engineClientKey,
   oneAtATime,
 } from "./per-engine.js"
 
@@ -30,38 +30,46 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
 const as = <T>(user: string, call: () => Promise<T>) =>
   runWithMcpRequestInfo({ authUserId: user, authorization: `Bearer ${user}` }, call)
 
-describe("createCallerCache", () => {
+describe("createOwnerCache", () => {
   it("answers from one read until its TTL runs out, then reads again", async () => {
     let clock = 0
-    const cache = createCallerCache<number>({
+    const cache = createOwnerCache<number>({
       maxEntries: 8,
       maxCallers: 4,
       ttlMs: 1000,
       now: () => clock,
     })
-    const client = engineClient()
+    const owner = {}
     let reads = 0
     const read = () => Promise.resolve(++reads)
 
-    expect(await cache(client, "a", read)).toBe(1)
+    expect(await cache(owner, "a", read)).toBe(1)
     clock = 999
-    expect(await cache(client, "a", read)).toBe(1)
+    expect(await cache(owner, "a", read)).toBe(1)
     clock = 1000
-    expect(await cache(client, "a", read)).toBe(2)
+    expect(await cache(owner, "a", read)).toBe(2)
   })
 
   it("keeps an entry for good without a TTL", async () => {
     let clock = 0
-    const cache = createCallerCache<number>({ maxEntries: 8, maxCallers: 4, now: () => clock })
-    const client = engineClient()
+    const cache = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4, now: () => clock })
+    const owner = {}
     let reads = 0
-    await cache(client, "a", () => Promise.resolve(++reads))
+    await cache(owner, "a", () => Promise.resolve(++reads))
     clock = Number.MAX_SAFE_INTEGER
-    expect(await cache(client, "a", () => Promise.resolve(++reads))).toBe(1)
+    expect(await cache(owner, "a", () => Promise.resolve(++reads))).toBe(1)
   })
-})
 
-describe("createOwnerCache", () => {
+  it("keeps its answer through a write on its engine, as the boards and the diagrams do", async () => {
+    const cache = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4 })
+    const owner = {}
+    let reads = 0
+    const read = () => Promise.resolve(++reads)
+    await cache(owner, "a", read)
+    dropAfterWrite(owner)
+    expect(await cache(owner, "a", read)).toBe(1)
+  })
+
   it("keeps reads apart per owner object", async () => {
     const cache = createOwnerCache<string>({ maxEntries: 8, maxCallers: 4 })
     const [first, second] = [{}, {}]
@@ -156,28 +164,6 @@ describe("createOwnerCache: bounds per caller", () => {
   })
 })
 
-describe("createOwnerCache: a value's age", () => {
-  it("runs the TTL from the oldest read a value holds once it answered", async () => {
-    let clock = 500
-    const cache = createOwnerCache<{ readAt: number }>({
-      maxEntries: 8,
-      maxCallers: 4,
-      ttlMs: 1000,
-      now: () => clock,
-      readAt: (value) => value.readAt,
-    })
-    const owner = {}
-    let reads = 0
-    // Built at 500 on a read kept since 0: it ages from 0, never from 500.
-    const read = () => Promise.resolve({ readAt: reads++ === 0 ? 0 : clock })
-    const first = await cache(owner, "a", read)
-    clock = 999
-    expect(await cache(owner, "a", read)).toBe(first)
-    clock = 1000
-    expect(await cache(owner, "a", read)).not.toBe(first)
-  })
-})
-
 describe("createOwnerCache: a failed read nobody waits on", () => {
   it("raises no unhandled rejection, the call that started it or one that joined it gone", async () => {
     const unhandled = vi.fn()
@@ -191,88 +177,6 @@ describe("createOwnerCache: a failed read nobody waits on", () => {
     process.off("unhandledRejection", unhandled)
 
     expect(unhandled).not.toHaveBeenCalled()
-  })
-})
-
-describe("createOwnerCache: waitsTurn", () => {
-  it("shares a read still out past the TTL, which then answers no later call", async () => {
-    let clock = 0
-    const cache = createOwnerCache<number>({
-      maxEntries: 8,
-      maxCallers: 4,
-      ttlMs: 1000,
-      now: () => clock,
-      waitsTurn: true,
-    })
-    const owner = {}
-    const out = deferred()
-    let reads = 0
-    const read = () => out.promise.then(() => ++reads)
-    const first = cache(owner, "a", read)
-    // Still waiting its turn 5 s on: a call then shares it, never queues a second read.
-    clock = 5000
-    const joined = cache(owner, "a", read)
-    out.resolve()
-    expect([await first, await joined]).toEqual([1, 1])
-    // It began 5 s ago: its age is the start of its read (its turn's, `createTurn`), not its answer.
-    expect(await cache(owner, "a", () => Promise.resolve(++reads))).toBe(2)
-  })
-
-  it("still ages a value from the oldest read it holds", async () => {
-    let clock = 500
-    const cache = createOwnerCache<{ readAt: number }>({
-      maxEntries: 8,
-      maxCallers: 4,
-      ttlMs: 1000,
-      now: () => clock,
-      readAt: (value) => value.readAt,
-      waitsTurn: true,
-    })
-    const owner = {}
-    const first = await cache(owner, "a", () => Promise.resolve({ readAt: 0 }))
-    clock = 999
-    expect(await cache(owner, "a", () => Promise.resolve({ readAt: clock }))).toBe(first)
-    clock = 1000
-    expect(await cache(owner, "a", () => Promise.resolve({ readAt: clock }))).not.toBe(first)
-  })
-})
-
-describe("dropAfterWrite", () => {
-  it("drops every caller's entries of the written engine in the caches made to drop them", async () => {
-    const dropped = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4, dropOnWrite: true })
-    const kept = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4 })
-    const [written, other] = [{}, {}]
-    let reads = 0
-    const read = () => Promise.resolve(++reads)
-    const cases = [
-      [dropped, written, "ada"],
-      [dropped, written, "bob"],
-      [dropped, other, "ada"],
-      [kept, written, "ada"],
-    ] as const
-    const call = () =>
-      Promise.all(cases.map(([cache, owner, user]) => as(user, () => cache(owner, "a", read))))
-    expect(await call()).toEqual([1, 2, 3, 4])
-    dropAfterWrite(written)
-    // Both callers of the written engine read anew; another engine and another cache keep theirs.
-    expect(await call()).toEqual([5, 6, 3, 4])
-  })
-
-  it("keeps no read that was in flight at the write, though it answers its callers", async () => {
-    const cache = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4, dropOnWrite: true })
-    const owner = {}
-    const open = deferred()
-    let reads = 0
-    const read = async () => {
-      const n = ++reads
-      if (n === 1) await open.promise
-      return n
-    }
-    const before = cache(owner, "a", read)
-    dropAfterWrite(owner)
-    open.resolve()
-    expect(await before).toBe(1)
-    expect(await cache(owner, "a", read)).toBe(2)
   })
 })
 
@@ -382,14 +286,15 @@ describe("oneAtATime", () => {
   })
 })
 
-describe("createGate", () => {
+describe("createOwnerGate", () => {
   it("keeps its turns apart from every other gate's on the same engine", async () => {
     const client = engineClient()
-    const builds = createGate()
+    const engine = engineClientKey(client)
+    const builds = createOwnerGate()
     const held = deferred()
     const started: string[] = []
-    const build = builds(client, () => (started.push("build"), held.promise))
-    const next = builds(client, () => (started.push("next build"), Promise.resolve()))
+    const build = builds(engine, () => (started.push("build"), held.promise))
+    const next = builds(engine, () => (started.push("next build"), Promise.resolve()))
 
     // A read through another gate does not wait for the build; the next build does.
     await oneAtATime(client, () => (started.push("read"), Promise.resolve()))

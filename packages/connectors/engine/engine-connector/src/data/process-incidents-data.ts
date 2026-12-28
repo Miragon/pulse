@@ -16,6 +16,7 @@ import type {
 } from "../view-models.js"
 import type { EngineProvider } from "../engine-provider.js"
 import { buildProcessCockpitUrl } from "../lib/engine/cockpit-url.js"
+import { enrichment } from "../lib/engine/floor.js"
 import { bpmnActivityIds } from "../lib/bpmn/bpmn-parse.js"
 import {
   type CockpitProcess,
@@ -31,7 +32,7 @@ import {
   type KeyStats,
 } from "./definition-info.js"
 import { readElementCounts } from "./element-counts.js"
-import { countOf, optional } from "./engine-reads.js"
+import { countOf } from "./engine-reads.js"
 import { readStatistics } from "./statistics-floor.js"
 import { groupBy, scanFacts, type IncidentRow, type IncidentScan } from "./incident-scan.js"
 
@@ -118,8 +119,7 @@ export async function buildProcessIncidentsData(
   options: ProcessIncidentsOptions,
 ): Promise<C7ProcessIncidentsData> {
   const key = options.processDefinitionKey
-  const nowMs = Date.now()
-  const [process, { rows: statistics, readAt }] = await Promise.all([
+  const [process, { rows: statistics }] = await Promise.all([
     // Primary: an unknown key or tenant is a not-found error, never a view of zeros.
     readCockpitProcess(client, key, options.tenantId),
     readStatistics(client),
@@ -131,7 +131,7 @@ export async function buildProcessIncidentsData(
   const [[runningInstances, failedJobs], bpmnXml, { roots, counts }, siblingsWithIncidents] =
     await Promise.all([
       countsOf(client, process),
-      optional(fetchDefinitionXml(client, definition.id)),
+      enrichment(fetchDefinitionXml(client, definition.id)),
       incidentsOf(client, process, stats),
       // For the empty state alone; null otherwise, never an unread `[]`.
       incidentCount === 0
@@ -159,8 +159,8 @@ export async function buildProcessIncidentsData(
     latestIncident: latestEngineDate(roots.map((r) => r.incidentTimestamp)),
     activities,
     siblingsWithIncidents,
-    // The older read's time: the statistics may answer from this caller's floor (30 s).
-    fetchedAt: new Date(Math.min(nowMs, readAt)).toISOString(),
+    // Its feed's edge view moves it back to the oldest read (route-feeds.ts).
+    fetchedAt: new Date().toISOString(),
     engineVendor: options.provider.branding.displayName,
   }
 }

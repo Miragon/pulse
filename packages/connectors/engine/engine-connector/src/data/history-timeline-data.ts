@@ -15,10 +15,11 @@ import {
   queryHistoricActivityInstances,
 } from "@miragon/pulse-c7-client/sdk"
 import { collectIncidentActivityIds } from "../lib/bpmn/activity-tree.js"
+import { enrichment } from "../lib/engine/floor.js"
 import type { HistoryTimelineData } from "../view-models.js"
 import type { PagingArgs } from "../feed-contracts.js"
 import { nameUnnamedDefinitions } from "./definition-info.js"
-import { countOf, optional, rowsOf } from "./engine-reads.js"
+import { countOf, rowsOf } from "./engine-reads.js"
 
 const INCIDENT_MARKS = 100
 
@@ -42,7 +43,7 @@ export async function buildHistoryTimelineData(
       (rows) => rowsOf<NonNullable<HistoryTimelineData["processInstance"]>>(rows),
     ),
     // Enrichment: unread, no marks.
-    optional(
+    enrichment(
       getIncidents({ client, query: { processInstanceId, maxResults: INCIDENT_MARKS } }).then(
         (rows) => rowsOf<{ activityId?: string | null }>(rows),
       ),

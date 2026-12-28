@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { ENGINE_FAILURE } from "../tools/test-support/engine-world.js"
 import type { FakeReply } from "../tools/test-support/fake-engine.js"
 import type { ActivityThroughputData } from "../view-models.js"
+import { readActivityThroughput } from "./activity-throughput.js"
 import {
   closeEngines,
   engineWith,
@@ -82,6 +83,14 @@ describe("the Throughput's hour: no answer that misses a part", () => {
 })
 
 describe("the Throughput's hour", () => {
+  it("is each process's own", async () => {
+    const { client } = await engineWith()
+    const read = (key: string) => readActivityThroughput(client, { key }, NOW)
+
+    expect((await read("leasing")).processDefinitionKey).toBe("leasing")
+    expect((await read("policy")).processDefinitionKey).toBe("policy")
+  })
+
   it("ends an hour after its read, and the next open reads the engine again", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW })
     const { engine, client } = await engineWith()

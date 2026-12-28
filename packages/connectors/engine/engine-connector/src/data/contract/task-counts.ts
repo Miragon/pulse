@@ -17,93 +17,42 @@
  *   task listed shows its instances run; a key without a row counts so what the cluster lists of
  *   it in every tenant, by an open incident the status scanned of it.
  *
- * Each stands on a floor of 30 s per engine and filter, or key and tenants, that every caller
- * shares (owner decision Q9 of #767: every caller reads a cluster through the server's one
- * client), keyed on the engine's backend (`runtimeEngineKey`), as the jobs without retries of the
- * status's rows are (job-counts.ts), so a status asked again within 30 s, for the cluster or the
- * same keys, reads no count anew. A failed count is kept for no one, nor a key's count whose
- * diagram read failed; the status takes the counts as an enrichment, so a failure leaves its tasks
- * `null`.
+ * Each stands on a floor by its filter, or its key and tenants, that every caller shares, as the
+ * jobs without retries of the status's rows do (job-counts.ts), so a status asked again within its
+ * 30 s, for the cluster or the same keys, reads no count anew. The status takes the counts as an
+ * enrichment, so a failure leaves its tasks `null`.
  */
 
-import type {
-  DefinitionSummary,
-  ProcessRuntime,
-  TaskCount,
-  TaskFilter,
-} from "@miragon/pulse-engine-core"
-import { createOwnerCache, runtimeEngineKey } from "../../lib/engine/per-engine.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
+import type { TaskCount, TaskFilter } from "@miragon/pulse-engine-core"
+import { type NamedProcess, troubledTenantsOf } from "../../lib/engine/cluster-tasks.js"
+import { floor, type Reading } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
-import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
 import { byTenant } from "../counted-process.js"
-import { troubledTenantsOf } from "../../lib/engine/cluster-tasks.js"
-import { type KeyTasks, type ProcessTasks, readKeyOpenTasks } from "./process-open-tasks.js"
+import { type ProcessTasks, readKeyOpenTasks } from "./process-open-tasks.js"
+
+/** The count of open user tasks a filter names on the cluster. */
+export const countOpenTasks = floor(
+  ({ runtime }: Reading<ResolvedContractEngine>, filter: TaskFilter): Promise<TaskCount> =>
+    runtime.countOpenTasks(filter),
+  { holds: { answers: 64, callers: 1 } },
+)
 
 /**
- * Counts an engine keeps, the whole cluster's and one per key a status named; past it the least
- * recently used one goes.
+ * The open user tasks of the key a status names, in the tenants of its rows, judged by those rows'
+ * incidents beside its versions' (null where decision 13 says unknown): of the rows, their tenants
+ * and which of these show an incident tell its answers apart.
  */
-const COUNTS_PER_ENGINE = 64
-
-/** How each floor keeps its counts: SCREEN_FLOOR_MS per engine for every caller. */
-const FLOOR = {
-  maxEntries: COUNTS_PER_ENGINE,
-  maxCallers: 1,
-  ttlMs: SCREEN_FLOOR_MS,
-  now: () => Date.now(),
-  shared: true,
-  dropOnWrite: true,
-} as const
-
-/**
- * One count of open user tasks, kept SCREEN_FLOOR_MS per engine and filter for every caller, or
- * until a write on the engine (`dropOnWrite`).
- */
-const countFloor = createOwnerCache<TaskCount>(FLOOR)
-
-/** One key's open user tasks, kept as the counts are, unless its diagram read failed. */
-const keyFloor = createOwnerCache<KeyTasks>({ ...FLOOR, keep: ({ complete }) => complete })
-
-/** What a status's counts read through: the engine, and the call's one runtime. */
-interface TaskCountsCall {
-  readonly engine: ResolvedContractEngine
-  readonly runtime: ProcessRuntime
-}
-
-/**
- * A key a status names, as c8-core hands it (`NamedProcess`): its rows of every tenant, and whether
- * the status scanned an open incident of it.
- */
-interface NamedKey {
-  readonly key: string
-  readonly rows: readonly DefinitionSummary[]
-  readonly incidents: boolean
-}
-
-/** The count `filter` names on the call's engine, on its floor, read through a part of the call. */
-export function countOpenTasks(
-  { engine, runtime }: TaskCountsCall,
-  filter: TaskFilter,
-): Promise<TaskCount> {
-  return countFloor(runtimeEngineKey(engine), JSON.stringify(filter), () =>
-    partOf(engine, runtime).countOpenTasks(filter),
-  )
-}
-
-/**
- * The open user tasks of the named key on the call's engine in the tenants of its rows of the
- * status, judged by those rows' incidents beside its versions', on their floor, read through a part
- * of the call: null where decision 13 says unknown.
- */
-export async function countKeyOpenTasks(
-  { engine, runtime }: TaskCountsCall,
-  { key, rows, incidents }: NamedKey,
-): Promise<ProcessTasks> {
-  const tenants = [...new Set(rows.map(({ latest }) => latest.tenantId))].sort(byTenant)
-  const scope = { key, tenants, troubled: troubledTenantsOf(rows), incidents }
-  const { tasks } = await keyFloor(runtimeEngineKey(engine), JSON.stringify(scope), () =>
-    readKeyOpenTasks(engine, partOf(engine, runtime), { key, rows, incidents }),
-  )
-  return tasks
-}
+export const countKeyOpenTasks = floor(
+  (
+    { engine, runtime }: Reading<ResolvedContractEngine>,
+    named: NamedProcess,
+  ): Promise<ProcessTasks> => readKeyOpenTasks(engine, runtime, named),
+  {
+    by: ({ rows, ...named }) => ({
+      ...named,
+      tenants: [...new Set(rows.map(({ latest }) => latest.tenantId))].sort(byTenant),
+      troubled: troubledTenantsOf(rows),
+    }),
+    holds: { answers: 64, callers: 1 },
+  },
+)

@@ -15,7 +15,7 @@ import { intentOf, routeOf } from "@miragon/pulse-c7-core"
 import { ROUTES } from "@miragon/pulse-c7-core/routes"
 import { createHttp, type Intent, MAX_ANSWER_BYTES, pathValueProblem } from "@miragon/pulse-http"
 import type { EngineAuth, EngineClientSettings, EngineEntry } from "../../engine-provider.js"
-import { credentialFor, unauthorizedHint } from "./credentials.js"
+import { credentialFor, SERVER_PLATFORM, unauthorizedHint } from "./credentials.js"
 import { type EngineErrorContext, EngineRequestError, toEngineToolError } from "./engine-error.js"
 
 /** The deadline of one engine request without `ENGINE_REQUEST_TIMEOUT_MS`: 30 s to the last byte. */
@@ -102,8 +102,7 @@ export function createEngineConnection(
       readOnly: settings.readOnly === true,
       userAgent: USER_AGENT,
     },
-    // Looked up per request, never at boot: the global `fetch` as it is then.
-    { fetch: (input, init) => fetch(input, init), now: () => Date.now() },
+    SERVER_PLATFORM,
   )
   const intent = (request: Request) => intentOfRequest(http.root, request)
   const ctx: EngineErrorContext = {

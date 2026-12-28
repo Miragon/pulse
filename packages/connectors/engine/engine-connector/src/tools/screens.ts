@@ -178,8 +178,8 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
     version: args.version,
   }),
   instance: (args) => ({ screen: "instance", instanceId: needed(args, "processInstanceId") }),
-  // The instance list feed's request in its order, so one caller's tool call and feed call share
-  // the floor (it keeps per caller).
+  // The instance list feed's request, field for field, so one caller's tool call and feed call
+  // share the floor (it keeps per caller).
   instances: (args) => ({
     screen: "instances",
     list: {
@@ -194,7 +194,7 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
     },
   }),
   find: (args) => ({ screen: "find", text: needed(args, "text") }),
-  // The incident list feed's request, in its order, so the model and a page share one floor.
+  // The incident list feed's request, field for field, so the model and a page share one floor.
   incidents: (args) => ({
     screen: "incidents",
     list: {
@@ -209,7 +209,7 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       tenantId: args.tenantId,
     },
   }),
-  // The job list feed's request, in its order, so the model and a page share one floor.
+  // The job list feed's request, field for field, so the model and a page share one floor.
   jobs: (args) => ({
     screen: "jobs",
     list: {
@@ -222,7 +222,7 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       tenantId: args.tenantId,
     },
   }),
-  // The task list feed's request, in its order, so the model and a page share one floor.
+  // The task list feed's request, field for field, so the model and a page share one floor.
   tasks: (args) => ({
     screen: "tasks",
     list: {
@@ -234,7 +234,8 @@ const TARGETS: Readonly<Record<ScreenKind, (args: ScreenArgs) => ScreenFormTarge
       tenantId: args.tenantId,
     },
   }),
-  // The cause list feed's request, in its order, so the model and a page share its reads' floors.
+  // The cause list feed's request, field for field, so the model and a page share its reads'
+  // floors.
   causes: (args) => ({
     screen: "causes",
     causes: {

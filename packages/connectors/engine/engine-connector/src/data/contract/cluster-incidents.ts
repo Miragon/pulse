@@ -30,7 +30,6 @@ import {
   BpmnProcessId,
   type DefinitionRef,
   type DefinitionSummary,
-  type ProcessRuntime,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
 import { IncidentList } from "@miragon/pulse-screens/builder"
@@ -41,7 +40,6 @@ import {
   scannedIncidents,
   unlistedIncidents,
 } from "../../lib/engine/cluster-judgement.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
@@ -229,10 +227,10 @@ const UNJUDGED: Counted = {
 
 /**
  * The counts and cards of `list` over the scan's `rows`, the `unlisted` processes' cards too, their
- * versions named through the call's runtime, the one a scan read now names them through.
+ * versions named through the call's one runtime, as a scan read now names them.
  */
 async function countedOf(
-  { engine, runtime }: { engine: ResolvedContractEngine; runtime: ProcessRuntime },
+  engine: ResolvedContractEngine,
   list: ReturnType<typeof IncidentList.of>,
   rows: readonly ScannedIncident[],
   unlisted: Unlisted,
@@ -240,9 +238,8 @@ async function countedOf(
   const cards = cardsOf(list.processes ?? [], rows)
   const names = await namesOfVersions(
     engine,
-    partOf(engine, runtime),
+    partOf(engine),
     cards.flatMap(({ groups }) => groups.map(([newest]) => newest.definition.id)),
-    { part: false },
   )
   const processes = cards.map((card) => processOf(card, names, unlisted))
   const totals = list.totals ?? { processes: 0, incidents: 0, incidentsAtLeast: false }
@@ -256,25 +253,22 @@ async function countedOf(
   }
 }
 
-/** The incidents dashboard of the cluster `engine`, with `filters`, read at `now`. */
+/** The incidents dashboard of the cluster `engine`, with `filters`. */
 export async function buildClusterIncidentsData(
   engine: ResolvedContractEngine,
   filters: IncidentsDashboardFilters,
-  now: () => Date = () => new Date(),
 ): Promise<IncidentsDashboardData> {
   const { processDefinitionKey: key, incidentType } = filters
   refuseIncidentType(engine, incidentType)
-  // One runtime for the call's reads, so the versions the scan names are named once.
-  const runtime = runtimeOf(engine)
   const scope = key === undefined ? {} : { bpmnProcessId: BpmnProcessId(key) }
-  const [{ asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
-    readEngineProcesses(engine, { now, runtime }),
-    scanClusterFiltered(engine, scope, { now, runtime }),
+  const [{ asOf, definitions }, { scan }] = await Promise.all([
+    readEngineProcesses(engine),
+    scanClusterFiltered(engine, scope),
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },
-    // The older read's time: each may answer from its floor (30 s).
-    fetchedAt: new Date(Math.min(asOf.getTime(), scannedAt.getTime())).toISOString(),
+    // Its feed's edge view moves it back to the oldest read (route-feeds.ts).
+    fetchedAt: new Date().toISOString(),
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,
   }
@@ -296,7 +290,7 @@ export async function buildClusterIncidentsData(
     page: { items: scan.items.filter(ofKey) },
     definitions: [...countingScanned(listed, rows), ...unlisted],
   })
-  const counted = await countedOf({ engine, runtime }, list, rows, {
+  const counted = await countedOf(engine, list, rows, {
     processes: new Set(unlisted),
     versionless,
   })

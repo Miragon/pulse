@@ -1,8 +1,8 @@
 import type { Client } from "@miragon/pulse-c7-client"
+import { enrichment } from "../lib/engine/floor.js"
 import type { ClusterProcess } from "../view-models.health.js"
 import { type IncidentLike, UNKNOWN } from "./cluster-scan.js"
 import { type DefinitionById, fetchDefinitionsById } from "./definition-info.js"
-import { optional } from "./engine-reads.js"
 
 /**
  * The tenant of the version `incident` was raised in: none for an incident of none (a run of no
@@ -36,7 +36,7 @@ export async function clusterProcessOf(
   const versions =
     tenanted.length === 0
       ? new Map<string, DefinitionById>()
-      : await optional(
+      : await enrichment(
           fetchDefinitionsById(
             client,
             tenanted.map((incident) => incident.processDefinitionId),

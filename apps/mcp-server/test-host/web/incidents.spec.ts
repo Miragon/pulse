@@ -101,7 +101,9 @@ test.describe("the incident screen across engines", () => {
     expect([...new Set(engineReadsOf(calls, FEED))].sort()).toEqual(
       [BROKEN_ENGINE, BUSY_ENGINE, C8_ENGINE].sort(),
     )
-    // Try again reads the engine that failed, and no other.
+    // Try again reads the engine that failed, and no other. The page reads it once more by itself
+    // first, and pressed while that read is out, Try again joins it, so the reads settle before.
+    await expect(page.locator("main [aria-busy=true]")).toHaveCount(0, { timeout: 15_000 })
     const before = engineReadsOf(calls, FEED).filter((engine) => engine !== BROKEN_ENGINE).length
     const reads = engineReadsOf(calls, FEED).filter((engine) => engine === BROKEN_ENGINE).length
     await down.getByRole("button", { name: "Try again" }).click()

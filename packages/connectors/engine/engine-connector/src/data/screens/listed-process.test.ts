@@ -8,7 +8,6 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import type { Client } from "@miragon/pulse-c7-client"
 import type { ProcessRuntime, TenantId } from "@miragon/pulse-engine-core"
 import {
   FakeEngine,
@@ -16,11 +15,11 @@ import {
   PatchedRuntime,
   WORLD_TENANT,
 } from "@miragon/pulse-engine-core/testing"
+import { FLOOR_MS } from "../../lib/engine/floor.js"
 import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { buildProcessInstanceListData } from "./instance-list-data.js"
 import { listedProcessOf } from "./listed-process.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) })
@@ -45,21 +44,21 @@ function runtimeAsked() {
   return { runtime, asked }
 }
 
-/** A Camunda 7 engine of its own, so no floor holds another test's read. */
-function c7() {
-  const client = { interceptors: {} } as unknown as Client
-  return { engine: { engineId: "c7", client } as RuntimeEngine, owner: client.interceptors }
+/** An engine of its own that hands out `runtime`, so no floor holds another test's read. */
+function engineOver(runtime: ProcessRuntime) {
+  const backend = { runtime: () => runtime }
+  return { engine: { engineId: "c7", backend } as unknown as RuntimeEngine, owner: backend }
 }
 
 describe("the process a list reads", () => {
   it("reads which process the key names once in the floor's 30 s, for every page of either list", async () => {
     const { runtime, asked } = runtimeAsked()
-    const { engine } = c7()
+    const { engine } = engineOver(runtime)
 
-    const first = await listedProcessOf(engine, runtime, { process: LABEL })
-    const later = await listedProcessOf(engine, runtime, { process: LABEL, after: "50" })
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS - 1)
-    const incidents = await listedProcessOf(engine, runtime, { process: LABEL, after: "50:0" })
+    const first = await listedProcessOf(engine, { process: LABEL })
+    const later = await listedProcessOf(engine, { process: LABEL, after: "50" })
+    vi.setSystemTime(Date.now() + FLOOR_MS - 1)
+    const incidents = await listedProcessOf(engine, { process: LABEL, after: "50:0" })
 
     expect(first).toStrictEqual({ bpmnProcessId: LABEL, tenantId: null })
     expect(later).toStrictEqual(first)
@@ -69,14 +68,14 @@ describe("the process a list reads", () => {
 
   it("reads it again past the floor and after a write to the engine", async () => {
     const { runtime, asked } = runtimeAsked()
-    const { engine, owner } = c7()
+    const { engine, owner } = engineOver(runtime)
     const request = { process: LABEL, tenantId: WORLD_TENANT.south }
 
-    await listedProcessOf(engine, runtime, request)
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS + 1)
-    await listedProcessOf(engine, runtime, request)
+    await listedProcessOf(engine, request)
+    vi.setSystemTime(Date.now() + FLOOR_MS + 1)
+    await listedProcessOf(engine, request)
     dropAfterWrite(owner)
-    await listedProcessOf(engine, runtime, request)
+    await listedProcessOf(engine, request)
 
     expect(asked).toStrictEqual([WORLD_TENANT.south, WORLD_TENANT.south, WORLD_TENANT.south])
   })
@@ -84,15 +83,14 @@ describe("the process a list reads", () => {
   it("makes no list older that reads it after another call did", async () => {
     const { runtime, asked } = runtimeAsked()
     const search = vi.spyOn(runtime, "searchInstances")
-    const { engine } = c7()
-    const list = () =>
-      buildProcessInstanceListData(engine, { process: LABEL, scope: "all" }, { runtime })
-    await listedProcessOf(engine, runtime, { process: LABEL })
+    const { engine } = engineOver(runtime)
+    const list = () => buildProcessInstanceListData(engine, { process: LABEL, scope: "all" })
+    await listedProcessOf(engine, { process: LABEL })
     const start = Date.now()
 
     vi.setSystemTime(start + 20_000)
     await list()
-    vi.setSystemTime(start + 20_000 + SCREEN_FLOOR_MS - 1)
+    vi.setSystemTime(start + 20_000 + FLOOR_MS - 1)
     await list()
 
     expect(search).toHaveBeenCalledTimes(1)
@@ -102,7 +100,7 @@ describe("the process a list reads", () => {
   it("reads nothing for a later page that names its tenant", async () => {
     const { runtime, asked } = runtimeAsked()
 
-    const later = await listedProcessOf(c7().engine, runtime, {
+    const later = await listedProcessOf(engineOver(runtime).engine, {
       process: LABEL,
       tenantId: WORLD_TENANT.north,
       after: "50",
@@ -114,13 +112,13 @@ describe("the process a list reads", () => {
 
   it("keeps no refusal of a process the tenant deploys no version of", async () => {
     const { runtime, asked } = runtimeAsked()
-    const { engine } = c7()
+    const { engine } = engineOver(runtime)
     const request = { process: "pulse-order", tenantId: WORLD_TENANT.north }
 
-    await expect(listedProcessOf(engine, runtime, request)).rejects.toThrow(
+    await expect(listedProcessOf(engine, request)).rejects.toThrow(
       'Process "pulse-order" has no version in tenant "pulse-north" on engine "c7".',
     )
-    await expect(listedProcessOf(engine, runtime, request)).rejects.toThrow(/UNKNOWN|no version/)
+    await expect(listedProcessOf(engine, request)).rejects.toThrow(/UNKNOWN|no version/)
 
     expect(asked).toStrictEqual([WORLD_TENANT.north, WORLD_TENANT.north])
   })

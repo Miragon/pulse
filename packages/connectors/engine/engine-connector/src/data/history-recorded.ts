@@ -1,6 +1,7 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { getHistoricProcessInstances, getProcessInstances } from "@miragon/pulse-c7-client/sdk"
-import { optional, rowsOf } from "./engine-reads.js"
+import { enrichment } from "../lib/engine/floor.js"
+import { rowsOf } from "./engine-reads.js"
 
 /**
  * Whether the engine writes history at all, asked where a read of the history found nothing: an
@@ -9,12 +10,11 @@ import { optional, rowsOf } from "./engine-reads.js"
  */
 export async function recordsHistory(client: Client): Promise<boolean | null> {
   const [running, open] = await Promise.all([
-    optional(getProcessInstances({ client, query: { maxResults: 1 } }).then(rowsOf), client),
-    optional(
+    enrichment(getProcessInstances({ client, query: { maxResults: 1 } }).then(rowsOf)),
+    enrichment(
       getHistoricProcessInstances({ client, query: { unfinished: true, maxResults: 1 } }).then(
         rowsOf,
       ),
-      client,
     ),
   ])
   if (running === null || open === null) return null

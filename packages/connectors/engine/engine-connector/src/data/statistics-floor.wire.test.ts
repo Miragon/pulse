@@ -9,6 +9,7 @@
 import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { FLOOR_MS } from "../lib/engine/floor.js"
 import { resolveEngine } from "../lib/engine/resolve-engine.js"
 import {
   BARE_DEFINITION_ID,
@@ -26,7 +27,6 @@ import {
 } from "../tools/test-support/fake-engine.js"
 import { resolveDefinitionKeys } from "./definition-info.js"
 import { healthFeed, incidentsFeed, overviewFeed, processIncidentsFeed } from "./route-feeds.js"
-import { STATISTICS_FLOOR_MS } from "./statistics-floor.js"
 
 const NOW = Date.parse("2026-11-27T09:00:00.000Z")
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -65,7 +65,7 @@ describe("one statistics read per engine and caller for 30 s", () => {
       CTX,
     )
     const incidents = await incidentsFeed.read({ incidentType: "failedJob" }, resolve(), CTX)
-    vi.setSystemTime(NOW + STATISTICS_FLOOR_MS - 1)
+    vi.setSystemTime(NOW + FLOOR_MS - 1)
     const refreshed = await overviewFeed.read({}, resolve(), CTX)
 
     // The one read asks for the failed jobs beside the root incidents, for every view.
@@ -129,7 +129,7 @@ describe("one statistics read per engine and caller for 30 s", () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW })
     const { resolve, statisticsReads } = await worldEngine()
     await overviewFeed.read({}, resolve(), CTX)
-    vi.setSystemTime(NOW + STATISTICS_FLOOR_MS)
+    vi.setSystemTime(NOW + FLOOR_MS)
     await overviewFeed.read({}, resolve(), CTX)
     expect(statisticsReads()).toHaveLength(2)
   })

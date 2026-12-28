@@ -22,10 +22,8 @@
  * - `outsideAnyProcess` none: a cluster raises every incident in a process instance;
  *   `historyRecorded` null, since no cluster is asked.
  *
- * It stands on a floor of 30 s for every caller (owner decision Q9, `screenFloor`), unless a part
- * is missing (a failed count or name), until a write on the cluster (`dropOnWrite`, as Camunda 7's
- * health), and is as old as the older of its list of processes and its scan, which it names
- * (`fetchedAt`) and ages from (`readAt`).
+ * It stands on a floor every caller shares (`floor`), and is as old as the older of its list of
+ * processes and its scan, which it names (`fetchedAt`).
  */
 
 import {
@@ -41,17 +39,15 @@ import {
   type ScannedIncident,
   scannedIncidents,
 } from "../../lib/engine/cluster-judgement.js"
+import { enrichment, floor, type FloorReading } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { EngineHealthData } from "../../view-models.health.js"
 import { type ClusterIncidentScan, scanClusterFiltered } from "../cluster-incident-scan.js"
 import { HOUR_MS } from "../cluster-scan.js"
 import { DAY_MS } from "../engine-reads.js"
 import { processIdOf } from "../health-processes.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
-import { screenFloor } from "../screens/screen-floor.js"
 import { clusterCauses, processOfVersion } from "./cluster-causes.js"
-import { enrichment, type Missed } from "./enrichment.js"
 
 /** How the overview of a cluster decides its `status`, in words, by `thresholds`. */
 function clusterHealthRule(thresholds: VerdictThresholds): string {
@@ -61,19 +57,6 @@ function clusterHealthRule(thresholds: VerdictThresholds): string {
     "null where it lists no process to the server, none deployed or a client without read rights."
   )
 }
-
-/** A health and whether a part of it is missing, which the floor then keeps for no one. */
-interface Built {
-  readonly health: EngineHealthData
-  readonly complete: boolean
-}
-
-const healthFloor = screenFloor<Built>({
-  keep: ({ complete }) => complete,
-  // The health's time is its older read's (`fetchedAt`): it ages with that read.
-  readAt: ({ health }) => Date.parse(health.fetchedAt),
-  dropOnWrite: true,
-})
 
 /** The instant of an incident. */
 const at = (incident: ScannedIncident) => Date.parse(incident.createdAt)
@@ -92,11 +75,11 @@ function raisedSince(
 const valueOf = (count: InstanceCount | null) => (count === null ? null : count.count)
 
 /** The instances started and ended in the last 24 hours before `nowMs`. */
-async function dayCounts(runtime: ProcessRuntime, nowMs: number, missed: Missed) {
+async function dayCounts(runtime: ProcessRuntime, nowMs: number) {
   const since = IsoTimestamp(new Date(nowMs - DAY_MS).toISOString())
   const [started, ended] = await Promise.all([
-    enrichment(runtime.countInstances({ startedAfter: since }), missed),
-    enrichment(runtime.countInstances({ endedAfter: since }), missed),
+    enrichment(runtime.countInstances({ startedAfter: since })),
+    enrichment(runtime.countInstances({ endedAfter: since })),
   ])
   return { started, ended }
 }
@@ -172,58 +155,38 @@ function summaryOf({ judged, scan, scannedAt, incidents, definitions, day }: Jud
   }
 }
 
-/** How the health is read: when it began, and the runtime of the call where it holds one. */
-interface HealthRead {
-  readonly now?: () => Date
-  /** The call's runtime, which its other reads share (the cockpit's start, the overview beside it). */
-  readonly runtime?: ProcessRuntime
-}
-
-async function build(
-  engine: ResolvedContractEngine,
+/** The health of a cluster by `thresholds`. */
+async function healthOf(
+  { engine, runtime, sentAt }: FloorReading<ResolvedContractEngine>,
   thresholds: VerdictThresholds,
-  { now = () => new Date(), runtime: call }: HealthRead,
-): Promise<Built> {
-  const runtime = partOf(engine, call)
-  const nowMs = now().getTime()
-  const missed: Missed = { part: false }
+): Promise<EngineHealthData> {
   // The day's counts, which the health does without, ask first: where the parts share a read that
   // fails (the cluster's version), they fail, and the processes and the scan, which waited on that
   // read, read it once themselves (`partOf`).
-  const [day, { asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
-    dayCounts(runtime, nowMs, missed),
-    readEngineProcesses(engine, { now, runtime }),
-    scanClusterFiltered(engine, {}, { now, runtime }),
+  const [day, { definitions }, { scan, asOf: scannedAt }] = await Promise.all([
+    dayCounts(runtime, sentAt.getTime()),
+    readEngineProcesses(engine),
+    scanClusterFiltered(engine, {}),
   ])
   const incidents = scannedIncidents(scan)
   const judged = judgeCluster({ definitions, keys: [], incidents, thresholds })
-  const clusters = await clusterCauses(
-    engine,
-    runtime,
-    { scanned: incidents, whole: !scan.truncated, definitions },
-    missed,
-  )
-  const health: EngineHealthData = {
+  const clusters = await clusterCauses(engine, runtime, {
+    scanned: incidents,
+    whole: !scan.truncated,
+    definitions,
+  })
+  return {
     status: judged.status,
     statusRule: clusterHealthRule(thresholds),
     summary: summaryOf({ judged, scan, scannedAt, incidents, definitions, day }),
     clusters,
-    fetchedAt: new Date(Math.min(asOf.getTime(), scannedAt.getTime())).toISOString(),
+    fetchedAt: sentAt.toISOString(),
     engineId: engine.engineId,
   }
-  return { health, complete: !missed.part }
 }
 
 /**
- * The overview's health of the cluster `engine` by `thresholds`, read at `now`: one build in the
- * floor's 30 s for every caller, through a part of the call's `runtime` where it names one, else
- * through one runtime of its own.
+ * The overview's health of a cluster by `thresholds`, on its floor: its reads share the one runtime
+ * of the call with the call's others (the cockpit's start, the overview beside it).
  */
-export async function buildClusterHealthData(
-  engine: ResolvedContractEngine,
-  thresholds: VerdictThresholds,
-  read: HealthRead = {},
-): Promise<EngineHealthData> {
-  const built = await healthFloor(engine, { thresholds }, () => build(engine, thresholds, read))
-  return built.health
-}
+export const buildClusterHealthData = floor(healthOf)

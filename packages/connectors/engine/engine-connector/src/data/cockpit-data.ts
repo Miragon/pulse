@@ -41,7 +41,8 @@ import {
   resolveDefinitionKeys,
 } from "./definition-info.js"
 import { enginePortFor } from "../lib/core-adapter/engine-port.js"
-import { countOf, optional, rowsOf } from "./engine-reads.js"
+import { enrichment } from "../lib/engine/floor.js"
+import { countOf, rowsOf } from "./engine-reads.js"
 import { instanceReads, type RawInstance } from "./instance-list-reads.js"
 import {
   latestOfList,
@@ -184,7 +185,7 @@ async function rowKeyResolver(
     client,
     page.map((i) => i.definitionId),
   )
-  return (await optional(keys)) ?? definitionKeyInId
+  return (await enrichment(keys)) ?? definitionKeyInId
 }
 
 /**
@@ -197,7 +198,7 @@ async function startTimesOf(
   pageIds: string[],
 ): Promise<ReadonlyMap<string, string>> {
   if (pageIds.length === 0) return new Map()
-  const rows = await optional(
+  const rows = await enrichment(
     queryHistoricProcessInstances({
       client,
       query: { maxResults: pageIds.length },

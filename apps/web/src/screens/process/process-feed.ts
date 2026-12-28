@@ -48,11 +48,12 @@ interface ProcessWebApp {
 
 /**
  * What the process feed answers: the process screen in the JSON form of `@miragon/pulse-screens`
- * (the numbers the editors' definition view shows), and the version in the engine's web app where
- * the engine's provider knows its address.
+ * (the numbers the editors' definition view shows), the version in the engine's web app where the
+ * engine's provider knows its address, and when the versions had answered.
  */
 export interface ProcessScreenFeed extends ProcessScreenData {
   readonly webApp: ProcessWebApp | null
+  readonly versionsAnsweredAt: string
 }
 
 /** What the variable names feed answers: the version's variable names and the refused kinds. */

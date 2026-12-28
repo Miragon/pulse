@@ -10,13 +10,12 @@
  * `diagram`), never a guess.
  */
 
-import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { InstanceScreenData } from "@miragon/pulse-screens"
 import { readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
+import { enrichment } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { buildInstanceScreenData } from "../screens/instance-screen-data.js"
-import { enrichment, type Missed } from "./enrichment.js"
 
 /** An element's name by its id in the instance's diagram; empty where it was not read. */
 export type ElementNames = Readonly<Record<string, string>>
@@ -36,8 +35,7 @@ async function namesOf(
   screen: InstanceScreenData,
 ): Promise<ElementNames> {
   if (!diagramRead(screen)) return {}
-  const missed: Missed = { part: false }
-  const xml = await enrichment(diagramXmlOf(engine, screen.instance.definition.id), missed)
+  const xml = await enrichment(diagramXmlOf(engine, screen.instance.definition.id))
   return xml === null ? {} : readBpmnNames(xml).elements
 }
 
@@ -49,9 +47,8 @@ export async function readClusterInstance(
   engine: ResolvedContractEngine,
   processInstanceId: string,
   now: () => Date,
-  runtime?: ProcessRuntime,
 ): Promise<ClusterInstanceRead> {
-  const screen = await buildInstanceScreenData(engine, processInstanceId, now, runtime)
+  const screen = await buildInstanceScreenData(engine, processInstanceId, now)
   return { screen, names: await namesOf(engine, screen) }
 }
 

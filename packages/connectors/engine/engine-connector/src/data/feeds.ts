@@ -1,4 +1,3 @@
-import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { z } from "zod"
 import { activityIncidentsPageShape, activityStatisticsShape } from "../feed-contracts.js"
 import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
@@ -9,6 +8,7 @@ import {
   type RuntimeEngine,
   resolveRuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
+import { edgeView, type TimedAtTop } from "../lib/engine/floor.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { type EngineMark, engineServing } from "../lib/engine/served-engines.js"
 import { BOARD_ID, type BoardFiles } from "../board-files.js"
@@ -56,14 +56,9 @@ import {
 
 export type FeedInput<TShape extends z.ZodRawShape> = z.output<z.ZodObject<TShape>>
 
-/**
- * What a read needs besides its engine: the deployment's health thresholds, and the runtime the
- * call read through before the read where it holds one (a start rerouted to another route's view),
- * which the read reads through too.
- */
+/** What a read needs besides its engine: the deployment's health thresholds. */
 export interface ReadContext {
   healthThresholds: VerdictThresholds
-  runtime?: ProcessRuntime
 }
 
 /** An app-only JSON feed: the widget's refresh, paging and navigation. */
@@ -78,9 +73,13 @@ export interface DataFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TData = 
   read(input: FeedInput<TShape>, engine: ResolvedEngine, ctx: ReadContext): Promise<TData>
 }
 
-const dataFeed = <TShape extends z.ZodRawShape, TData extends object>(
-  feed: DataFeed<TShape, TData>,
-) => feed
+/** A feed of the Camunda 7 REST API, its answer a view (`edgeView`). */
+export const dataFeed = <TShape extends z.ZodRawShape, TData extends object>(
+  feed: DataFeed<TShape, TData & TimedAtTop<TData>>,
+): DataFeed<TShape, TData> => ({
+  ...feed,
+  read: (input, engine, ctx) => edgeView(() => feed.read(input, engine, ctx)),
+})
 
 /** What a feed that names its own engines reads with. */
 export interface NamedReadContext {
@@ -149,15 +148,16 @@ export interface ContractFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TDat
 }
 
 /**
- * A contract feed whose failed read says the contract's failure and the hint it carries, on an
- * engine of any dialect (`contractToolError`): a diagram's XML, the web app's screens.
+ * A contract feed whose answer is a view (`edgeView`) and whose failed read says the contract's
+ * failure and the hint it carries, on an engine of any dialect (`contractToolError`): a diagram's
+ * XML, the web app's screens.
  */
 export const contractFeed = <TShape extends z.ZodRawShape, TData extends object>(
-  feed: ContractFeed<TShape, TData>,
+  feed: ContractFeed<TShape, TData & TimedAtTop<TData>>,
 ): ContractFeed<TShape, TData> => ({
   ...feed,
   read: (input, engine, ctx) =>
-    feed.read(input, engine, ctx).catch((error: unknown) => {
+    edgeView(() => feed.read(input, engine, ctx)).catch((error: unknown) => {
       throw contractToolError(error)
     }),
 })

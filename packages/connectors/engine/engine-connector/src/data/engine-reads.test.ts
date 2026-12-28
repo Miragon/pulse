@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { countOf, optional, rowsOf } from "./engine-reads.js"
+import { countOf, rowsOf } from "./engine-reads.js"
 
 // The reads every builder goes through; which of them is primary is `honest-numbers.test.ts`.
 
@@ -14,10 +14,5 @@ describe("engine-reads", () => {
     expect(rowsOf([1])).toEqual([1])
     expect(() => rowsOf({})).toThrow(/without a list/)
     expect(() => rowsOf(undefined)).toThrow(/without a list/)
-  })
-
-  it("an enrichment read degrades to null", async () => {
-    await expect(optional(Promise.reject(new Error("boom")))).resolves.toBeNull()
-    await expect(optional(Promise.resolve("x"))).resolves.toBe("x")
   })
 })

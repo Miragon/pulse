@@ -26,7 +26,6 @@ import type { ClusterProcess, EngineHealthCluster } from "../../view-models.heal
 import { truncateMessage } from "../../lib/mcp/failure-text.js"
 import { elementNameIn, namesOfVersions } from "../definition-info.js"
 import { ProcessTally, processIdOf } from "../health-processes.js"
-import type { Missed } from "./enrichment.js"
 
 /** The causes the overview shows, as Camunda 7's. */
 const MAX_CAUSES = 6
@@ -76,19 +75,17 @@ export interface CausesInput {
   readonly definitions: readonly DefinitionSummary[]
 }
 
-/** The top causes of `input` on `engine`, named through `runtime`; a failed name marks `missed`. */
+/** The top causes of `input` on `engine`, named through `runtime`. */
 export async function clusterCauses(
   engine: ResolvedContractEngine,
   runtime: ProcessRuntime,
   { scanned, whole, definitions }: CausesInput,
-  missed: Missed,
 ): Promise<EngineHealthCluster[]> {
   const top = causesOf(scanned).slice(0, MAX_CAUSES)
   const names = await namesOfVersions(
     engine,
     runtime,
     top.map(({ members }) => members[0]?.definition.id),
-    missed,
   )
   const latest = latestNamesOf(definitions)
   return top.map(({ cause, members }) => {

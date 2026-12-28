@@ -17,8 +17,8 @@
  * a cluster cannot answer, an offset (`firstResult` past the first page, or beside `after`) and a
  * page of another size than 50, is refused with words before anything is read, never dropped. The
  * list pages by the cursor of the page before (`after`, from its `next`). Its first page with its
- * counts stands on the floor of 30 s per engine and arguments every caller shares
- * (`screen-floor.ts`); a later page is read anew, its counts with it.
+ * counts stands on a floor every caller shares (`floor`); a later page is read anew, its counts
+ * with it.
  */
 
 import {
@@ -26,13 +26,13 @@ import {
   type InstanceId,
   type JobSummary,
   PageCursor,
-  type ProcessRuntime,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
 import { JobList, type JobListModel, type JobScope } from "@miragon/pulse-screens/builder"
 import type { JobsFeedArgs } from "../../feed-contracts.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { floor, type Reading, view } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { JobPanelData, ListTenant } from "../../view-models.js"
 import {
   elementNameIn,
@@ -41,7 +41,6 @@ import {
   processNameIn,
 } from "../definition-info.js"
 import { listedProcessOf, UnknownProcessError } from "../screens/listed-process.js"
-import { screenFloor } from "../screens/screen-floor.js"
 
 type Job = JobPanelData["jobs"][number]
 
@@ -79,29 +78,26 @@ function refuseUnanswerable(engine: ResolvedContractEngine, args: JobsFeedArgs) 
   }
 }
 
-/** The tenant a list of a key's jobs is narrowed to: only beside a key, as on Camunda 7. */
-function tenantOf(args: JobsFeedArgs): ListTenant | undefined {
-  return args.processDefinitionKey ? args.onlyTenant : undefined
+/** The jobs a page lists: its key's, narrowed to a tenant only beside a key, as on Camunda 7. */
+interface JobsAsked {
+  readonly processDefinitionKey: string | undefined
+  readonly onlyTenant: ListTenant | undefined
+  readonly failedOnly: boolean
+  /** The cursor of the page before; none for the first page. */
+  readonly after?: string | undefined
 }
 
 /**
- * The jobs `args` scope on `engine` over `runtime`: the whole engine's without a key; a key's in
- * every tenant, or in the one the view names, refused where the cluster has no version of it there.
+ * The jobs `asked` scopes on `engine`: the whole engine's without a key; a key's in every tenant,
+ * or in the one the view names, refused where the cluster has no version of it there.
  */
 async function scopeOf(
   engine: ResolvedContractEngine,
-  runtime: ProcessRuntime,
-  args: JobsFeedArgs,
+  { processDefinitionKey: key, onlyTenant, after }: JobsAsked,
 ): Promise<JobScope> {
-  const key = args.processDefinitionKey
   if (!key) return {}
-  const onlyTenant = tenantOf(args)
   const tenantId = typeof onlyTenant === "string" ? onlyTenant : undefined
-  const listed = await listedProcessOf(engine, runtime, {
-    process: key,
-    tenantId,
-    after: args.after,
-  })
+  const listed = await listedProcessOf(engine, { process: key, tenantId, after })
   if (onlyTenant === null && listed.tenantId !== null) {
     throw new UnknownProcessError(key, null, engine.engineId)
   }
@@ -109,24 +105,22 @@ async function scopeOf(
   return onlyTenant === undefined ? { bpmnProcessId } : { bpmnProcessId, tenantId: listed.tenantId }
 }
 
-/** The page and the counts of `args` on `engine`, read at `now` through `runtime`. */
+/** The page `asked` names and the counts beside it. */
 async function readJobs(
-  engine: ResolvedContractEngine,
-  runtime: ProcessRuntime,
-  args: JobsFeedArgs,
-  now: () => Date,
+  { engine, runtime }: Reading<ResolvedContractEngine>,
+  asked: JobsAsked,
 ): Promise<JobListModel> {
-  const scope = await scopeOf(engine, runtime, args)
-  const segment = args.failedOnly === true ? "withoutRetries" : "all"
-  const after = args.after === undefined ? {} : { after: PageCursor(args.after) }
-  return JobList.read(engine.engineId, { scope, segment, ...after }, runtime, now)
+  const scope = await scopeOf(engine, asked)
+  const segment = asked.failedOnly ? "withoutRetries" : "all"
+  const after = asked.after === undefined ? {} : { after: PageCursor(asked.after) }
+  return JobList.read(engine.engineId, { scope, segment, ...after }, runtime, () => new Date())
 }
 
-/**
- * The first pages and their counts, kept 30 s per engine and arguments for every caller, until a
- * write on the cluster (`dropOnWrite`, as the jobs screen's first page goes).
- */
-const jobsFloor = screenFloor<JobListModel>({ dropOnWrite: true })
+/** The first pages with their counts, every caller's alike. */
+const firstPage = floor(readJobs)
+
+/** A later page: its cursor belongs to the first page read before it. */
+const laterPage = view(readJobs)
 
 /** The counts of `model` as the view shows them, a lower bound flagged where the cluster stopped. */
 function countedOf(model: JobListModel): Counted {
@@ -164,25 +158,21 @@ function jobOf(job: JobSummary, instanceId: InstanceId, names: NamesByDefinition
   }
 }
 
-/** The jobs of the cluster `engine` that `args` ask for, a first page read at `now`. */
+/** The jobs of the cluster `engine` that `args` ask for. */
 export async function buildClusterJobsData(
   engine: ResolvedContractEngine,
   args: JobsFeedArgs,
-  now: () => Date = () => new Date(),
 ): Promise<JobPanelData> {
   refuseUnanswerable(engine, args)
-  const runtime = runtimeOf(engine)
-  const read = () => readJobs(engine, runtime, args, now)
-  const asked = {
-    processDefinitionKey: args.processDefinitionKey,
-    onlyTenant: tenantOf(args),
-    failedOnly: args.failedOnly === true,
-  }
-  const model = args.after === undefined ? await jobsFloor(engine, asked, read) : await read()
+  const { processDefinitionKey, failedOnly, after } = args
+  const onlyTenant = processDefinitionKey ? args.onlyTenant : undefined
+  const asked = { processDefinitionKey, onlyTenant, failedOnly: failedOnly === true }
+  const model = await (after === undefined
+    ? firstPage(engine, asked)
+    : laterPage(engine, { ...asked, after }))
   // Enrichment: an unread diagram leaves the names null, never the rows.
   const versions = model.rows.map(({ definition }) => definition?.id)
-  const names = await namesOfVersions(engine, runtime, versions, { part: false })
-  const onlyTenant = asked.onlyTenant
+  const names = await namesOfVersions(engine, partOf(engine), versions)
   return {
     ...countedOf(model),
     next: model.next ?? null,
@@ -191,9 +181,9 @@ export async function buildClusterJobsData(
       job.instanceId === undefined ? [] : [jobOf(job, job.instanceId, names)],
     ),
     filters: {
-      processDefinitionKey: args.processDefinitionKey,
+      processDefinitionKey,
       ...(onlyTenant === undefined ? {} : { onlyTenant }),
-      failedOnly: args.failedOnly,
+      failedOnly,
     },
     fetchedAt: model.asOf.toISOString(),
     engineId: engine.engineId,

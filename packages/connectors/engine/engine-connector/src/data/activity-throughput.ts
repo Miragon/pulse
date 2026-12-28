@@ -10,7 +10,8 @@ import {
   tenantQuery,
   toEngineDate,
 } from "@miragon/pulse-c7-core"
-import { createCallerCache, oneAtATime } from "../lib/engine/per-engine.js"
+import { type Camunda7, floor, type Reading } from "../lib/engine/floor.js"
+import { oneAtATime } from "../lib/engine/per-engine.js"
 import type { ActivityThroughputActivity, ActivityThroughputData } from "../view-models.js"
 import { placeOnDiagram, readDiagramXml } from "./activity-diagram.js"
 import {
@@ -28,18 +29,10 @@ import { recordsHistory } from "./history-recorded.js"
 // where other definitions start far more, the planner reads the version's whole retained history
 // instead. Measured on PostgreSQL at 10 % and 30 % of 10,000 instances a day (2026-11-08): warm
 // about 0.25 s at 30 %, cold up to 4.7 s, and both grow with the window. Hence a fixed window, a
-// count first, one statistics read at a time per engine and a server cache for the hour.
+// count first, one statistics read at a time per engine and a floor for the hour.
 
 /** The window: fixed, since the work grows with it (90 days cost about twice what 30 do). */
 const THROUGHPUT_WINDOW_DAYS = 30
-/** How long one read answers for the same process and window, per engine client and caller. */
-const THROUGHPUT_CACHE_TTL_MS = HOUR_MS
-/**
- * Reads kept per engine client and caller, and the callers per engine client, the least recently
- * used going first: 128 reads per engine at most.
- */
-const THROUGHPUT_CACHE_ENTRIES = 8
-const THROUGHPUT_CACHE_CALLERS = 16
 /** Cohort counts in flight at once; the statistics themselves go one at a time per engine. */
 const COUNTS_AT_ONCE = 3
 /**
@@ -50,17 +43,6 @@ const COUNTS_AT_ONCE = 3
 const OLDER_VERSIONS_COUNTED = 6
 
 type Throughput = Omit<ActivityThroughputData, "engineId">
-
-/**
- * A caller's read of a process and window for the hour. One without its diagram, or without knowing
- * whether the engine records history, is kept for no one (`BuildRecord`), so the next open reads
- * that part again rather than showing elements without names until the hour ends.
- */
-const throughputCache = createCallerCache<Throughput>({
-  maxEntries: THROUGHPUT_CACHE_ENTRIES,
-  maxCallers: THROUGHPUT_CACHE_CALLERS,
-  ttlMs: THROUGHPUT_CACHE_TTL_MS,
-})
 
 /**
  * The start of a window of `days` before `nowMs`, rounded UP to the hour: it never spans more than
@@ -259,10 +241,20 @@ function countsPerElement(rows: HistoryStatsRow[]): Map<string, ElementCounts> {
   return byElement
 }
 
+/** The process a throughput reads: a key, in the tenant named, else the one the key names. */
+export interface ThroughputProcess {
+  readonly key: string
+  readonly tenantId?: string | undefined
+}
+
+/** A process and the now of the call, which its window counts back from. */
+interface ThroughputAsked extends ThroughputProcess {
+  readonly nowMs: number
+}
+
 async function readThroughput(
-  client: Client,
-  { key, tenantId }: ThroughputProcess,
-  nowMs: number,
+  { engine: { client } }: Reading<Camunda7>,
+  { key, tenantId, nowMs }: ThroughputAsked,
 ): Promise<Throughput> {
   // Primary: an unknown key or tenant is a not-found error, never a view of zeros.
   const process = await readProcessVersions(client, key, tenantId)
@@ -301,32 +293,37 @@ async function readThroughput(
     instanceCount: window.versions.reduce((sum, v) => sum + v.cohort, 0),
     uncountedInstances: window.uncounted,
     historyRecorded,
+    // The call's now, before the first of its reads, none of which stands on an older one.
     readAt: new Date(nowMs).toISOString(),
     activities,
   }
 }
 
-/** The process a throughput reads: a key, in the tenant named, else the one the key names. */
-export interface ThroughputProcess {
-  readonly key: string
-  readonly tenantId?: string | undefined
-}
+/**
+ * The answers of an hour, one per process and window: one without its diagram, or without knowing
+ * whether the engine records history, is kept for no one, so the next open reads that part again
+ * rather than showing elements without names until the hour ends.
+ */
+const throughputFloor = floor(readThroughput, {
+  by: ({ nowMs, ...process }) => ({
+    ...process,
+    window: windowStart(nowMs, THROUGHPUT_WINDOW_DAYS),
+  }),
+  lasts: HOUR_MS,
+  outlivesWrites: true,
+  holds: { callers: 16 },
+})
 
 /**
  * The process flow's "Throughput": what the instances of one process (a key in one tenant)
  * started in the last 30 days passed at each element, every version of it that started any summed
- * onto its latest diagram. Kept per engine client, caller, key, tenant asked for and window for the
- * hour, so only the first open of a process per hour and replica reads the engine; a failed read is
- * not kept.
+ * onto its latest diagram. On its floor for the hour, so only the first open of a process per
+ * caller, hour and replica reads the engine.
  */
 export function readActivityThroughput(
   client: Client,
-  process: ThroughputProcess,
+  { key, tenantId }: ThroughputProcess,
   nowMs: number,
 ): Promise<Throughput> {
-  const window = windowStart(nowMs, THROUGHPUT_WINDOW_DAYS)
-  const asked = [process.key, process.tenantId ?? null, window]
-  return throughputCache(client, JSON.stringify(asked), () =>
-    readThroughput(client, process, nowMs),
-  )
+  return throughputFloor({ client }, { key, tenantId, nowMs })
 }

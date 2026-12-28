@@ -58,8 +58,11 @@ export function c8StatusServer(engine: string, url: string, criticalIncidents?: 
     /** A process's numbers over the last 14 days, by day in UTC (#767, B4). */
     stats: (processDefinitionKey: string) =>
       read(ENGINE_PROCESS_STATS, { processDefinitionKey, bucket: "day" }),
-    /** The web app's process screen of a process at its latest version. */
-    screen: (process: string) => read(ENGINE_SCREEN_PROCESS_DATA, { process }),
+    /** The web app's process screen of a process at its latest version, but for how long it read. */
+    screen: async (process: string): Promise<unknown> => {
+      const screen = await read(ENGINE_SCREEN_PROCESS_DATA, { process })
+      return { ...(screen as object), versionsAnsweredAt: undefined }
+    },
   }
 }
 

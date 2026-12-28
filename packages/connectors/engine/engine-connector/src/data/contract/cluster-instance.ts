@@ -27,7 +27,6 @@
  * cluster does not know fails with the screen's refusal (`UNKNOWN_INSTANCE`).
  */
 
-import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type {
   IncidentCardData,
   InstanceScreenData,
@@ -158,8 +157,9 @@ function valueOf({ valueJson, truncated }: VariableRowData): VariableValue {
   let value: unknown = valueJson
   try {
     value = JSON.parse(valueJson)
-  } catch {
+  } catch (error) {
     // A cut value is no JSON: its start shows as it is.
+    if (!(error instanceof SyntaxError)) throw error
   }
   if (truncated) return { value, truncated: true }
   return JSON.stringify(value) === valueJson ? { value } : { value, json: valueJson }
@@ -201,23 +201,16 @@ function headOf(screen: InstanceScreenData) {
   }
 }
 
-/** How the instance is read: when it began, and the runtime of the call where it holds one. */
-interface InstanceRead {
-  readonly now?: () => Date
-  /** The runtime the call read through before (a rerouted start's); else one of its own. */
-  readonly runtime?: ProcessRuntime
-}
-
 /**
- * The cockpit's instance `processInstanceId` on the cluster `engine`, read at `now` through the
- * call's `runtime` where it names one.
+ * The cockpit's instance `processInstanceId` on the cluster `engine`, read at `now` through the one
+ * runtime of the call, a rerouted start's incident among its reads.
  */
 export async function buildClusterInstanceData(
   engine: ResolvedContractEngine,
   { processInstanceId }: { processInstanceId: string },
-  { now = () => new Date(), runtime }: InstanceRead = {},
+  now: () => Date = () => new Date(),
 ): Promise<InstanceDetailData> {
-  const { screen, names } = await readClusterInstance(engine, processInstanceId, now, runtime)
+  const { screen, names } = await readClusterInstance(engine, processInstanceId, now)
   const read = diagramRead(screen)
   const tasks = screen.waits
     .filter((wait) => wait.kind === "userTask" && wait.liesIn === null)

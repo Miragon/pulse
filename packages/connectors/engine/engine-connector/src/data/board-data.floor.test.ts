@@ -28,8 +28,8 @@ import {
   startFakeEngine,
 } from "../tools/test-support/fake-engine.js"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
+import { FLOOR_MS } from "../lib/engine/floor.js"
 import { cachedBoardData } from "./board-data.js"
-import { BOARD_FLOOR_MS } from "./board-floor.js"
 import { DEGRADE, worldBoard, worldResolver } from "./honest-numbers.test-support.js"
 
 const runtimes = vi.hoisted(() => ({ countsAreLowerBounds: false }))
@@ -97,7 +97,7 @@ describe("cachedBoardData keeps a build per caller and board for 30 seconds", ()
     const reads = engine.requests.length
     expect(reads).toBeGreaterThan(0)
 
-    vi.setSystemTime(Date.now() + BOARD_FLOOR_MS - 1)
+    vi.setSystemTime(Date.now() + FLOOR_MS - 1)
     expect(await cachedBoardData(board, resolve)).toBe(first)
     expect(engine.requests).toHaveLength(reads)
 

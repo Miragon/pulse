@@ -13,8 +13,9 @@ import { getIncident, getIncidents, getProcessInstances } from "@miragon/pulse-c
 import type { IncidentInstance, IncidentRootCause } from "../view-models.js"
 import type { EngineProvider } from "../engine-provider.js"
 import { buildInstanceCockpitUrl } from "../lib/engine/cockpit-url.js"
+import { enrichment } from "../lib/engine/floor.js"
 import { elementNameIn, fetchNamesByDefinition } from "./definition-info.js"
-import { INCIDENT_SCAN_LIMIT, optional, rowsOf } from "./engine-reads.js"
+import { INCIDENT_SCAN_LIMIT, rowsOf } from "./engine-reads.js"
 
 /**
  * The newest {@link INCIDENT_SCAN_LIMIT} open incidents: enrichment only, and a
@@ -120,7 +121,7 @@ export function scanFacts(groupRows: IncidentRow[], options: { fullyScanned: boo
   }
 }
 
-/** ONE read for the page; propagates, so enrichment callers wrap it in `optional(...)`. */
+/** ONE read for the page; propagates, so enrichment callers wrap it in `enrichment(...)`. */
 export async function fetchBusinessKeys(
   client: Client,
   instanceIds: Iterable<string | null | undefined>,
@@ -158,8 +159,7 @@ type RootIncident = RawRootIncident & { id: string; processInstanceId: string }
  * ENRICHMENT, a page's copies (a call activity's copy of a called instance's incident, which holds
  * no message of its own): each root incident once, by its id, since the engine filters incidents by
  * one id only (at most {@link ROOT_CAUSE_READS}, {@link PARALLEL} at a time). Keyed by the copy's
- * id; a copy whose root is unread is left out, so its message shows "—", never a guess; a failed
- * read misses a part of the build over `client` (`optional`).
+ * id; a copy whose root is unread is left out, so its message shows "—", never a guess.
  */
 export async function fetchRootIncidents(
   client: Client,
@@ -171,7 +171,7 @@ export async function fetchRootIncidents(
   })
   const rootIds = [...new Set(copies.map((copy) => copy.rootId))].slice(0, ROOT_CAUSE_READS)
   const read = await mapLimit(rootIds, PARALLEL, (id) =>
-    optional(getIncident({ client, path: { id } }) as Promise<RawRootIncident>, client),
+    enrichment(getIncident({ client, path: { id } }) as Promise<RawRootIncident>),
   )
   const roots = read.filter((root): root is RootIncident => !!root?.id && !!root.processInstanceId)
   const byRoot = new Map(roots.map((root) => [root.id, root]))

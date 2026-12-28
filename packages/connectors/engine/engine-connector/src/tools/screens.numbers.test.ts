@@ -241,7 +241,12 @@ describe.each([
     // The engine and process screens stand on the feeds' floor: the tool asks the engine nothing.
     expect(engine.seen).toHaveLength(read)
     expect({ ...engineTool.data, webApp: engineFeed.webApp }).toEqual(engineFeed)
-    expect({ ...processTool.data, webApp: processFeed.webApp }).toEqual(processFeed)
+    const { versionsAnsweredAt } = processFeed
+    expect({
+      ...processTool.data,
+      webApp: processFeed.webApp,
+      versionsAnsweredAt,
+    }).toEqual(processFeed)
     // An instance stands on no floor, as its feed does; its form is the feed's without its extras.
     const instanceFeed = feedPayload<Record<string, unknown>>(
       await call(ENGINE_SCREEN_INSTANCE_DATA, { instance: instanceId }),

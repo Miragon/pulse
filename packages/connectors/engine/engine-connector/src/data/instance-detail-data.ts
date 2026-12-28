@@ -6,6 +6,7 @@ import { buildTaskFormSchema } from "../lib/bpmn/task-form-schema.js"
 import { collectActiveActivityIds, collectIncidentActivityIds } from "../lib/bpmn/activity-tree.js"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { buildInstanceCockpitUrl } from "../lib/engine/cockpit-url.js"
+import { enrichment } from "../lib/engine/floor.js"
 import type { EngineProvider } from "../engine-provider.js"
 import {
   type DefinitionById,
@@ -14,7 +15,6 @@ import {
   fetchDefinitionsById,
   fetchDefinitionXml,
 } from "./definition-info.js"
-import { optional } from "./engine-reads.js"
 import { fetchRootCauses } from "./incident-scan.js"
 import { type HistoricHead, type InstanceReads, readInstance } from "./instance-reads.js"
 
@@ -26,7 +26,7 @@ type InstanceUrls = { baseUrl: string; cockpitUrl?: string; provider: EngineProv
  * them): on history level none, or when the read fails, both are null, never a guess.
  */
 async function readHistoricInstance(client: Client, id: string): Promise<HistoricHead> {
-  const historic = await optional(getHistoricProcessInstance({ client, path: { id } }))
+  const historic = await enrichment(getHistoricProcessInstance({ client, path: { id } }))
   return {
     callerInstanceId: historic?.superProcessInstanceId || null,
     startTime: historic?.startTime || null,
@@ -39,11 +39,10 @@ async function readBpmnXml(
   definitionId: string | undefined,
 ): Promise<{ bpmnXml: string | null; unreadable: boolean }> {
   if (!definitionId) return { bpmnXml: null, unreadable: false }
-  try {
-    return { bpmnXml: await fetchDefinitionXml(client, definitionId), unreadable: false }
-  } catch {
-    return { bpmnXml: null, unreadable: true }
-  }
+  const read = await enrichment(
+    fetchDefinitionXml(client, definitionId).then((bpmnXml) => ({ bpmnXml, unreadable: false })),
+  )
+  return read ?? { bpmnXml: null, unreadable: true }
 }
 
 /**
@@ -77,7 +76,7 @@ async function instanceProcess(
     version: definitionVersionFromId(definitionId),
   }
   if (inId.key !== null && !instanceTenantId) return inId
-  const byId = await optional(fetchDefinitionsById(client, [definitionId]))
+  const byId = await enrichment(fetchDefinitionsById(client, [definitionId]))
   return processOfRead(byId?.get(definitionId), inId)
 }
 
@@ -169,7 +168,7 @@ function withForms(
       // engine_get_task_form, which fails loudly.
       formSchema: unreadable
         ? null
-        : await buildTaskFormSchema(client, task.id, { task, bpmnXml }).catch(() => null),
+        : await enrichment(buildTaskFormSchema(client, task.id, { task, bpmnXml })),
     })),
   )
 }

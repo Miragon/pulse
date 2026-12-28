@@ -13,6 +13,7 @@ import {
   type ResolvedContractEngine,
   type ResolvedEngine,
 } from "../lib/engine/resolve-engine.js"
+import { edgeView, enrichment, type TimedAtTop } from "../lib/engine/floor.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { pagingShape } from "../schemas/index.js"
 import {
@@ -96,7 +97,8 @@ type RouteFeedParts<TShape extends z.ZodRawShape, TData> = Omit<
 
 /**
  * A route's feed over its Camunda 7 builder and, where its mark serves another dialect, its mapper:
- * its read dispatches on the engine the call resolved. A Camunda 7 engine's failure it says as the
+ * its read dispatches on the engine the call resolved, its answer a view of it (`edgeView`), so it
+ * names its oldest read whoever built it. A Camunda 7 engine's failure it says as the
  * builder threw it, so its text stays the builder's; another dialect's as the contract's
  * (`contractToolError`: its failure as its code, the hint after its message), as the screen feeds
  * say it, so `engine_open_cockpit` and the feed say it alike. An engine of another dialect without
@@ -106,18 +108,18 @@ export function routeFeed<TShape extends z.ZodRawShape, TData extends object>({
   c7,
   contract,
   ...feed
-}: RouteFeedParts<TShape, TData>): ContractFeed<TShape, TData> {
+}: RouteFeedParts<TShape, TData & TimedAtTop<TData>>): ContractFeed<TShape, TData> {
   return {
     ...feed,
     engines: "contract",
     read: (input, engine, ctx) => {
-      if ("client" in engine) return c7(input, engine, ctx)
+      if ("client" in engine) return edgeView(() => c7(input, engine, ctx))
       if (contract === undefined) {
         return Promise.reject(
           new EngineDialectNotServedError(engine.engineId, engine.backend, feed.dialects),
         )
       }
-      return contract(input, engine, ctx).catch((error: unknown) => {
+      return edgeView(() => contract(input, engine, ctx)).catch((error: unknown) => {
         throw contractToolError(error)
       })
     },
@@ -132,8 +134,7 @@ export const overviewFeed = routeFeed({
   dialects: EVERY_DIALECT,
   shape: {},
   c7: (_, { client, engineId }) => buildCockpitDashboardData(client, engineId),
-  contract: (_, engine, { healthThresholds, runtime }) =>
-    buildClusterOverviewData(engine, healthThresholds, { runtime }),
+  contract: (_, engine, { healthThresholds }) => buildClusterOverviewData(engine, healthThresholds),
 })
 
 export const healthFeed = routeFeed({
@@ -145,8 +146,7 @@ export const healthFeed = routeFeed({
   shape: {},
   c7: (_, { client, engineId }, { healthThresholds }) =>
     cachedEngineHealthData(client, engineId, healthThresholds),
-  contract: (_, engine, { healthThresholds, runtime }) =>
-    buildClusterHealthData(engine, healthThresholds, { runtime }),
+  contract: (_, engine, { healthThresholds }) => buildClusterHealthData(engine, healthThresholds),
 })
 
 export const clusterDetailFeed = routeFeed({
@@ -180,21 +180,17 @@ function byConditions({ businessKey, variables }: InstanceConditionsArgs): boole
 /**
  * The name of the key's process as the unfiltered list names it: the engine names a definition
  * from `<process>` only, the diagram's pool names it better (`nameUnnamedDefinitions`), which the
- * shared screens' list, a cluster's, does not read. Enrichment: a failed read leaves it null.
+ * shared screens' list, a cluster's, does not read.
  */
 async function processNameOf(
   { client }: ResolvedEngine,
   args: ProcessInstancesFeedArgs,
 ): Promise<string | null> {
-  try {
-    const latest = await latestOfList(client, args.processDefinitionKey, tenantOfList(args))
-    if (latest === null) return null
-    if (latest.name) return latest.name
-    const [named] = await nameUnnamedDefinitions(client, [latest])
-    return named?.name ?? null
-  } catch {
-    return null
-  }
+  const latest = await latestOfList(client, args.processDefinitionKey, tenantOfList(args))
+  if (latest === null) return null
+  if (latest.name) return latest.name
+  const [named] = await nameUnnamedDefinitions(client, [latest])
+  return named?.name ?? null
 }
 
 /**
@@ -208,7 +204,7 @@ async function c7Instances(args: ProcessInstancesFeedArgs, engine: ResolvedEngin
       throw contractToolError(error)
     })
     if (data.processDefinitionName !== null) return data
-    return { ...data, processDefinitionName: await processNameOf(engine, args) }
+    return { ...data, processDefinitionName: await enrichment(processNameOf(engine, args)) }
   }
   if (args.after !== undefined) {
     throw new Error(
@@ -239,8 +235,7 @@ export const instanceDetailFeed = routeFeed({
   shape: { processInstanceId: z.string().describe("The process instance ID") },
   c7: (target, { client, engineId, ...urls }) =>
     buildInstanceDetailData(client, engineId, target, urls),
-  // A cluster's incident opened here read it through the call's runtime (`ReadContext.runtime`).
-  contract: (target, engine, { runtime }) => buildClusterInstanceData(engine, target, { runtime }),
+  contract: (target, engine) => buildClusterInstanceData(engine, target),
 })
 
 export const historyTimelineFeed = routeFeed({

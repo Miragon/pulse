@@ -119,6 +119,17 @@ describe("engine_activity_counts' floor on Camunda 7: no answer that misses a pa
   })
 })
 
+describe("engine_activity_counts' floor on Camunda 7: one answer of what was asked", () => {
+  it("answers alike whether the call names its engine or takes the only one", async () => {
+    const { engine, counts } = await countsEngine()
+    const read = await counts()
+
+    const sent = engine.requests.length
+    expect(await counts({ ...ARGS, engine: "fake" })).toEqual(read)
+    expect(engine.requests).toHaveLength(sent)
+  })
+})
+
 describe("engine_activity_counts' floor on Camunda 7: as old as its oldest read", () => {
   it("names and ages from a version's counts an earlier call read", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW })

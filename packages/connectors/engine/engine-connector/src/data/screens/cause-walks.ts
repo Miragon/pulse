@@ -1,12 +1,11 @@
 /**
  * A Camunda 7 engine's newest open root incidents for the cause list (#671, slice S5; the design's
  * 3.2): c8-core's walk of the contract's incident search (`walkClusterIncidents`, which walks any
- * runtime of the contract) over the engine's runtime (`runtimeOf`), as deep as I1 (b) sets, 2,000
- * incidents in pages of 500, c7-core's page, on a floor of its own keyed on the filter the walk
+ * runtime of the contract) over the engine's runtime, as deep as I1 (b) sets, 2,000 incidents in
+ * pages of 500, c7-core's page, on a floor of its own (`floor`) keyed on the whole filter the walk
  * pushes down (a process, a tenant, an element, a type, a time they were raised before): 30 s per
- * caller (`callerCacheKey`), at most 2 walks per caller and engine and 16 callers per engine
- * (`createOwnerCache`), each caller's apart, and gone for every caller after a write on the engine
- * (`dropOnWrite`). A walk keeps when it began.
+ * caller, at most 2 walks per caller and engine and 16 callers per engine, each caller's apart, and
+ * gone for every caller after a write on the engine. A walk keeps when it began.
  *
  * Each incident is kept compact: its ids (its job's too), its version, its element, its type, its
  * retries left, its time and its message cut at 300 characters, the length the list shows of it,
@@ -27,15 +26,11 @@ import {
   type Incident,
   IncidentCauses,
   type IncidentFilter,
-  type ProcessRuntime,
   RootCauses,
 } from "@miragon/pulse-engine-core"
 import type { IncidentScan } from "@miragon/pulse-screens/builder"
 import { walkClusterIncidents } from "../../lib/engine/cluster-judgement.js"
-import { createOwnerCache, runtimeEngineKey } from "../../lib/engine/per-engine.js"
-import type { ResolvedEngine } from "../../lib/engine/resolve-engine.js"
-import { incidentFilterKey } from "../cluster-incident-scan.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
+import { type Camunda7, floor, type FloorReading } from "../../lib/engine/floor.js"
 
 /** How deep a Camunda 7 engine's walk reads (I1 (b)): the depth its chat and verdict read. */
 export const CAMUNDA_7_WALK = { limit: 2_000, page: 500 } as const
@@ -46,26 +41,11 @@ const KEPT_MESSAGE = 300
 /** How engine-core's `RootCauses` knows a message's root cause line. */
 const CAUSED_BY = "Caused by: "
 
-/** The walks one caller keeps per engine, and the callers an engine keeps. */
-const WALKS_PER_CALLER = 2
-const CALLERS_PER_ENGINE = 16
-
 /** A walk of the newest open root incidents and when it began. */
 export interface TimedWalk {
   readonly scan: IncidentScan
   readonly asOf: Date
 }
-
-const walkFloor = createOwnerCache<TimedWalk>({
-  maxEntries: WALKS_PER_CALLER,
-  maxCallers: CALLERS_PER_ENGINE,
-  ttlMs: SCREEN_FLOOR_MS,
-  now: () => Date.now(),
-  dropOnWrite: true,
-})
-
-/** The floor's key of a walk by `filter`: its fields in one order, each where it is given. */
-const walkKeyOf = (filter: IncidentFilter): string => JSON.stringify(incidentFilterKey(filter))
 
 /**
  * `message` as a kept incident holds it: cut at KEPT_MESSAGE, its root cause line after the cut
@@ -100,29 +80,23 @@ export function keptIncident(incident: Incident): Incident {
   }
 }
 
-/** How a walk is read: the call's runtime, and the clock its time is read by. */
-interface WalkRead {
-  readonly runtime: ProcessRuntime
-  readonly now: () => Date
-}
-
 /**
- * The newest open root incidents of the Camunda 7 engine `engine` by `filter`, as deep as
- * CAMUNDA_7_WALK, each kept compact: one walk in the floor's 30 s per caller.
+ * The newest open root incidents of a Camunda 7 engine by a filter, as deep as CAMUNDA_7_WALK, each
+ * kept compact: one walk in the floor's 30 s per caller.
  */
-export function walkCamunda7(
-  engine: ResolvedEngine,
-  filter: IncidentFilter,
-  { runtime, now }: WalkRead,
-): Promise<TimedWalk> {
-  return walkFloor(runtimeEngineKey(engine), walkKeyOf(filter), async () => {
-    const asOf = now()
+export const walkCamunda7 = floor(
+  async (
+    { runtime, sentAt }: FloorReading<Camunda7>,
+    filter: IncidentFilter,
+  ): Promise<TimedWalk> => {
     const { items, truncated } = await walkClusterIncidents(runtime, filter, CAMUNDA_7_WALK)
-    return { scan: { items: items.map((incident) => keptIncident(incident)), truncated }, asOf }
-  })
-}
+    return {
+      scan: { items: items.map((incident) => keptIncident(incident)), truncated },
+      asOf: sentAt,
+    }
+  },
+  { holds: { answers: 2, callers: 16 } },
+)
 
-/** The walk this caller keeps of `filter` on `engine` (a cause's first page), where one is kept. */
-export function keptWalkFor(engine: ResolvedEngine, filter: IncidentFilter): TimedWalk | undefined {
-  return walkFloor.peek(runtimeEngineKey(engine), walkKeyOf(filter))
-}
+/** The walk this caller keeps of a filter on an engine (a cause's first page), where one is kept. */
+export const keptWalkFor = walkCamunda7.peek

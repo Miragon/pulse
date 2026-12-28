@@ -15,6 +15,7 @@ import {
   type EngineRegistry,
 } from "./resolve-engine.js"
 import { noteCall } from "./calls-before-writes.js"
+import { edgeView } from "./floor.js"
 import { dropAfterWrite, engineClientKey } from "./per-engine.js"
 import { engineParamShape, engineParamShapeFor } from "./with-engine.js"
 import { auditedEngineId, maskRequestCredential, refusedBeforeSending } from "./write-audit.js"
@@ -161,10 +162,8 @@ function engineArg(args: unknown): string | undefined {
 
 /**
  * After a write that answered or may have applied (`mayHaveApplied`), whose caller is told to check
- * the state before it writes again, on the engine it went to: the floors a write changes
- * (`dropOnWrite`: the definition statistics, the health, the engine screen's processes and the
- * incident list's first page among them; on a cluster its incident scan, its health, its jobs,
- * causes and counts too) drop that engine's entries for every caller, so the views the write
+ * the state before it writes again, on the engine it went to: every floor but those that say
+ * `outlivesWrites` (floor.ts) drops that engine's answers for every caller, so the views the write
  * invalidates count anew (`dropAfterWrite`): a Camunda 7 engine's by its client, a cluster's, which
  * every caller shares, by its backend (`runtimeEngineKey`).
  */
@@ -178,14 +177,14 @@ function afterWrite(registry: EngineRegistry, engineId: string): void {
  * Every registrar tool by its mark: registered only where a configured engine serves it (a write
  * only where one is writable), the `engine` placeholder's enum the engines it offers, and the
  * call-time net (`engineServing`) before the handler of every tool that goes to an engine, by an
- * `engine` field of any shape or as a write, so the net never hangs on the placeholder; after a
- * write that answered or may have applied, its engine's floors that a write changes go
- * (`afterWrite`); its audit line names the engine the call goes to, calls the net's refusals
- * refused and masks the request's credential where it is one, and the plan of a write that plans
- * names that engine and its environment, refusing as the net does with the audit line of a refused
- * write, its token bound to it and not to `engine`. A read without an `engine` field (the engine
- * list, which reads none) keeps its config as it is; a tool with its own `engine` field keeps that
- * field.
+ * `engine` field of any shape or as a write, so the net never hangs on the placeholder. What a read
+ * answers is one view (`edgeView`). After a write that answered or may have applied, its engine's
+ * floors that a write changes go (`afterWrite`); its audit line names the engine the call goes to,
+ * calls the net's refusals refused and masks the request's credential where it is one, and the plan
+ * of a write that plans names that engine and its environment, refusing as the net does with the
+ * audit line of a refused write, its token bound to it and not to `engine`. A read without an
+ * `engine` field (the engine list, which reads none) keeps its config as it is; a tool with its own
+ * `engine` field keeps that field.
  */
 export function withServedEngines(
   register: ToolRegistrar<EngineRegistry>,
@@ -223,12 +222,13 @@ export function withServedEngines(
       handler: async (reg, args, ctx) => {
         noteCall()
         const engineId = engineServing(engineArg(args), reg, mark)
+        if (mark.write !== true) return edgeView(async () => handler(reg, args, ctx))
         try {
           const result = await handler(reg, args, ctx)
-          if (mark.write === true) afterWrite(reg, engineId)
+          afterWrite(reg, engineId)
           return result
         } catch (error) {
-          if (mark.write === true && mayHaveApplied(error)) afterWrite(reg, engineId)
+          if (mayHaveApplied(error)) afterWrite(reg, engineId)
           throw error
         }
       },

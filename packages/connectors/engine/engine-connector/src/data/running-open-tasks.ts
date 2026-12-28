@@ -7,7 +7,7 @@
 
 import type { Client } from "@miragon/pulse-c7-client"
 import { tenantQuery } from "@miragon/pulse-c7-core"
-import { createCallerCache } from "../lib/engine/per-engine.js"
+import { type Camunda7, enrichment, floor, type Reading } from "../lib/engine/floor.js"
 import {
   type HeldElements,
   openTaskCountsOf,
@@ -15,30 +15,18 @@ import {
   type TaskScope,
 } from "./activity-open-tasks.js"
 import type { CockpitProcess } from "./cockpit-process.js"
-import { optional } from "./engine-reads.js"
-import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
-
-/** Processes a caller keeps the counts of per engine; past it the least recently read one's go. */
-const PROCESSES_PER_CALLER = 4
-
-/** Callers whose counts an engine keeps; past it the least recently active caller's go. */
-const CALLERS_PER_ENGINE = 16
 
 /**
- * The floor under them, as under the element counts beside them (`readElementCounts`): a caller's
- * same counts (the process's runs, the elements counted) within SCREEN_FLOOR_MS (30 s) get the
- * counts read before, so a Refresh within it reads nothing again, and a write to the engine drops
- * every caller's (`dropOnWrite`), so the counts a write changed are read anew. Per engine client
- * and caller, at most CALLERS_PER_ENGINE × PROCESSES_PER_CALLER (64) answers; a failed read is not
- * kept.
+ * The floor under them, as under the element counts beside them (`readElementCounts`): the counts
+ * of a process's runs at the elements counted, so a Refresh within its 30 s reads nothing again.
  */
-const openTasksFloor = createCallerCache<ReadonlyMap<string, number>>({
-  maxEntries: PROCESSES_PER_CALLER,
-  maxCallers: CALLERS_PER_ENGINE,
-  ttlMs: SCREEN_FLOOR_MS,
-  now: () => Date.now(),
-  dropOnWrite: true,
-})
+const openTasksFloor = floor(
+  (
+    { engine: { client } }: Reading<Camunda7>,
+    { runs, counted }: { readonly runs: TaskScope; readonly counted: readonly string[] },
+  ): Promise<ReadonlyMap<string, number>> => openTaskCountsOf(client, runs, counted),
+  { holds: { answers: 4, callers: 16 } },
+)
 
 /** The process's runs: its key's where it is alone, else its key's in its tenant. */
 function runsOf(process: CockpitProcess): TaskScope {
@@ -65,7 +53,5 @@ export async function readRunningOpenTasks(
   const diagram = { id: process.latest.id, xml }
   const counted = taskElementsOf(elements, diagram).sort((a, b) => a.localeCompare(b, "en"))
   if (counted.length === 0) return new Map()
-  const runs = runsOf(process)
-  const id = JSON.stringify([runs, counted])
-  return optional(openTasksFloor(client, id, () => openTaskCountsOf(client, runs, counted)))
+  return enrichment(openTasksFloor({ client }, { runs: runsOf(process), counted }))
 }

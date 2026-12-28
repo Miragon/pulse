@@ -64,12 +64,11 @@ export async function buildIncidentsDashboardData(
   client: Client,
   options: IncidentsDashboardOptions,
 ): Promise<IncidentsDashboardData> {
-  const startedAt = Date.now()
   const filter = {
     processDefinitionKeyIn: options.processDefinitionKey,
     incidentType: options.incidentType,
   }
-  const [scan, { rows, readAt }] = await Promise.all([
+  const [scan, { rows }] = await Promise.all([
     scanIncidents(client, filter),
     readStatistics(client),
   ])
@@ -104,8 +103,8 @@ export async function buildIncidentsDashboardData(
       processDefinitionKey: options.processDefinitionKey,
       incidentType: options.incidentType,
     },
-    // The older read's time: the statistics may answer from this caller's floor (30 s).
-    fetchedAt: new Date(Math.min(startedAt, readAt)).toISOString(),
+    // Its feed's edge view moves it back to the oldest read (route-feeds.ts).
+    fetchedAt: new Date().toISOString(),
     engineVendor: options.provider.branding.displayName,
   }
 }

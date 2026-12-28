@@ -42,6 +42,11 @@ describe("a cluster's value for the model", () => {
     expect(clusterValueOf(stored("text", "no JSON"))).toStrictEqual({ value: "no JSON" })
   })
 
+  it("gives a value nested too deep for the lossless parse as its text", () => {
+    const deep = `${"[".repeat(20_000)}${BEYOND_2_53}${"]".repeat(20_000)}`
+    expect(clusterValueOf(stored("deep", deep), true)).toStrictEqual({ value: deep })
+  })
+
   it("cuts a value past 2,000 characters as every read, its JSON's start its value", () => {
     const long = `{"orderId":${BEYOND_2_53},"note":"${"n".repeat(2_500)}"}`
     expect(clusterValueOf(stored("order", long))).toStrictEqual({
