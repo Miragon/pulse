@@ -72,9 +72,9 @@ import {
   scannedIncidents,
 } from "../../lib/engine/cluster-judgement.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
+import { type Reading, view } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type {
   IncidentsByProcess,
   ProcessElementCounts,
@@ -321,8 +321,8 @@ async function readsOf(call: Call, target: ClusterProcessTarget, missed: Missed)
   const ofKey = { bpmnProcessId: BpmnProcessId(key) }
   const [screen, listed, timed] = await Promise.all([
     screenOf(call, target),
-    readEngineProcesses(engine, { runtime }),
-    enrichment(scanClusterFiltered(engine, ofKey, { runtime }), missed),
+    readEngineProcesses(engine),
+    enrichment(scanClusterFiltered(engine, ofKey), missed),
   ])
   const { selected } = screen
   // A screen that found the process shows a version of it.
@@ -385,12 +385,12 @@ function scannedOf(scan: ClusterIncidentScan | null, process: Process) {
   }
 }
 
-/** The cockpit's process view of `target` on the cluster `engine`, read through one runtime. */
-export async function buildClusterProcessData(
-  engine: ResolvedContractEngine,
+/** The cockpit's process view of `target` on the cluster `engine`. */
+async function processDataOf(
+  call: Reading<ResolvedContractEngine>,
   target: ClusterProcessTarget,
 ): Promise<ProcessIncidentsData> {
-  const call: Call = { engine, runtime: runtimeOf(engine) }
+  const { engine } = call
   const reads = await readsOf(call, target, { part: false })
   const { process, screen, listed, scan, scannedAt, xml, counts } = reads
   const elements = counts === null ? null : elementCountsOf(counts)
@@ -428,3 +428,6 @@ export async function buildClusterProcessData(
     engineId: engine.engineId,
   }
 }
+
+/** The cockpit's process view of a process on a cluster, read through one runtime. */
+export const buildClusterProcessData = view(processDataOf)

@@ -1,8 +1,8 @@
 /**
- * The caches whose answers only identify something (`ageless`, per-engine.ts), by name: what is
- * built on one is as old as if it had not asked it, so a further one is a decision, taken here. One
- * that counts, lists or names a state must not join them: a view would then show it older than it
- * says.
+ * The caches whose answers only identify something (`ageless`, floor.ts and per-engine.ts), by
+ * name: what is built on one is as old as if it had not asked it, so a further one is a decision,
+ * taken here. One that counts, lists or names a state must not join them: a view would then show it
+ * older than it says.
  */
 
 import { readdirSync, readFileSync } from "node:fs"
@@ -27,11 +27,10 @@ function agelessIn(file: string): string[] {
 }
 
 describe("the caches that age nothing built on them", () => {
-  it("are the diagrams, the process and the tenants a key names and what element counts are kept under", () => {
+  it("are the diagrams, the process and the tenants a key names and when element counts were chosen", () => {
     expect(modules.flatMap(agelessIn).sort()).toEqual([
       "data/contract/counted-versions.ts: tenantsFloor",
       "data/element-counts.ts: coldFloors",
-      "data/element-counts.ts: keptKeys",
       "data/screens/listed-process.ts: listedFloor",
       "lib/bpmn/definition-xml.ts: xmlCache",
     ])

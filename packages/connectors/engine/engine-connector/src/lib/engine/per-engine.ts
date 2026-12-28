@@ -2,7 +2,7 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { callerCacheKey } from "@miragon/pulse-widget-shell/server"
 import { BuildRecord, type Built } from "./build-record.js"
 import { intervalBefore, noteDrop } from "./calls-before-writes.js"
-import type { RuntimeEngine } from "./resolve-engine.js"
+import type { ResolvedContractEngine } from "./resolve-engine.js"
 import { cancellationOf } from "./runtime-errors.js"
 
 /**
@@ -21,7 +21,9 @@ export function engineClientKey(client: Client): object {
  * resolved (`resolveRuntimeEngine`): a Camunda 7 engine's client (`engineClientKey`), else its
  * backend.
  */
-export function runtimeEngineKey(engine: RuntimeEngine): object {
+export function runtimeEngineKey(
+  engine: { readonly client: Client } | ResolvedContractEngine,
+): object {
   return "client" in engine ? engineClientKey(engine.client) : engine.backend
 }
 
@@ -320,14 +322,17 @@ function keepAnswer<T>(
   trim(callers, max)
 }
 
-/** What a held cache keeps: each answer as its build's record knows it (`BuildRecord`). */
-interface BuiltCache<T> {
-  (owner: object, id: string, read: () => Promise<T>): HeldRead<Built<T>>
+/** A read as a cache runs it, on the record of its own build. */
+type RecordedRead<T> = (record: BuildRecord) => Promise<T>
+
+/** What a cache keeps: each answer as its build's record knows it (`BuildRecord`). */
+export interface BuiltCache<T> {
+  (owner: object, id: string, read: RecordedRead<T>): HeldRead<Built<T>>
   readonly peek: (owner: object, id: string) => Built<T> | undefined
 }
 
-/** The reads `createHeldCache` keeps, before a build that asks notes them. */
-function createBuiltCache<T>({
+/** The reads a floor (floor.ts) and `createHeldCache` keep, before a build that asks notes them. */
+export function createBuiltCache<T>({
   maxEntries,
   maxCallers,
   ttlMs = Infinity,
@@ -346,11 +351,11 @@ function createBuiltCache<T>({
   // The calls that name no caller share "" already, which keeps the owner's whole bound.
   const callerOf = shared ? () => "" : callerCacheKey
   // Async, so even a synchronous failure reaches the callers as a rejection.
-  const buildOf = async (read: () => Promise<T>): Promise<Built<T>> => {
-    const built = await BuildRecord.around(read, now)
+  const buildOf = async (read: RecordedRead<T>): Promise<Built<T>> => {
+    const built = await BuildRecord.around(async (record) => record.asOld(await read(record)), now)
     return { ...built, at: Math.min(built.at, readAt(built.value)) }
   }
-  const held = (owner: object, id: string, read: () => Promise<T>): HeldRead<Built<T>> => {
+  const held = (owner: object, id: string, read: RecordedRead<T>): HeldRead<Built<T>> => {
     const caller = callerOf()
     const entries = entriesNow(owner)
     const kept = entries.kept.get(caller)?.get(id)
@@ -462,7 +467,7 @@ type Gate = <T>(client: Client, read: () => Promise<T>) => Promise<T>
  * A turn on the configured engine `owner` stands for (`runtimeEngineKey`: a Camunda 7 engine's
  * client, a cluster's backend) for `read` (`createOwnerGate`).
  */
-type OwnerGate = <T>(owner: object, read: () => Promise<T>) => Promise<T>
+export type OwnerGate = <T>(owner: object, read: () => Promise<T>) => Promise<T>
 
 /**
  * A gate of its own over the engines' owners: runs `read` once every earlier read through THIS

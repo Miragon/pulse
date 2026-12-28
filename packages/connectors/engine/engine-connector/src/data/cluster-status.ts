@@ -41,13 +41,12 @@ import {
   MAX_STATUS_ROWS,
 } from "../lib/core-adapter/composites.js"
 import { readClusterStatus } from "../lib/engine/cluster-judgement.js"
-import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
+import { partOf } from "../lib/engine/runtime-parts.js"
 import { scanClusterIncidents } from "./cluster-incident-scan.js"
 import { statusProcessesOf } from "./cluster-status-processes.js"
 import { countFailedJobs } from "./contract/job-counts.js"
 import { countKeyOpenTasks, countOpenTasks } from "./contract/task-counts.js"
-import { readEngineProcesses } from "./screens/engine-screen-data.js"
 
 /** The first `MAX_STATUS_ROWS` rows; a cut is named in `notes`. */
 function firstRows<T>(rows: readonly T[], label: string, notes: string[]): readonly T[] {
@@ -62,19 +61,13 @@ export async function clusterStatusForModel(
   args: EngineStatusArgs,
   thresholds: VerdictThresholds,
 ) {
-  const runtime = runtimeOf(engine)
-  const processes = statusProcessesOf(engine, runtime)
+  const runtime = partOf(engine)
   const status = await readClusterStatus(
     {
       runtime,
-      definitions: () =>
-        readEngineProcesses(engine, { runtime }).then(({ definitions }) => definitions),
-      ...(processes === undefined ? {} : { processes }),
+      processes: (keys) => statusProcessesOf(engine, keys),
       scan: (bpmnProcessId) =>
-        scanClusterIncidents(
-          engine,
-          bpmnProcessId === undefined ? { runtime } : { bpmnProcessId, runtime },
-        ),
+        scanClusterIncidents(engine, bpmnProcessId === undefined ? {} : { bpmnProcessId }),
       countJobs: (filter) => countFailedJobs({ engine, runtime }, filter),
       countTasks: (filter) => countOpenTasks({ engine, runtime }, filter),
       countProcessTasks: (named) => countKeyOpenTasks({ engine, runtime }, named),

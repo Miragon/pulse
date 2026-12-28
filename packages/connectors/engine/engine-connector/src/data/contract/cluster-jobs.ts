@@ -31,8 +31,8 @@ import {
 } from "@miragon/pulse-engine-core"
 import { JobList, type JobListModel, type JobScope } from "@miragon/pulse-screens/builder"
 import type { JobsFeedArgs } from "../../feed-contracts.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { JobPanelData, ListTenant } from "../../view-models.js"
 import {
   elementNameIn,
@@ -97,7 +97,7 @@ async function scopeOf(
   if (!key) return {}
   const onlyTenant = tenantOf(args)
   const tenantId = typeof onlyTenant === "string" ? onlyTenant : undefined
-  const listed = await listedProcessOf(engine, runtime, {
+  const listed = await listedProcessOf(engine, {
     process: key,
     tenantId,
     after: args.after,
@@ -171,7 +171,7 @@ export async function buildClusterJobsData(
   now: () => Date = () => new Date(),
 ): Promise<JobPanelData> {
   refuseUnanswerable(engine, args)
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   const read = () => readJobs(engine, runtime, args, now)
   const asked = {
     processDefinitionKey: args.processDefinitionKey,

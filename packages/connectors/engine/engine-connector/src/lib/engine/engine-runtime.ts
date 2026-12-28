@@ -67,7 +67,10 @@ export function c7RuntimeOf(client: Client): C7Runtime {
  * of the tool call it was built in (`c8RuntimeOf`), so one kept past it reads every count anew.
  */
 export function runtimeOf(
-  engine: Pick<ResolvedEngine, "client" | "provider"> | ResolvedContractEngine,
+  engine:
+    | Pick<ResolvedEngine, "client">
+    | Pick<ResolvedEngine, "client" | "provider">
+    | ResolvedContractEngine,
 ): ProcessRuntime {
   if ("client" in engine) return RUNTIMES.c7(engine.client)
   return engine.backend.runtime(engine.signal)

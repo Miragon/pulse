@@ -273,7 +273,7 @@ async function readProcessInstanceList(
   called?: ProcessRuntime,
 ): Promise<Floored<ProcessInstanceListData>> {
   return readListed(engine, request, { scoped: true, called }, async (runtime) => {
-    const process = await listedProcessOf(engine, runtime, request)
+    const process = await listedProcessOf(engine, request)
     const model = await InstanceList.readProcess(
       engine.engineId,
       { process, ...listedBy(request) },

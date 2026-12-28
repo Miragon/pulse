@@ -36,8 +36,8 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { type ScannedIncident, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import {
   LIST_PAGE_SIZE,
   type ClusterDetailData,
@@ -96,11 +96,10 @@ async function readCause(
   { activityId, incidentType }: ClusterDetailArgs,
   nowMs: number,
 ): Promise<CauseRead> {
-  const { scan, asOf } = await scanClusterCause(
-    engine,
-    { elementId: activityId, type: incidentType },
-    runtime,
-  )
+  const { scan, asOf } = await scanClusterCause(engine, {
+    elementId: activityId,
+    type: incidentType,
+  })
   const filter = { elementId: ElementId(activityId), type: incidentType }
   const readAtMs = Math.min(nowMs, asOf.getTime())
   const sinceMs = readAtMs - HOUR_MS
@@ -276,7 +275,7 @@ export async function buildClusterCauseData(
   args: ClusterDetailArgs,
   now: () => number = () => Date.now(),
 ): Promise<ClusterDetailData> {
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   const nowMs = now()
   // Primary: the scan and its counts fail the call, never a view of zeros.
   const read = await causeFloor(

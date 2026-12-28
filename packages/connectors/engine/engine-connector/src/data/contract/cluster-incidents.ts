@@ -41,7 +41,6 @@ import {
   scannedIncidents,
   unlistedIncidents,
 } from "../../lib/engine/cluster-judgement.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type {
@@ -256,20 +255,19 @@ async function countedOf(
   }
 }
 
-/** The incidents dashboard of the cluster `engine`, with `filters`, read at `now`. */
+/** The incidents dashboard of the cluster `engine`, with `filters`. */
 export async function buildClusterIncidentsData(
   engine: ResolvedContractEngine,
   filters: IncidentsDashboardFilters,
-  now: () => Date = () => new Date(),
 ): Promise<IncidentsDashboardData> {
   const { processDefinitionKey: key, incidentType } = filters
   refuseIncidentType(engine, incidentType)
   // One runtime for the call's reads, so the versions the scan names are named once.
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   const scope = key === undefined ? {} : { bpmnProcessId: BpmnProcessId(key) }
   const [{ asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
-    readEngineProcesses(engine, { now, runtime }),
-    scanClusterFiltered(engine, scope, { now, runtime }),
+    readEngineProcesses(engine),
+    scanClusterFiltered(engine, scope),
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },

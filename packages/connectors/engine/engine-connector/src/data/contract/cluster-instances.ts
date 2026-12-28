@@ -35,7 +35,7 @@
  * one key.
  */
 
-import type { DefinitionSummary, ProcessRuntime } from "@miragon/pulse-engine-core"
+import type { DefinitionSummary } from "@miragon/pulse-engine-core"
 import type {
   EngineInstanceListData,
   InstanceScopeCode,
@@ -43,8 +43,7 @@ import type {
   ScopeCountsData,
 } from "@miragon/pulse-screens"
 import type { ProcessInstancesFeedArgs } from "../../feed-contracts.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
-import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { type Reading, view } from "../../lib/engine/floor.js"
 import type {
   InstancesCount,
   ListTenant,
@@ -125,15 +124,8 @@ interface ListedPage {
   readonly onlyTenant?: ListTenant
 }
 
-/**
- * The engine of a call, its first page's time and its one runtime, which the list and the engine
- * screen's processes read through where their floors hold no answer.
- */
-interface ListCall {
-  readonly engine: RuntimeEngine
-  readonly now: () => Date
-  readonly runtime: ProcessRuntime
-}
+/** The engine of a call and its runtime, which the list reads through where its floor is cold. */
+type ListCall = Pick<Reading, "engine" | "runtime">
 
 /** A key's list as the view asks for it: the key and the tenant it names, if any. */
 interface KeyAsked {
@@ -155,13 +147,13 @@ function saysNothing({ rows, counts }: EngineInstanceListData): boolean {
 }
 
 /**
- * The engine screen's processes of `engine` on their floor (which the overview shares), read at
- * `now`; null where the read failed, since a key's list reads on without them: they name a process
- * and its tenants and tell whether the cluster lists any, never the list's rows or counts.
+ * The engine screen's processes of `engine` on their floor (which the overview shares); null where
+ * the read failed, since a key's list reads on without them: they name a process and its tenants and
+ * tell whether the cluster lists any, never the list's rows or counts.
  */
-async function processesOf({ engine, now, runtime }: ListCall) {
+async function processesOf({ engine }: ListCall) {
   try {
-    return await readEngineProcesses(engine, { now, runtime })
+    return await readEngineProcesses(engine)
   } catch {
     return null
   }
@@ -264,35 +256,34 @@ function namedBy(list: EngineInstanceListData, latest: DefinitionSummary["latest
  * know. A list with rows never reads them.
  */
 async function firstEnginePage(
-  { engine, now, runtime }: ListCall,
+  { engine, runtime }: ListCall,
   request: ListRequest,
 ): Promise<ListedPage> {
-  const list = await buildEngineInstanceListData(engine, request, { now, runtime })
+  const list = await buildEngineInstanceListData(engine, request, { runtime })
   if (!saysNothing(list)) return { list, name: null, namesDefinitionId: null }
-  const processes = await readEngineProcesses(engine, { now, runtime })
+  const processes = await readEngineProcesses(engine)
   if (processes.definitions.length === 0) return unlistedOf(processes.asOf, undefined, undefined)
   return { list, name: null, namesDefinitionId: null }
 }
 
 /**
- * The page of the cluster `engine`'s list `request` asks for, its first read at `now`. A later
- * page, which counts nothing and adds rows to a first page that did, reads its rows alone, the
- * process its key names on the floor its first page filled, and names no version, as it counts
- * nothing.
+ * The page of the cluster `engine`'s list `request` asks for. A later page, which counts nothing and
+ * adds rows to a first page that did, reads its rows alone, the process its key names on the floor
+ * its first page filled, and names no version, as it counts nothing.
  */
 async function pageOf(
   call: ListCall,
   args: ProcessInstancesFeedArgs,
   request: ListRequest,
 ): Promise<ListedPage> {
-  const { engine, now, runtime } = call
+  const { engine, runtime } = call
   const key = args.processDefinitionKey === "" ? undefined : args.processDefinitionKey
   const asked = key === undefined ? undefined : { key, onlyTenant: args.onlyTenant }
   if (request.after === undefined) {
     return asked === undefined ? firstEnginePage(call, request) : firstKeyPage(call, request, asked)
   }
   if (asked === undefined) {
-    const list = await buildEngineInstanceListData(engine, request, { now, runtime })
+    const list = await buildEngineInstanceListData(engine, request, { runtime })
     return { list, name: null, namesDefinitionId: null }
   }
   const list = await keyListOf(call, request, asked)
@@ -304,18 +295,14 @@ async function pageOf(
   }
 }
 
-/**
- * The instance list of `engine` with `args`, its first page read at `now`: a cluster's, or a
- * Camunda 7 engine's by an exact business key or variable conditions.
- */
-export async function buildClusterInstancesData(
-  engine: RuntimeEngine,
+/** The instance list of `args` on the engine of `call`. */
+async function instancesDataOf(
+  call: ListCall,
   args: ProcessInstancesFeedArgs,
-  now: () => Date = () => new Date(),
 ): Promise<ProcessInstancesData> {
+  const { engine } = call
   refuseUnanswerable(engine, args)
   const { request, search } = requestOf(engine, args)
-  const call: ListCall = { engine, now, runtime: runtimeOf(engine) }
   const processDefinitionKey =
     args.processDefinitionKey === "" ? null : (args.processDefinitionKey ?? null)
   // The list's own refusal first: the engine screen's processes a key's first page reads before it.
@@ -340,3 +327,9 @@ export async function buildClusterInstancesData(
     engineId: engine.engineId,
   }
 }
+
+/**
+ * The instance list of an engine: a cluster's, or a Camunda 7 engine's by an exact business key or
+ * variable conditions, read through one runtime.
+ */
+export const buildClusterInstancesData = view(instancesDataOf)

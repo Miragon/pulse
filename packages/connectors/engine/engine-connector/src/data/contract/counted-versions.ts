@@ -16,6 +16,7 @@
  */
 
 import { BpmnProcessId, type ProcessRuntime, TenantId } from "@miragon/pulse-engine-core"
+import { floor, type Reading } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { listVersionRuns, type VersionRuns } from "../../lib/engine/version-runs.js"
 import type { ActivityCountsArgs } from "../activity-counts-data.js"
@@ -30,7 +31,6 @@ import {
 } from "../counted-process.js"
 import type { DefinitionVersion } from "../definition-info.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
-import { screenFloor } from "../screens/screen-floor.js"
 
 /** The versions counted and their diagram, with what they run. */
 export interface CountedVersions {
@@ -75,21 +75,18 @@ async function versionsIn(
  * engine. They name what is counted and count nothing, so what counts there is no older for them
  * (`ageless`), or a cluster's most expensive counts would go with a list another view read before.
  */
-const tenantsFloor = screenFloor<readonly (TenantId | null)[]>({ dropOnWrite: true, ageless: true })
-
-/** The tenants the processes of `engine` name `key` in, read through the call's `runtime`. */
-function tenantsOf(
-  engine: ResolvedContractEngine,
-  runtime: ProcessRuntime,
-  key: string,
-): Promise<readonly (TenantId | null)[]> {
-  return tenantsFloor(engine, { key }, async () => {
-    const { definitions } = await readEngineProcesses(engine, { runtime })
+const tenantsFloor = floor(
+  async (
+    { engine }: Reading<ResolvedContractEngine>,
+    key: string,
+  ): Promise<readonly (TenantId | null)[]> => {
+    const { definitions } = await readEngineProcesses(engine)
     return definitions.flatMap(({ latest }) =>
       latest.bpmnProcessId === key ? [latest.tenantId] : [],
     )
-  })
-}
+  },
+  { ageless: true },
+)
 
 /**
  * The key's versions newest first, the processes of none before each tenant's on a version number:
@@ -103,7 +100,7 @@ async function versionsOf(
   if (tenantId !== undefined) {
     return [...(await listVersionRuns(runtime, BpmnProcessId(key), TenantId(tenantId)))]
   }
-  return versionsIn(runtime, key, await tenantsOf(engine, runtime, key))
+  return versionsIn(runtime, key, await tenantsFloor(engine, key))
 }
 
 /** What the counts of `args` on `engine` count, read through the call's `runtime`. */

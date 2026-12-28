@@ -55,8 +55,8 @@ import {
   refuseForeignId,
   refuseIncidentTypeOfLaterVersion,
 } from "../../lib/engine/dialect-arguments.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
 import { listedProcessOf } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
@@ -162,14 +162,14 @@ export async function buildIncidentListData(
   const after = request.after === undefined ? undefined : PageCursor(request.after)
   const filter = filterOf(request)
   // One runtime for the call's reads: the page, the process it names and the processes.
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   const readPage = async (): Promise<ListedPage> => {
     await refuseIncidentTypeOfLaterVersion(engine, runtime, request.incidentType)
     const { process: key, tenantId } = request
     const process =
       key === undefined
         ? undefined
-        : await listedProcessOf(engine, runtime, { process: key, tenantId, after })
+        : await listedProcessOf(engine, { process: key, tenantId, after })
     const asOf = now()
     const page = await IncidentList.page(runtime, definitionId ?? process, after, filter)
     return process === undefined ? { asOf, page } : { asOf, page, process }
@@ -177,7 +177,7 @@ export async function buildIncidentListData(
   const [rows, processes] = await Promise.all([
     after === undefined ? pageFloor(engine, floorKeyOf(request), readPage) : readPage(),
     request.process === undefined && IncidentList.readsProcesses({ definitionId, filter, after })
-      ? readEngineProcesses(engine, { now, runtime })
+      ? readEngineProcesses(engine)
       : undefined,
   ])
   const model = IncidentList.of({

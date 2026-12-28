@@ -172,28 +172,20 @@ function summaryOf({ judged, scan, scannedAt, incidents, definitions, day }: Jud
   }
 }
 
-/** How the health is read: when it began, and the runtime of the call where it holds one. */
-interface HealthRead {
-  readonly now?: () => Date
-  /** The call's runtime, which its other reads share (the cockpit's start, the overview beside it). */
-  readonly runtime?: ProcessRuntime
-}
-
 async function build(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
-  { now = () => new Date(), runtime: call }: HealthRead,
 ): Promise<Built> {
-  const runtime = partOf(engine, call)
-  const nowMs = now().getTime()
+  const runtime = partOf(engine)
+  const nowMs = Date.now()
   const missed: Missed = { part: false }
   // The day's counts, which the health does without, ask first: where the parts share a read that
   // fails (the cluster's version), they fail, and the processes and the scan, which waited on that
   // read, read it once themselves (`partOf`).
   const [day, { asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
     dayCounts(runtime, nowMs, missed),
-    readEngineProcesses(engine, { now, runtime }),
-    scanClusterFiltered(engine, {}, { now, runtime }),
+    readEngineProcesses(engine),
+    scanClusterFiltered(engine, {}),
   ])
   const incidents = scannedIncidents(scan)
   const judged = judgeCluster({ definitions, keys: [], incidents, thresholds })
@@ -215,15 +207,14 @@ async function build(
 }
 
 /**
- * The overview's health of the cluster `engine` by `thresholds`, read at `now`: one build in the
- * floor's 30 s for every caller, through a part of the call's `runtime` where it names one, else
- * through one runtime of its own.
+ * The overview's health of the cluster `engine` by `thresholds`: one build in the floor's 30 s for
+ * every caller, through the one runtime of the call, which its other reads share (the cockpit's
+ * start, the overview beside it).
  */
 export async function buildClusterHealthData(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
-  read: HealthRead = {},
 ): Promise<EngineHealthData> {
-  const built = await healthFloor(engine, { thresholds }, () => build(engine, thresholds, read))
+  const built = await healthFloor(engine, { thresholds }, () => build(engine, thresholds))
   return built.health
 }

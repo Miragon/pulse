@@ -35,6 +35,7 @@ import {
   type TaskListData,
 } from "@miragon/pulse-screens"
 import type { BoardFiles } from "../board-files.js"
+import { edgeView } from "../lib/engine/floor.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { type BoardEngineResolver, boardOf, cachedBoardData } from "./board-data.js"
 import { buildCauseListData, type CauseListRequestData } from "./screens/cause-list-data.js"
@@ -114,7 +115,7 @@ function formOf<T extends object, K extends keyof T>(payload: T, extras: readonl
 /** The screens whose form is their feed's whole payload: the lists and the search. */
 type ListTarget = Exclude<ScreenFormTarget, { readonly screen: "engine" | "process" | "instance" }>
 
-/** The JSON form of the list or search `target` on `engine`, its feed's payload as it is. */
+/** The JSON form of the list or search `target` on `engine`: its feed's payload, one `edgeView`. */
 async function readListForm(
   engine: RuntimeEngine,
   target: ListTarget,
@@ -125,25 +126,37 @@ async function readListForm(
       return {
         screen: "instances",
         formatVersion,
-        data: await buildInstanceListForm(engine, target.list),
+        data: await edgeView(() => buildInstanceListForm(engine, target.list)),
       }
     case "find":
-      return { screen: "find", formatVersion, data: await buildFindData(engine, target.text) }
+      return {
+        screen: "find",
+        formatVersion,
+        data: await edgeView(() => buildFindData(engine, target.text)),
+      }
     case "incidents":
       return {
         screen: "incidents",
         formatVersion,
-        data: await buildIncidentListData(engine, target.list),
+        data: await edgeView(() => buildIncidentListData(engine, target.list)),
       }
     case "jobs":
-      return { screen: "jobs", formatVersion, data: await buildJobListData(engine, target.list) }
+      return {
+        screen: "jobs",
+        formatVersion,
+        data: await edgeView(() => buildJobListData(engine, target.list)),
+      }
     case "tasks":
-      return { screen: "tasks", formatVersion, data: await buildTaskListData(engine, target.list) }
+      return {
+        screen: "tasks",
+        formatVersion,
+        data: await edgeView(() => buildTaskListData(engine, target.list)),
+      }
     case "causes":
       return {
         screen: "causes",
         formatVersion,
-        data: await buildCauseListData(engine, target.causes),
+        data: await edgeView(() => buildCauseListData(engine, target.causes)),
       }
   }
 }
@@ -156,17 +169,17 @@ export async function readScreenForm(
   const formatVersion = ScreenFormat.JSON_VERSION
   switch (target.screen) {
     case "engine": {
-      const data = formOf(await buildEngineScreenData(engine), ["webApp"])
+      const data = formOf(await edgeView(() => buildEngineScreenData(engine)), ["webApp"])
       return { screen: "engine", formatVersion, data }
     }
     case "process": {
       const { process, tenantId, version } = target
       const request = { process, tenantId, version }
-      const data = formOf(await buildProcessScreenData(engine, request), ["webApp"])
+      const data = formOf(await edgeView(() => buildProcessScreenData(engine, request)), ["webApp"])
       return { screen: "process", formatVersion, data }
     }
     case "instance": {
-      const screen = await buildInstanceScreenData(engine, target.instanceId)
+      const screen = await edgeView(() => buildInstanceScreenData(engine, target.instanceId))
       return { screen: "instance", formatVersion, data: formOf(screen, ["webApp", "causes"]) }
     }
     default:

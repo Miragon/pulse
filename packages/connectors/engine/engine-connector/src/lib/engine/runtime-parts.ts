@@ -1,14 +1,13 @@
 /**
- * The runtime a part of a call reads through (#767, the follow-up of #827): the call reads a
- * cluster through ONE runtime (`runtimeOf`) and hands it to its parts, each of which reads through a
- * part of its own of it, at the place where it built a runtime of its own before #827.
+ * The runtime a part of a call reads through (#767, the follow-up of #827): a feed or a tool reads
+ * an engine through ONE runtime, the outermost build's (`callRuntimeOf`), and each of its parts
+ * through a part of its own of it, so what one part read of a cluster the others do not read again.
  */
 
 import { C8Runtime } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { BuildRecord } from "./build-record.js"
 import { runtimeOf } from "./engine-runtime.js"
-import type { RuntimeEngine } from "./resolve-engine.js"
 
 /**
  * A part of its own of the cluster's `runtime` of a call (`C8Runtime.part`). A floor's build takes
@@ -21,19 +20,30 @@ export function clusterPartOf(runtime: C8Runtime): C8Runtime {
   return part
 }
 
+/** An engine as a call resolved it: what `runtimeOf` builds its runtime of. */
+type Resolved = Parameters<typeof runtimeOf>[0]
+
 /**
- * The runtime a part of a call reads `engine` through: where the call hands it its `runtime`, a
- * cluster's part of its own (`clusterPartOf`), which shares what the call read (the cluster's
- * version, the diagrams, the versions rows name, the counts) and reads once itself a read another
- * part sent that failed, as it did through a runtime of its own (any other runtime as it is); else
- * a runtime of its own.
+ * The runtime the builds under way read `engine` through together (`BuildRecord.runtimeBy`), so they
+ * share what they read of a cluster (its version, the diagrams, the versions rows name, the
+ * counts); outside any build a runtime of its own. It goes with the outermost build, which only
+ * reads: a call that writes between two builds never gets a count from before its own write.
  */
-export function partOf(
-  engine: Parameters<typeof runtimeOf>[0],
-  runtime: ProcessRuntime | undefined,
-): ProcessRuntime {
-  if (runtime === undefined) return runtimeOf(engine)
-  return runtime instanceof C8Runtime ? clusterPartOf(runtime) : runtime
+function callRuntimeOf(engine: Resolved): ProcessRuntime {
+  const build = () => runtimeOf(engine)
+  const key = "client" in engine ? engine.client : engine.backend
+  return BuildRecord.current()?.runtimeBy(key, build) ?? build()
+}
+
+/**
+ * The runtime a part of a call reads `engine` through: a cluster's part of its own
+ * (`clusterPartOf`) of `runtime` where the call hands it one, else of the one the builds under way
+ * share (`callRuntimeOf`). The part shares what the call read and reads once itself a read another
+ * part sent that failed, as it would through a runtime of its own. Any other runtime as it is.
+ */
+export function partOf(engine: Resolved, runtime?: ProcessRuntime): ProcessRuntime {
+  const call = runtime ?? callRuntimeOf(engine)
+  return call instanceof C8Runtime ? clusterPartOf(call) : call
 }
 
 /**
@@ -44,18 +54,4 @@ export function partOf(
  */
 export function sharedSince(runtime: ProcessRuntime): number {
   return runtime instanceof C8Runtime ? runtime.sharedSince() : Infinity
-}
-
-/**
- * The one runtime the parts of a call read `engine` through together: `runtime` where the call
- * holds one, else, for an engine of the contract (a cluster's), one of the call's own, so its parts
- * share what it reads, the cluster's version among it (#941); none for a Camunda 7 engine, whose
- * parts read through its client.
- */
-export function callRuntimeOf(
-  engine: RuntimeEngine,
-  runtime: ProcessRuntime | undefined,
-): ProcessRuntime | undefined {
-  if (runtime !== undefined || "client" in engine) return runtime
-  return runtimeOf(engine)
 }

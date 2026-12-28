@@ -18,7 +18,7 @@
  * their own without a read of its own (owner decision of 2026-11-26, `scanVerdict`).
  *
  * A Camunda 8 cluster's (owner decision Q1 of #767) reads the whole cluster's processes as
- * `engine_status` lists them (`wholeClusterProcesses`, owner decision B of #941): the same list of
+ * `engine_status` lists them (`statusProcessesOf`, owner decision B of #941): the same list of
  * processes, and past the cluster's cap of 10,000 rows, where that list fails, those c8-core read
  * with the cluster's own count of its open incidents, on the status's floor. Beside them it reads
  * the cluster's own scan of its newest incidents (`scanClusterIncidents`), which `engine_status`
@@ -39,7 +39,6 @@
  */
 
 import type { EngineStatus, VerdictThresholds } from "@miragon/pulse-c7-core"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type {
   ResolvedContractEngine,
   ResolvedEngine,
@@ -48,7 +47,7 @@ import type {
 import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { scanOpenIncidents } from "../cluster-scan.js"
-import { wholeClusterProcesses } from "../cluster-status-processes.js"
+import { statusProcessesOf } from "../cluster-status-processes.js"
 import { type ScanVerdict, scanVerdict } from "../scan-verdict.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
 import { screenFloor } from "./screen-floor.js"
@@ -81,10 +80,9 @@ async function clusterVerdictOf(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
 ): Promise<ClusterVerdictData> {
-  const runtime = runtimeOf(engine)
   const [{ definitions, listed, openIncidents }, scan] = await Promise.all([
-    wholeClusterProcesses(engine, runtime),
-    scanClusterIncidents(engine, { runtime }),
+    statusProcessesOf(engine, []),
+    scanClusterIncidents(engine),
   ])
   const incidents = scannedIncidents(scan)
   const judged = { definitions, keys: [], incidents, thresholds, listed, openIncidents }

@@ -11,15 +11,22 @@ import {
 } from "@miragon/pulse-http"
 import { clientCredentialsTokens, type TokenLimits } from "@miragon/pulse-http/oauth"
 import type { EngineAuth, EngineAuthType } from "../../engine-provider.js"
+import { BuildRecord } from "./build-record.js"
 import { resolveMcpBearerToken } from "./mcp-auth.js"
 
 export type { CredentialProblem }
 
 type Factory = (auth: EngineAuth, platform?: Platform, limits?: TokenLimits) => Credential
 
-/** Where a credential's own requests go (a token endpoint's): the global `fetch` as it is then. */
+/**
+ * Where every request of the server to an engine and to its token endpoint goes: the global `fetch`
+ * as it is then, never as it was at boot. The build that sends it is told (`BuildRecord.sends`).
+ */
 export const SERVER_PLATFORM: Platform = {
-  fetch: (input, init) => fetch(input, init),
+  fetch: (input, init) => {
+    BuildRecord.current()?.sends()
+    return fetch(input, init)
+  },
   now: () => Date.now(),
 }
 

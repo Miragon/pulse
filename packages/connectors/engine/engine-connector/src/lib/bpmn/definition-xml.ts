@@ -16,7 +16,11 @@ const XML_CACHE_ENTRIES = 8
  */
 const XML_CACHE_CALLERS = 16
 
-/** A definition's XML never changes, so no answer that names an element by it is older for it. */
+/**
+ * A definition's XML never changes, so it stays for good and no answer that names an element by it
+ * is older for it. It is no `floor` (floor.ts): a Camunda 7 runtime reads its diagrams through it
+ * (engine-runtime.ts), so it lies beneath what a floor hands its read.
+ */
 const xmlCache = createOwnerCache<string | null>({
   maxEntries: XML_CACHE_ENTRIES,
   maxCallers: XML_CACHE_CALLERS,

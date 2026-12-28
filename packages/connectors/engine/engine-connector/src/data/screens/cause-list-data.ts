@@ -73,8 +73,8 @@ import {
   refuseForeignId,
   refuseIncidentTypeOfLaterVersion,
 } from "../../lib/engine/dialect-arguments.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import { incidentFilterKey, scanClusterFiltered } from "../cluster-incident-scan.js"
 import { CAMUNDA_7_WALK, keptWalkFor, type TimedWalk, walkCamunda7 } from "./cause-walks.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
@@ -223,7 +223,7 @@ async function walkOf(
   const before = (walked: Pick<ProcessRuntime, "describeEngine">) =>
     refuseIncidentTypeOfLaterVersion(engine, walked, filter.type)
   try {
-    const { scan, asOf } = await scanClusterFiltered(engine, filter, { runtime, now, before })
+    const { scan, asOf } = await scanClusterFiltered(engine, filter, { before })
     return { scan: { items: scannedIncidents(scan), truncated: scan.truncated }, asOf }
   } catch (error) {
     if (foreignType === "none" && isRefusal(error)) {
@@ -285,10 +285,10 @@ function countAtElement(
  * the count at that cause's element; a cluster that lists nothing it could count says so.
  */
 async function firstPageOf(reads: CallReads, request: CauseListRequest): Promise<CauseListModel> {
-  const { engine, now } = reads
+  const { engine } = reads
   const scanFilter = CauseList.scanFilter(request)
   const [processes, walk] = await Promise.all([
-    readEngineProcesses(engine, { now, runtime: reads.runtime }),
+    readEngineProcesses(engine),
     walkOf(reads, scanFilter),
   ])
   const unknown = listsNothing(engine, processes.definitions, walk.scan)
@@ -339,7 +339,7 @@ export async function buildCauseListData(
   const asked = causeRequestOf(engine, filter, request.after)
   if (!holdsType(engine, filter.type)) return ScreenJson.causeList(noneOf(engine, asked, now()))
   // One runtime for the call's reads: the processes, the walk and the count.
-  const reads: CallReads = { engine, runtime: runtimeOf(engine), now, foreignType }
+  const reads: CallReads = { engine, runtime: partOf(engine), now, foreignType }
   const model =
     request.after === undefined ? await firstPageOf(reads, asked) : await laterPageOf(reads, asked)
   return ScreenJson.causeList(model)

@@ -53,8 +53,8 @@ import {
   ScreenJson,
 } from "@miragon/pulse-screens/builder"
 import { dialectArgumentsOf } from "../../lib/engine/dialect-arguments.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import { listedProcessOf } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
 
@@ -121,7 +121,7 @@ export async function buildJobListData(
   const after = request.after === undefined ? undefined : PageCursor(request.after)
   const segment = request.failedOnly === true ? "withoutRetries" : "all"
   // One runtime for the call's reads: the process it names, the page and both counts.
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   const read = async (): Promise<JobListModel> => {
     const scope = await scopeOf(engine, runtime, request)
     const paging = after === undefined ? {} : { after }
@@ -156,6 +156,6 @@ async function processScopeOf(
 ): Promise<JobScope> {
   if (definitionId !== undefined) return { definitionId: DefinitionId(definitionId) }
   if (process === undefined) return {}
-  const listed = await listedProcessOf(engine, runtime, { process, tenantId, after })
+  const listed = await listedProcessOf(engine, { process, tenantId, after })
   return { bpmnProcessId: BpmnProcessId(process), tenantId: listed.tenantId }
 }

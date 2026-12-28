@@ -1,7 +1,7 @@
 /**
  * `engine_process_stats` on an engine the server reads through the engine contract, a Camunda 8
  * cluster (#767, slice B4), in the form Camunda 7's answer takes (process-stats-data.ts), read
- * through one runtime a call (`runtimeOf`, c8-core's `C8Runtime`). What it counts follows the
+ * through one runtime a call (`partOf`, c8-core's `C8Runtime`). What it counts follows the
  * counted versions' rules (`countedVersionsOf`, as `engine_activity_counts` on a cluster): with
  * `tenantId` the key's process in that tenant, else the key in each tenant the engine's processes
  * name it in, folded and listed in `tenants`.
@@ -63,8 +63,8 @@ import {
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnProcessEndEventIds } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { VersionRuns } from "../../lib/engine/version-runs.js"
 import type { WatchedAnswer } from "../answer-parts.js"
 import { DAY_MS } from "../engine-reads.js"
@@ -277,7 +277,7 @@ async function readCounts(
       processDefinitionKey,
       ...(tenantId === undefined ? {} : { tenantId }),
     }),
-    readEngineProcesses(engine, { runtime }),
+    readEngineProcesses(engine),
     readTotals(count, query.range, nowMs),
   ])
   const missed: Missed = { part: false }
@@ -324,7 +324,7 @@ export async function readContractProcessStats(
   nowMs: number,
 ): Promise<WatchedAnswer<ProcessStatsData>> {
   const { processDefinitionKey: key, range, bucket, timeZone } = query
-  const read = await readCounts(engine, runtimeOf(engine), query, nowMs)
+  const read = await readCounts(engine, partOf(engine), query, nowMs)
   const { counted, totals, xml } = read
   const events = endEventsOf(xml, key)
   const endedAt = Object.fromEntries(events.map(({ id }) => [id, null]))

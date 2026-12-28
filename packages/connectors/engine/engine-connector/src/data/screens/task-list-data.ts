@@ -41,8 +41,8 @@ import {
   type TaskScope,
 } from "@miragon/pulse-screens/builder"
 import { dialectArgumentsOf } from "../../lib/engine/dialect-arguments.js"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
+import { partOf } from "../../lib/engine/runtime-parts.js"
 import { listedProcessOf } from "./listed-process.js"
 import { screenFloor } from "./screen-floor.js"
 
@@ -107,7 +107,7 @@ export async function buildTaskListData(
   refuseUnheld(engine, request)
   const after = request.after === undefined ? undefined : PageCursor(request.after)
   // One runtime for the call's reads: the process it names, the page and the count.
-  const runtime = runtimeOf(engine)
+  const runtime = partOf(engine)
   const read = async (): Promise<TaskListModel> => {
     const scope = await scopeOf(engine, runtime, request)
     const paging = after === undefined ? {} : { after }
@@ -142,6 +142,6 @@ async function processScopeOf(
 ): Promise<TaskScope> {
   if (definitionId !== undefined) return { definitionId: DefinitionId(definitionId) }
   if (process === undefined) return {}
-  const listed = await listedProcessOf(engine, runtime, { process, tenantId, after })
+  const listed = await listedProcessOf(engine, { process, tenantId, after })
   return { bpmnProcessId: BpmnProcessId(process), tenantId: listed.tenantId }
 }

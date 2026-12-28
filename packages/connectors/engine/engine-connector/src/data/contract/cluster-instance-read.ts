@@ -10,7 +10,6 @@
  * `diagram`), never a guess.
  */
 
-import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import type { InstanceScreenData } from "@miragon/pulse-screens"
 import { readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
@@ -49,9 +48,8 @@ export async function readClusterInstance(
   engine: ResolvedContractEngine,
   processInstanceId: string,
   now: () => Date,
-  runtime?: ProcessRuntime,
 ): Promise<ClusterInstanceRead> {
-  const screen = await buildInstanceScreenData(engine, processInstanceId, now, runtime)
+  const screen = await buildInstanceScreenData(engine, processInstanceId, now)
   return { screen, names: await namesOf(engine, screen) }
 }
 
