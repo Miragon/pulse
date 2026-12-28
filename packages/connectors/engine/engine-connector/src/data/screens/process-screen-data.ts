@@ -14,7 +14,8 @@
  * `unread` where its read failed, never a 0. Its element statistics load the engine's database, so
  * the screen stands on the floor of 30 s per caller and arguments (`screen-floor.ts`); a screen an
  * enrichment is missing from is not kept, so a Refresh reads it again. Beside the screen: the
- * selected version in the engine's own web app where the provider's routes know it.
+ * selected version in the engine's own web app where the provider's routes know it, and when the
+ * versions had answered, by which the web app tells whether it read its list after them.
  */
 
 import { BpmnProcessId, type ProcessRuntime, type TenantVersions } from "@miragon/pulse-engine-core"
@@ -34,9 +35,15 @@ interface ProcessWebAppData {
   readonly vendor: string
 }
 
-/** The process screen's feed: the screen's JSON form and its version in the engine's web app. */
+/** The process screen's feed: the screen's JSON form and what only the web app reads beside it. */
 export interface ProcessScreenFeedData extends ProcessScreenData {
+  /** The selected version in the engine's web app. */
   readonly webApp: ProcessWebAppData | null
+  /**
+   * When the versions had answered, later than `asOf`, which is as old as their read's start: a
+   * list read no earlier than it was read after them.
+   */
+  readonly versionsAnsweredAt: string
 }
 
 /**
@@ -104,6 +111,7 @@ async function readProcessScreen(
 ): Promise<ProcessScreenFeedData> {
   const { process, tenantId, version } = request
   const named = await processOf(runtime, request)
+  const versionsAnsweredAt = now().toISOString()
   const model = await ProcessScreen.read(
     engine.engineId,
     {
@@ -116,7 +124,7 @@ async function readProcessScreen(
   )
   if (model === undefined) throw new UnknownProcessError(process, tenantId, engine.engineId)
   const screen = ScreenJson.process(model)
-  return { ...screen, webApp: webAppOf(engine, screen) }
+  return { ...screen, webApp: webAppOf(engine, screen), versionsAnsweredAt }
 }
 
 /** The floor of the process screen: a screen with every enrichment read stays for it. */

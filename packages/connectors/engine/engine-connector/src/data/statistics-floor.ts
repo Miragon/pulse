@@ -15,7 +15,7 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { type DefinitionStatisticsRow, readDefinitionStatistics } from "@miragon/pulse-c7-core"
 import { enginePortFor } from "../lib/core-adapter/engine-port.js"
-import { type Camunda7, floor, type Reading } from "../lib/engine/floor.js"
+import { type Camunda7, floor, type FloorReading } from "../lib/engine/floor.js"
 import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
 
 /** How long one statistics read answers again for the same engine and caller. */
@@ -30,7 +30,7 @@ export interface StatisticsRead {
 }
 
 const statisticsFloor = floor(
-  async ({ engine: { client }, sentAt }: Reading<Camunda7>): Promise<StatisticsRead> => ({
+  async ({ engine: { client }, sentAt }: FloorReading<Camunda7>): Promise<StatisticsRead> => ({
     rows: await readDefinitionStatistics(enginePortFor(client), { failedJobs: true }),
     readAt: sentAt.getTime(),
   }),

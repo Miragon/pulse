@@ -2,7 +2,7 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { mapLimit } from "@miragon/pulse-c7-core"
 import type { ElementStatisticsWithFailedJobs } from "@miragon/pulse-c7-core/runtime"
 import { DefinitionId } from "@miragon/pulse-engine-core"
-import { type Camunda7, floor, type Reading } from "../lib/engine/floor.js"
+import { type Camunda7, floor, type FloorReading } from "../lib/engine/floor.js"
 import { foldStatsByKey } from "./definition-info.js"
 import { peekStatistics, readStatistics, type StatisticsRead } from "./statistics-floor.js"
 
@@ -30,7 +30,7 @@ const COLD_FLOOR_VERSIONS = 2 * VERSION_READS_AT_ONCE
  * gives them none (`ageless`).
  */
 const coldFloors = floor(
-  ({ sentAt }: Reading<Camunda7>) => Promise.resolve({ chosenAt: sentAt.getTime() }),
+  ({ sentAt }: FloorReading<Camunda7>) => Promise.resolve({ chosenAt: sentAt.getTime() }),
   { ageless: true },
 )
 
@@ -57,7 +57,7 @@ interface VersionCounts {
  */
 const versionFloor = floor(
   async (
-    { runtime, sentAt }: Reading<Camunda7>,
+    { runtime, sentAt }: FloorReading<Camunda7>,
     { id }: { readonly id: string; readonly chosenAt: number },
   ): Promise<VersionCounts> => ({
     elements: await runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),

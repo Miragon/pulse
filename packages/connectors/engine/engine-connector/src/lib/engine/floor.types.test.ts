@@ -6,7 +6,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
 import type { C7Runtime } from "@miragon/pulse-c7-core/runtime"
 import { DefinitionId, type IncidentFilter, type ProcessRuntime } from "@miragon/pulse-engine-core"
-import { type Camunda7, floor, type Reading, view } from "./floor.js"
+import { type Camunda7, floor, type FloorReading, type Reading, view } from "./floor.js"
 import type { ResolvedContractEngine, RuntimeEngine } from "./resolve-engine.js"
 
 type Of<Args> = (reading: Reading, args: Args) => Promise<number>
@@ -75,11 +75,32 @@ describe("the time an answer names", () => {
     const inner = { asOf: new Date(), n: 1 }
     floor(({ sentAt }) => Promise.resolve({ asOf: sentAt, inner }))
     floor(({ sentAt }) => Promise.resolve({ rows: [{ asOf: sentAt }] }))
-    view(({ sentAt }) => Promise.resolve({ fetchedAt: sentAt.toISOString() }))
+    view(() => Promise.resolve({ fetchedAt: new Date().toISOString() }))
     // @ts-expect-error below the top alone it would stay younger than its reads
     floor(({ sentAt }) => Promise.resolve({ inner: { asOf: sentAt } }))
     // @ts-expect-error for a view alike, however deep
-    view(({ sentAt }) => Promise.resolve({ a: { b: { fetchedAt: sentAt.toISOString() } } }))
+    view(() => Promise.resolve({ a: { b: { fetchedAt: new Date().toISOString() } } }))
+  })
+
+  it("is a date or its text, in each form of the answer that names one", () => {
+    type Timed = { asOf: Date } | { fetchedAt: string; rows: number[] }
+    const read = <T>(): Promise<T> => Promise.reject(new Error("never read"))
+    floor(() => read<{ asOf: Date } | null>())
+    floor(() => read<Timed | undefined | string>())
+    view(() => read<{ asOf: string | null; fetchedAt?: Date; n: number }>())
+    // @ts-expect-error epoch milliseconds are no time a floor moves back
+    floor(({ sentAt }) => Promise.resolve({ asOf: sentAt.getTime() }))
+    // @ts-expect-error nor is one within what names it
+    floor(({ sentAt }) => Promise.resolve({ asOf: { at: sentAt } }))
+    // @ts-expect-error one form of the answer names its time below its top alone
+    floor(() => read<{ asOf: Date } | { inner: { asOf: Date } }>())
+  })
+
+  it("is no instant a view knows before it reads", () => {
+    const listed = ({ sentAt }: FloorReading) => Promise.resolve({ asOf: sentAt })
+    floor(listed)
+    // @ts-expect-error it may wait on a floor first, so its own requests leave later
+    view(listed)
   })
 })
 

@@ -25,7 +25,8 @@
  * incidents say it. They are no part of the list's rows or counts, so where their read fails a
  * key's list reads on (invariant 7). The whole engine's list asks for them only where it holds no
  * row and counts none, and there their failure is the list's: without them it cannot tell a cluster
- * that lists no process from one that runs none or a search that matches nothing.
+ * that lists no process from one that runs none or a search that matches nothing. A list that asked
+ * for them is as old as their read, though its rows were read since.
  *
  * A Camunda 7 engine's list by an exact business key or variable conditions (#980) reads here too,
  * the shared screens' list on its floor (the guard of a list by variable conditions with it,

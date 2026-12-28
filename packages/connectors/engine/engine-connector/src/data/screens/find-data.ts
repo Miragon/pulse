@@ -14,7 +14,8 @@
  * stand on the floor of 30 s per caller and text (`screen-floor.ts`), which a Refresh repeats, the
  * runtime's too; the history's gap reads the whole engine whatever was searched (its processes,
  * then its history's count), so it stands on a floor of its own per caller and engine, which every
- * text shares and a failed read never holds.
+ * text shares and a failed read never holds. Whether the history misses anything decides what is
+ * searched, so the screen is as old as that read too, though its hits were read since.
  */
 
 import type { FindScreenData, HistoryGapData } from "@miragon/pulse-screens"

@@ -171,12 +171,12 @@ describe.each([
       const expected = expectedProcess(recorded, name)
       const { engine, call } = await boot(recorded)
 
-      const { webApp, ...screen } = feedPayload<ProcessScreenFeedData>(
+      const { webApp, versionsAnsweredAt, ...screen } = feedPayload<ProcessScreenFeedData>(
         await call(ENGINE_SCREEN_PROCESS_DATA, argsOf(recorded, name)),
       )
 
       expect(engine.unanswered).toEqual([])
-      expect(Date.parse(screen.asOf)).not.toBeNaN()
+      expect(Date.parse(versionsAnsweredAt)).toBeGreaterThanOrEqual(Date.parse(screen.asOf))
       expect(atAnyTime(screen)).toEqual(atAnyTime(expected))
       expect(webApp).toEqual(
         recorded.webApp(engine.origin, expected.selected?.id ?? "no version selected"),

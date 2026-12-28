@@ -97,11 +97,10 @@ export interface OwnerCacheOptions<T> extends CallerCacheOptions {
    */
   waitsTurn?: boolean
   /**
-   * Whether an answer only identifies something (a definition's diagram, the process a key names,
-   * what a caller's counts are kept under): what is built on it is no older for it, and a build that
-   * does without it where it fails misses a part only if it says so (`optional`, `enrichment`). Its
-   * own TTL runs as any other's. A further such floor is a decision (`ageless-floors.test.ts`).
-   * Default: no.
+   * Whether an answer only identifies something (a definition's diagram, the process a key names):
+   * what is built on it is no older for it, and a build that does without it where it fails misses a
+   * part only if it says so (`optional`, `enrichment`). Its own TTL runs as any other's. A further
+   * such floor is a decision (`ageless-floors.test.ts`). Default: no.
    */
   ageless?: boolean
   /**
@@ -237,35 +236,39 @@ function joined<T>(
   }
 }
 
-/** The entries `caches` keeps of `owner`, made empty on its first read. */
-function entriesOf<T>(caches: WeakMap<object, OwnerEntries<T>>, owner: object): OwnerEntries<T> {
-  const known = caches.get(owner)
+/** The entries `caches` keeps under `key`, made empty on its first read. */
+function entriesOf<T>(caches: WeakMap<object, OwnerEntries<T>>, key: object): OwnerEntries<T> {
+  const known = caches.get(key)
   if (known) return known
   const entries = noEntries<T>(0)
-  caches.set(owner, entries)
+  caches.set(key, entries)
   return entries
 }
 
 /**
  * The entries of each owner the call under way reads: every call's, or where it began before a
- * write dropped them, those of the calls that began in its interval (`intervalBefore`). With `dropOnWrite` such a write drops them (`dropAfterWrite`).
+ * write dropped them, those of the calls that began in its interval (`intervalBefore`). With
+ * `dropOnWrite` such a write drops them (`dropAfterWrite`), what those calls read since an earlier
+ * one too.
  */
 function entriesPerCall<T>(dropOnWrite: boolean): (owner: object) => OwnerEntries<T> {
   const caches = new WeakMap<object, OwnerEntries<T>>()
+  /** What the calls under way since before an owner's last drop read, by the interval they began in. */
   const before = new WeakMap<object, WeakMap<object, OwnerEntries<T>>>()
   if (dropOnWrite) {
     droppedOnWrite.add((owner, drop) => {
       entriesOf(caches, owner).dropped = true
       caches.set(owner, noEntries(drop))
+      before.delete(owner)
     })
   }
   return (owner) => {
     const entries = entriesOf(caches, owner)
     const interval = intervalBefore(entries.since)
     if (interval === undefined) return entries
-    const shared = before.get(interval) ?? new WeakMap<object, OwnerEntries<T>>()
-    before.set(interval, shared)
-    return entriesOf(shared, owner)
+    const shared = before.get(owner) ?? new WeakMap<object, OwnerEntries<T>>()
+    before.set(owner, shared)
+    return entriesOf(shared, interval)
   }
 }
 

@@ -438,7 +438,7 @@ describe("the record of a build that answered", () => {
     const call = await (async () => {
       const part = { sharedSince: () => 0 }
       await counted(() => {
-        BuildRecord.current()?.shares(() => part.sharedSince())
+        BuildRecord.current()?.shares(part)
         return diagram.ask()
       }).ask()
       return new WeakRef(part)

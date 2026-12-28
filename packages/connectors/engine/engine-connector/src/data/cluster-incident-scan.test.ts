@@ -9,7 +9,15 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
-import { BpmnProcessId, ElementId, IsoTimestamp, TenantId } from "@miragon/pulse-engine-core"
+import {
+  BpmnProcessId,
+  DefinitionId,
+  ElementId,
+  type IncidentFilter,
+  InstanceId,
+  IsoTimestamp,
+  TenantId,
+} from "@miragon/pulse-engine-core"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import {
   scanClusterCause,
@@ -105,6 +113,27 @@ describe("scanClusterFiltered", () => {
     for (const filter of filters) await scanClusterFiltered(engine, filter)
 
     expect(search.mock.calls.map(([filter]) => filter)).toStrictEqual(filters)
+  })
+
+  it.each<[string, IncidentFilter, IncidentFilter]>([
+    ["tenants", { tenantId: TenantId("north") }, { tenantId: TenantId("south") }],
+    ["the tenants together and none", {}, { tenantId: null }],
+    ["versions", {}, { definitionId: DefinitionId("pulse-order:1") }],
+    ["instances", {}, { instanceId: InstanceId("i1") }],
+    [
+      "times raised after",
+      { createdAfter: IsoTimestamp("2026-11-30T12:00:00Z") },
+      { createdAfter: IsoTimestamp("2026-11-30T13:00:00Z") },
+    ],
+  ])("never answers one filter with another's scan: %s", async (_what, one, other) => {
+    const base = new FakeEngine(FakeWorld.seed().state)
+    const search = vi.spyOn(base, "searchIncidents")
+    const { engine } = clusterOf(() => base)
+
+    await scanClusterFiltered(engine, one)
+    await scanClusterFiltered(engine, other)
+
+    expect(search.mock.calls.map(([filter]) => filter)).toStrictEqual([one, other])
   })
 
   it("names when its scan began, and checks before it walks on a miss alone", async () => {

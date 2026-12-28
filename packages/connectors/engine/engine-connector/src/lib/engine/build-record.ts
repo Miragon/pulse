@@ -9,12 +9,10 @@
  *
  * - every answer a floor gave the build, read now, joined, kept by a call long over or peeked at:
  *   its own age and its own gap, and every read of a floor that failed (`asks`, `took`);
- * - every read of the engine contract through the runtime a floor or a view hands its build, as it
- *   fails (`waitsOn`, `watched` of floor.ts);
+ * - every read of the engine contract through the call's runtime (`partOf` of runtime-parts.ts), as
+ *   it fails (`waitsOn`), and the counts another part of the call read that it may take (`shares`);
  * - every enrichment the build does without (`enrichment` of floor.ts and of
  *   data/contract/enrichment.ts, `optional` of data/engine-reads.ts), as its read fails (`waitsOn`);
- * - a cluster's part of its call's runtime, for the counts another part read before (`shares`,
- *   `clusterPartOf` of runtime-parts.ts);
  * - every request as it leaves for an engine (`sends`, `SERVER_PLATFORM` of credentials.ts), so a
  *   read through the engine's client alone counts for the time an answer shows (`asOld`).
  *
@@ -39,16 +37,26 @@ export interface Built<T> {
   readonly whole: boolean
 }
 
-/** The failures a floor keeps, each an answer as any other. */
-const keptFailures = new WeakSet<object>()
+/** The failures a floor keeps, each an answer as any other, as old as the epoch milliseconds say. */
+const keptFailures = new WeakMap<object, number>()
 
-/** Whether a read that failed with `error` was answered: by a missing resource or a kept failure. */
-function isAnswer(error: unknown): boolean {
-  if (typeof error === "object" && error !== null && keptFailures.has(error)) return true
-  return isMissingResource(error)
+/**
+ * Writes the stack of `error` and of its causes out: until then each holds, by the frames of its
+ * stack, the runtime that threw it.
+ */
+function letGoOfFrames(error: unknown): void {
+  for (let failure = error; failure instanceof Error; failure = failure.cause) void failure.stack
 }
 
-/** The names an answer gives, at its top, the time it was read at. */
+/** What a build reads through that may hand it older counts: when the oldest of them was sent. */
+interface CountsShared {
+  sharedSince(): number
+}
+
+/**
+ * The names an answer gives, at its top, the time it was read at. The Throughput's `readAt`
+ * (data/activity-throughput.ts) is none of them: its builder takes it before its first read.
+ */
 const TIMES = ["asOf", "fetchedAt"] as const
 export type TimeName = (typeof TIMES)[number]
 
@@ -67,7 +75,9 @@ function movedTo(since: number, answer: object, late: readonly TimeName[]): obje
     name,
     named[name] instanceof Date ? oldest : oldest.toISOString(),
   ])
-  return { ...answer, ...(Object.fromEntries(times) as object) }
+  const moved = { ...answer, ...(Object.fromEntries(times) as object) }
+  // An answer that is more than data keeps its methods.
+  return Object.setPrototypeOf(moved, Object.getPrototypeOf(answer) as object | null) as object
 }
 
 export class BuildRecord {
@@ -96,10 +106,7 @@ export class BuildRecord {
     } catch (error: unknown) {
       throw record.cancelled ?? error
     } finally {
-      // On Node 22 every promise the build made holds its record, a kept diagram's for good, and
-      // through these the runtime of the whole call.
-      record.sharedCounts.length = 0
-      record.runtimes = undefined
+      record.ends()
     }
   }
 
@@ -112,14 +119,27 @@ export class BuildRecord {
   private answersFailure = false
   private cancelled: Error | undefined
   private readonly out = new Set<Promise<unknown>>()
-  private readonly sharedCounts: (() => number)[] = []
+  private readonly counts = new Set<CountsShared>()
   private readonly outermost: BuildRecord
+  private ended = false
   /** The outermost build's runtimes, by what tells their engines apart; none once it ended. */
   private runtimes: Map<object, ProcessRuntime> | undefined = new Map()
 
   private constructor(private readonly now: () => number) {
     this.began = now()
     this.outermost = BuildRecord.current()?.outermost ?? this
+  }
+
+  /**
+   * The build ended: it lets go of what it holds of its call, and what outlives it hands it nothing
+   * more. On Node 22 every promise the build made holds this record, a kept diagram's for good, and
+   * through these the runtime of the whole call: a cancellation by the frames of its stack.
+   */
+  private ends(): void {
+    this.ended = true
+    this.counts.clear()
+    this.runtimes = undefined
+    this.cancelled = undefined
   }
 
   /**
@@ -148,7 +168,7 @@ export class BuildRecord {
     this.begun = false
   }
 
-  /** The build sends the engine a request of its own (`SERVER_PLATFORM`, `watched` of floor.ts). */
+  /** The build sends the engine a request of its own (`SERVER_PLATFORM`). */
   sends(): void {
     if (!this.begun) this.begins()
   }
@@ -188,14 +208,18 @@ export class BuildRecord {
     if (!whole) this.missed = true
   }
 
-  /** The build reads through a runtime that may hand it older counts, sent at `since` the oldest. */
-  shares(since: () => number): void {
-    this.sharedCounts.push(since)
+  /** The build reads through `counts`, a part of the call's runtime that may hand it older ones. */
+  shares(counts: CountsShared): void {
+    if (!this.ended) this.counts.add(counts)
   }
 
-  /** The build answers with `error`, a failure its floor keeps: that is the whole answer. */
+  /**
+   * The build answers with `error`, a failure its floor keeps: that is the whole answer, and what
+   * does without it, however deep below, is as old as it.
+   */
   answersWith(error: unknown): void {
-    if (typeof error === "object" && error !== null) keptFailures.add(error)
+    if (typeof error === "object" && error !== null) keptFailures.set(error, this.since())
+    letGoOfFrames(error)
     this.answersFailure = true
   }
 
@@ -218,15 +242,21 @@ export class BuildRecord {
     )
   }
 
-  /** A read failed: a gap, but for a cancellation, which fails the build, and an answer (`isAnswer`). */
+  /**
+   * A read failed: a gap, but for a cancellation, which fails the build, and for an answer: a
+   * missing resource, or a failure its floor keeps, as old as that floor's answer.
+   */
   private failed(error: unknown): void {
-    if (!this.cancelledBy(error) && !isAnswer(error)) this.missed = true
+    if (this.cancelledBy(error)) return
+    const keptSince = keptFailures.get(error as object)
+    if (keptSince !== undefined) this.oldest = Math.min(this.oldest, keptSince)
+    else if (!isMissingResource(error)) this.missed = true
   }
 
   /** Whether `error` is the caller's cancellation, which the build then fails with. */
   private cancelledBy(error: unknown): boolean {
     const cancellation = cancellationOf(error)
-    this.cancelled ??= cancellation
+    if (!this.ended) this.cancelled ??= cancellation
     return cancellation !== undefined
   }
 
@@ -235,7 +265,7 @@ export class BuildRecord {
    * where it reads nothing at all, as it started.
    */
   private since(): number {
-    const asked = Math.min(this.oldest, ...this.sharedCounts.map((since) => since()))
+    const asked = Math.min(this.oldest, ...[...this.counts].map((part) => part.sharedSince()))
     return this.begun || asked === Infinity ? Math.min(this.began, asked) : asked
   }
 

@@ -13,8 +13,8 @@
  * element and type, the cockpit's cause view's (#767, slice C7).
  *
  * The cause list (#671, slice S5) reads its scans by the whole filter it pushes down
- * (`scanClusterFiltered`), each kept under the key of that filter, so the whole cluster, a process
- * and an element's incidents of one type keep the keys and the floor's entries above: the
+ * (`scanClusterFiltered`), each kept under all of that filter, so the whole cluster, a process and
+ * an element's incidents of one type keep the floor's entries above: the
  * unfiltered list costs nothing within 30 s after the start page, nor does a cause the cockpit's
  * cause view just read. A tenant, a process with an element or a type, and a time they were raised
  * before each get a key and a scan of their own. Each scan keeps when it began, which an answer that
@@ -28,7 +28,7 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { type ClusterIncidentScan, walkClusterIncidents } from "../lib/engine/cluster-judgement.js"
-import { floor, type Reading } from "../lib/engine/floor.js"
+import { floor, type FloorReading } from "../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 
 export type { ClusterIncidentScan }
@@ -40,9 +40,8 @@ export interface TimedScan {
 }
 
 /**
- * The floor's key of a read by `filter`: its fields in one order, each where it is given, so the
- * whole cluster's scan is `{}`, a process's `{ bpmnProcessId }` and a cause's `{ elementId, type }`;
- * Camunda 7's walks and the counts of the cause list key alike.
+ * The key of the cause list's walks on Camunda 7 and of its counts by `filter`: the fields that list
+ * narrows by, in one order, each where it is given. A filter's other fields are not in it.
  */
 export function incidentFilterKey(
   filter: IncidentFilter,
@@ -60,13 +59,13 @@ interface ScanCheck {
 /** Its scans by the whole filter each reads by, which a write on the cluster drops (S1 of #842). */
 const scanFloor = floor(
   async (
-    { runtime, sentAt }: Reading<ResolvedContractEngine>,
+    { runtime, sentAt }: FloorReading<ResolvedContractEngine>,
     { filter, before }: ScanCheck & { readonly filter: IncidentFilter },
   ): Promise<TimedScan> => {
     await before?.(runtime)
     return { scan: await walkClusterIncidents(runtime, filter), asOf: sentAt }
   },
-  { by: ({ filter }) => incidentFilterKey(filter) },
+  { by: ({ filter }) => ({ ...filter }) },
 )
 
 /**

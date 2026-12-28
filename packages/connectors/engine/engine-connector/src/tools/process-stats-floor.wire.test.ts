@@ -93,6 +93,7 @@ describe("engine_process_stats' floor", () => {
     })
     vi.setSystemTime(NOW + 29_999)
     expect(await stats(ARGS)).toEqual(first)
+    expect(await stats({ ...ARGS, engine: "fake" })).toEqual(first)
     expect(engine.requests).toHaveLength(60)
   })
 

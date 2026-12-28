@@ -11,10 +11,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { C8Runtime, type CamundaTransport } from "@miragon/pulse-c8-core"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { currentMcpCall, runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
-import { edgeView, enrichment, floor, type Reading, view } from "./floor.js"
-import { at, clusterOver, deferred, instant, keepsAt, refused, T0 } from "./floor.test-support.js"
+import { edgeView, enrichment, floor, type FloorReading, type Reading, view } from "./floor.js"
+import {
+  at,
+  cancellation,
+  clusterOver,
+  deferred,
+  instant,
+  keepsAt,
+  refused,
+  T0,
+} from "./floor.test-support.js"
 import { createOwnerCache, dropAfterWrite } from "./per-engine.js"
 import type { ResolvedContractEngine } from "./resolve-engine.js"
+import { partOf } from "./runtime-parts.js"
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: T0 })
@@ -41,9 +51,10 @@ function cluster() {
     failure: () => undefined,
   }
   const wordsOf = () => ({ message: "failed" })
-  const runtime = vi.fn(() => C8Runtime.over(transport, { wordsOf, currentCall: currentMcpCall }))
+  const over = () => C8Runtime.over(transport, { wordsOf, currentCall: currentMcpCall })
+  const runtime = vi.fn(over)
   const engine = { engineId: "c8", dialect: "c8", backend: { runtime } }
-  return { engine: engine as unknown as ResolvedContractEngine, runtime, sent, state }
+  return { engine: engine as unknown as ResolvedContractEngine, runtime, over, sent, state }
 }
 
 const inACall = <T>(call: () => Promise<T>): Promise<T> => runWithMcpRequestInfo({}, call)
@@ -93,7 +104,7 @@ describe("the runtime the builds under way share", () => {
 
   it("dates an answer by the count another part of the call read before", async () => {
     const { engine } = cluster()
-    const later = floor(async (reading: Reading) => ({
+    const later = floor(async (reading: FloorReading) => ({
       n: await countOf(reading),
       asOf: reading.sentAt,
     }))
@@ -109,26 +120,121 @@ describe("the runtime the builds under way share", () => {
     expect(keepsAt(later, engine, 30)).toBe(false)
   })
 
-  it("is held by nothing once the build ended, though a floor keeps what it read", async () => {
+  it("dates an old cache's answer by the count its build took through a part taken before", async () => {
+    const { engine, sent } = cluster()
+    const cache = createOwnerCache<Date>({ maxEntries: 1, maxCallers: 1, ttlMs: 30_000 })
+    const peeked = () => cache.peek(engine.backend, "a")
+    await inACall(() =>
+      edgeView(async () => {
+        await view(countOf)(engine)
+        const part = partOf(engine)
+        at(20)
+        return cache(engine.backend, "a", async () => {
+          await part.countInstances({})
+          return new Date()
+        })
+      }),
+    )
+    expect(sent).toHaveLength(1)
+
+    at(29.999)
+    expect(peeked()).toBeDefined()
+    at(30)
+    expect(peeked()).toBeUndefined()
+  })
+})
+
+describe("once a build ended, though a floor keeps what it read", () => {
+  const collect = async () => {
     setFlagsFromString("--expose-gc")
     const gc = runInNewContext("gc") as () => void
-    const { engine } = clusterOver()
-    const diagram = floor(() => Promise.resolve("<xml/>"))
-    const held: { runtime?: WeakRef<ProcessRuntime> } = {}
-    const backend = {
-      runtime: () => {
-        const runtime = { describeEngine: () => diagram(engine) } as unknown as ProcessRuntime
-        held.runtime = new WeakRef(runtime)
-        return runtime
-      },
-    }
-    const reading = { ...engine, backend } as ResolvedContractEngine
-    await view(({ runtime }) => runtime.describeEngine())(reading)
     await new Promise((resolve) => setTimeout(resolve, 0))
     gc()
+  }
 
-    expect(diagram.peek(engine)).toBe("<xml/>")
-    expect(held.runtime?.deref()).toBeUndefined()
+  /** A cluster, and whether each runtime it built and each part taken of one is still held. */
+  function watchedCluster() {
+    const { engine, over } = cluster()
+    const held: WeakRef<object>[] = []
+    const runtime = () => {
+      const whole = over()
+      const part = whole.part.bind(whole)
+      held.push(new WeakRef(whole))
+      return Object.assign(whole, {
+        part: () => {
+          const taken = part()
+          held.push(new WeakRef(taken))
+          return taken
+        },
+      })
+    }
+    const watched = { ...engine, backend: { runtime } } as unknown as ResolvedContractEngine
+    return { engine: watched, held: () => held.map((ref) => ref.deref() !== undefined) }
+  }
+
+  const diagram = () => floor(() => Promise.resolve("<xml/>"))
+
+  /** Fails as a runtime's read does: `this` is on the stack of the failure and of its cause. */
+  function failing(this: ProcessRuntime, failure: () => Error): Promise<string> {
+    return Promise.reject(failure())
+  }
+
+  it.each<[string, (reading: Reading) => Promise<unknown>]>([
+    ["answered", () => Promise.resolve()],
+    ["failed", ({ runtime }) => failing.call(runtime, () => new Error("down"))],
+    ["was cancelled", ({ runtime }) => enrichment(failing.call(runtime, cancellation))],
+    [
+      "was cancelled in a floor it asked",
+      ({ engine, runtime }) => floor(() => failing.call(runtime, cancellation))(engine),
+    ],
+  ])("nothing holds the runtime of a call that %s", async (_how, ends) => {
+    const { engine, held } = watchedCluster()
+    const kept = diagram()
+    const call = view(async (reading: Reading) => {
+      await countOf(reading)
+      await kept(engine)
+      await ends(reading)
+    })
+    await inACall(() => edgeView(() => call(engine))).catch(() => undefined)
+    await collect()
+
+    expect(kept.peek(engine)).toBe("<xml/>")
+    expect(held()).toEqual([false, false])
+  })
+
+  it.each<[string, (runtime: ProcessRuntime) => Promise<unknown>]>([
+    ["answers", (runtime) => runtime.countInstances({})],
+    ["is cancelled", (runtime) => enrichment(failing.call(runtime, cancellation)).catch(() => {})],
+  ])("nothing holds the part a read takes that outlived it and %s", async (_how, reads) => {
+    const { engine, held } = watchedCluster()
+    const kept = diagram()
+    const ended = deferred()
+    const late: Promise<unknown>[] = []
+    await inACall(() =>
+      edgeView(async () => {
+        await kept(engine)
+        late.push(ended.promise.then(() => reads(partOf(engine))))
+      }),
+    )
+    ended.resolve()
+    await Promise.all(late.splice(0))
+    await collect()
+
+    expect(kept.peek(engine)).toBe("<xml/>")
+    expect(held()).toEqual([false, false])
+  })
+
+  it("nothing holds the runtime whose read failed where the floor keeps the failure", async () => {
+    const { engine, held } = watchedCluster()
+    const cut = () => new Error("past the cap", { cause: new Error("cut") })
+    const list = floor(({ runtime }: Reading) => failing.call(runtime, cut), {
+      keepsFailure: () => true,
+    })
+    await expect(inACall(() => list(engine))).rejects.toThrow("past the cap")
+    await collect()
+
+    await expect(list(engine)).rejects.toThrow("past the cap")
+    expect(held()).toEqual([false, false])
   })
 })
 

@@ -51,7 +51,9 @@ export function deferred<T = void>() {
 const failure = (kind: "http" | "cancelled", httpStatus?: number, type?: string) =>
   new EngineRequestError(kind, { kind, engineMessage: kind, engineId: "a", httpStatus, type })
 
-export const CANCELLED = failure("cancelled")
+/** The caller's cancellation as a read of it fails. */
+export const cancellation = () => failure("cancelled")
+export const CANCELLED = cancellation()
 export const refused = (status: number): Promise<never> => Promise.reject(failure("http", status))
 export const missing = (): Promise<never> =>
   Promise.reject(failure("http", 404, "InvalidRequestException"))

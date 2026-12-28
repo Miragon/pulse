@@ -4,7 +4,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { edgeView, floor, type Reading } from "./floor.js"
+import { edgeView, enrichment, floor, type FloorReading, type Reading, view } from "./floor.js"
 import {
   as,
   at,
@@ -16,7 +16,8 @@ import {
   refused,
   T0,
 } from "./floor.test-support.js"
-import { createOwnerGate, dropAfterWrite } from "./per-engine.js"
+import { createOwnerCache, createOwnerGate, dropAfterWrite } from "./per-engine.js"
+import type { ResolvedContractEngine } from "./resolve-engine.js"
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: T0 })
@@ -26,7 +27,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const timed = ({ sentAt }: Reading) => Promise.resolve({ asOf: sentAt })
+const timed = ({ sentAt }: FloorReading) => Promise.resolve({ asOf: sentAt })
 
 it("outlivesWrites keeps its answer through a write on its engine, its 30 s alone", async () => {
   const { engine } = clusterOver()
@@ -42,7 +43,7 @@ describe("ageless", () => {
   it("makes nothing built on it older, asked or peeked at", async () => {
     const { engine } = clusterOver()
     const named = floor(() => Promise.resolve("pulse-order"), { ageless: true })
-    const list = floor(async ({ sentAt }: Reading) => ({
+    const list = floor(async ({ sentAt }: FloorReading) => ({
       of: await named(engine),
       peeked: named.peek(engine),
       asOf: sentAt,
@@ -58,7 +59,19 @@ describe("ageless", () => {
     expect(keepsAt(list, engine, 49.999)).toBe(true)
     expect(keepsAt(named, engine, 50)).toBe(false)
   })
+
+  it("leaves it to the enrichment that shows what it reads to say that it failed", async () => {
+    const { engine } = clusterOver()
+    const named = floor(() => refused(500), { ageless: true })
+    const without = floor(() => named(engine).catch(() => "unnamed"))
+    const shown = floor(() => enrichment(named(engine)))
+    await Promise.all([without(engine), shown(engine)])
+
+    expect([without.peek(engine), shown.peek(engine)]).toEqual(["unnamed", undefined])
+  })
 })
+
+type Ask = (engine: ResolvedContractEngine) => Promise<string>
 
 describe("keepsFailure", () => {
   class PastTheCap extends Error {}
@@ -84,14 +97,30 @@ describe("keepsFailure", () => {
     expect(read).toHaveBeenCalledTimes(2)
   })
 
-  it("leaves no gap in an answer that does without it, as old as it", async () => {
+  it.each<[string, (list: ReturnType<typeof listPastTheCap>["list"]) => Ask]>([
+    ["asked itself", (list) => list],
+    ["below a view", (list) => view(({ engine }: Reading) => list(engine))],
+    ["below what a feed answers", (list) => (engine) => edgeView(() => list(engine))],
+    ["below a floor that keeps no failure", (list) => floor(({ engine }: Reading) => list(engine))],
+    [
+      "below a cache",
+      (list) => {
+        const cache = createOwnerCache<string>({ maxEntries: 1, maxCallers: 1 })
+        return (engine) => cache(engine.backend, "a", () => list(engine))
+      },
+    ],
+  ])("leaves no gap in an answer that does without it %s, as old as it", async (_how, over) => {
     const { engine } = clusterOver()
     const { list } = listPastTheCap()
     await expect(list(engine)).rejects.toThrow(PastTheCap)
     at(20)
-    const cut = floor(() => list(engine).catch(() => "cut"))
+    const ask = over(list)
+    const cut = floor(async ({ sentAt }: FloorReading) => {
+      await ask(engine).catch(() => "cut")
+      return { asOf: sentAt }
+    })
 
-    expect(await cut(engine)).toBe("cut")
+    expect(await cut(engine)).toEqual({ asOf: instant(0) })
     expect(keepsAt(cut, engine, 29.999)).toBe(true)
     expect(keepsAt(cut, engine, 30)).toBe(false)
   })
@@ -125,6 +154,25 @@ it("by names what identifies an answer whose arguments hold more", async () => {
   expect(before).toHaveBeenCalledTimes(2)
 })
 
+it("needs by, at the latest as it is first asked, where a class no key holds stands in its arguments", async () => {
+  class Hidden {
+    readonly #from: number
+    constructor(from: number) {
+      this.#from = from
+    }
+    get from(): number {
+      return this.#from
+    }
+  }
+  const { engine } = clusterOver()
+  const read = (_: Reading, { from }: Hidden) => Promise.resolve(from)
+  const [mute, named] = [floor(read), floor(read, { by: ({ from }) => from })]
+
+  await expect(mute(engine, new Hidden(1))).rejects.toThrow(/names `by`/)
+  expect(await named(engine, new Hidden(1))).toBe(1)
+  expect(await named(engine, new Hidden(2))).toBe(2)
+})
+
 describe("serves", () => {
   /** Numbers up to the now they were read at, which serve a range that begins before it. */
   const numbers = () => {
@@ -144,7 +192,7 @@ describe("serves", () => {
     at(20)
     expect(stats.peek(engine, { from: -10 })).toEqual({ asOf: instant(0) })
     expect(stats.peek(engine, { from: 5 })).toBeUndefined()
-    const outer = floor(async ({ sentAt }: Reading) => ({
+    const outer = floor(async ({ sentAt }: FloorReading) => ({
       of: (await stats(engine, { from: 5 })).asOf.getTime(),
       asOf: sentAt,
     }))
@@ -209,6 +257,36 @@ describe("turn", () => {
     await Promise.all([first, joined])
 
     expect(read).toHaveBeenCalledTimes(1)
+  })
+
+  it("is a view's too: a later page waits behind a first page, and is as old as its turn", async () => {
+    const { engine } = clusterOver()
+    const gate = createOwnerGate()
+    const out = { 1: deferred(), 2: deferred() }
+    const began: number[] = []
+    const read = async (_: Reading, { page }: { page: 1 | 2 }) => {
+      began.push(page)
+      const asOf = new Date()
+      await out[page].promise
+      return { page, asOf }
+    }
+    const turn = () => gate
+    const [list, laterPage] = [floor(read, { turn }), view(read, { turn })]
+    const pages = Promise.all([list(engine, { page: 1 }), laterPage(engine, { page: 2 })])
+    const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
+    await settled()
+    expect(began).toEqual([1])
+    at(40)
+    out[1].resolve()
+    await settled()
+    expect(began).toEqual([1, 2])
+    at(45)
+    out[2].resolve()
+
+    expect(await pages).toEqual([
+      { page: 1, asOf: instant(0) },
+      { page: 2, asOf: instant(40) },
+    ])
   })
 
   it("is taken by the arguments that need one alone", async () => {

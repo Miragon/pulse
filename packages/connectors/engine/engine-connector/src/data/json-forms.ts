@@ -175,7 +175,8 @@ export async function readScreenForm(
     case "process": {
       const { process, tenantId, version } = target
       const request = { process, tenantId, version }
-      const data = formOf(await edgeView(() => buildProcessScreenData(engine, request)), ["webApp"])
+      const screen = await edgeView(() => buildProcessScreenData(engine, request))
+      const data = formOf(screen, ["webApp", "versionsAnsweredAt"])
       return { screen: "process", formatVersion, data }
     }
     case "instance": {

@@ -13,7 +13,7 @@ import {
   type ResolvedContractEngine,
   type ResolvedEngine,
 } from "../lib/engine/resolve-engine.js"
-import { edgeView } from "../lib/engine/floor.js"
+import { edgeView, type TimedAtTop } from "../lib/engine/floor.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { pagingShape } from "../schemas/index.js"
 import {
@@ -108,7 +108,7 @@ export function routeFeed<TShape extends z.ZodRawShape, TData extends object>({
   c7,
   contract,
   ...feed
-}: RouteFeedParts<TShape, TData>): ContractFeed<TShape, TData> {
+}: RouteFeedParts<TShape, TData & TimedAtTop<TData>>): ContractFeed<TShape, TData> {
   return {
     ...feed,
     engines: "contract",

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import { HttpFailure } from "@miragon/pulse-http"
-import { ENGINE_SCREEN_INSTANCES_DATA } from "../../tool-names.js"
+import { ENGINE_SCREEN_INSTANCES_DATA, ENGINE_SCREEN_PROCESS_DATA } from "../../tool-names.js"
 import { SCREEN_FEEDS } from "../screen-feeds.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { buildInstanceListData } from "./instance-list-data.js"
@@ -10,10 +11,11 @@ import { buildProcessScreenData } from "./process-screen-data.js"
 import { buildVariableNamesData } from "./variable-names-data.js"
 
 /**
- * The process screen's feeds over a runtime a test hands in: a process without a version, a screen
- * whose caller left while another call waits on it, the condition kinds an engine refuses, a version's variable names and what the instance list's input
- * takes of a condition. The numbers over each
- * dialect's recorded answers are process-screen-data.numbers.test.ts.
+ * The process screen's feeds over a runtime a test hands in: a process without a version, the two
+ * times of its versions' read, a screen whose caller left while another call waits on it, the
+ * condition kinds an engine refuses, a version's variable names and what the instance list's input
+ * takes of a condition. The numbers over each dialect's recorded answers are
+ * process-screen-data.numbers.test.ts.
  */
 
 const runtime = vi.hoisted(() => ({ current: {} }))
@@ -23,6 +25,7 @@ vi.mock("../../lib/engine/engine-runtime.js", () => ({
 }))
 
 afterEach(() => {
+  vi.useRealTimers()
   runtime.current = {}
 })
 
@@ -65,6 +68,22 @@ describe("the process screen's shared read", () => {
       getCalledProcesses: () => Promise.resolve([]),
       ...part,
     }) as unknown as ProcessRuntime
+
+  it("names when its versions' read began, and when it answered", async () => {
+    const [began, answered] = ["2026-12-01T09:00:00.000Z", "2026-12-01T09:00:00.400Z"]
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(began) })
+    runtime.current = readsWith({
+      listVersions: () => {
+        vi.setSystemTime(new Date(answered))
+        return Promise.resolve([{ definition, running: 1, withIncident: 0 }])
+      },
+    })
+    const feed = SCREEN_FEEDS.find(({ name }) => name === ENGINE_SCREEN_PROCESS_DATA)
+    const read = feed?.read({ process: "order", tenantId: "north" }, engineOf("c8"), {
+      healthThresholds: DEFAULT_VERDICT_THRESHOLDS,
+    })
+    expect(await read).toMatchObject({ asOf: began, versionsAnsweredAt: answered })
+  })
 
   it.each(["getElementStatistics", "getCalledProcesses"])(
     "fails with its caller's cancellation at %s, and one that joined it reads every part itself",

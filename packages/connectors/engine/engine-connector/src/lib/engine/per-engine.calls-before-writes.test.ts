@@ -82,6 +82,20 @@ describe("a call under way while a write drops the floors", () => {
     expect(await beganNow()(() => read())).toBe(3)
   })
 
+  it("reads anew after a second write too, its own or another's", async () => {
+    const { owner, read, peek } = floor()
+    const call = beganNow()
+    const beside = beganNow()
+    dropAfterWrite(owner)
+    expect(await call(() => read())).toBe(1)
+    dropAfterWrite(owner)
+
+    expect(call(peek)).toBeUndefined()
+    expect(await call(() => read())).toBe(2)
+    // One interval still: what either reads after the second write, both share.
+    expect(await beside(() => read())).toBe(2)
+  })
+
   it("shares the floors of an engine no write went to since it began", async () => {
     const { owner, read } = floor()
     dropAfterWrite(owner)

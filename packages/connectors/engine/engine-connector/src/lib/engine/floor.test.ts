@@ -9,7 +9,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { createC8Connection } from "./c8-connection.js"
 import { createEngineConnection } from "./engine-connection.js"
-import { type Camunda7, edgeView, enrichment, floor, type Reading, view } from "./floor.js"
+import {
+  type Camunda7,
+  edgeView,
+  enrichment,
+  floor,
+  type FloorReading,
+  type Reading,
+  view,
+} from "./floor.js"
 import {
   as,
   at,
@@ -24,6 +32,7 @@ import {
   T0,
 } from "./floor.test-support.js"
 import { createOwnerCache, dropAfterWrite, engineClientKey } from "./per-engine.js"
+import { partOf } from "./runtime-parts.js"
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: T0 })
@@ -34,8 +43,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+type Args = string | number | null | undefined | readonly (string | null | undefined)[]
+
 /** An answer that names when it was read. */
-const timed = ({ sentAt }: Reading) => Promise.resolve({ asOf: sentAt })
+const timed = ({ sentAt }: FloorReading) => Promise.resolve({ asOf: sentAt })
 
 describe("a floor keeps an answer", () => {
   it("30 s from its read, by its arguments in any order of their fields", async () => {
@@ -53,6 +64,19 @@ describe("a floor keeps an answer", () => {
     at(30)
     await kept(engine, { a: 1, b: "x" })
     expect(read).toHaveBeenCalledTimes(3)
+  })
+
+  it.each<[string, readonly Args[]]>([
+    ["none and null", [undefined, null, "null", "undefined"]],
+    ["a list's", [["k", null], ["k", undefined], ["k"], ["k", "null"]]],
+    ["numbers", [NaN, Infinity, -Infinity, null, 0, "0"]],
+  ])("apart from that of any other argument: %s", async (_what, all) => {
+    const read = vi.fn((_: Reading, args: Args) => Promise.resolve(args))
+    const kept = floor(read)
+    const { engine } = clusterOver()
+    for (const args of [...all, ...all]) expect(await kept(engine, args)).toEqual(args)
+
+    expect(read).toHaveBeenCalledTimes(all.length)
   })
 
   it("per caller and token on Camunda 7, for every caller of a cluster", async () => {
@@ -116,7 +140,7 @@ describe("an answer is as old as the oldest read it stands on", () => {
   /** A floor asked at 0 s, and one over it, asked at 20 s, that took its answer by `take`. */
   function over(take: (inner: ReturnType<typeof innerFloor>) => Promise<unknown>) {
     const inner = innerFloor()
-    const outer = floor(async ({ sentAt }: Reading) => {
+    const outer = floor(async ({ sentAt }: FloorReading) => {
       await take(inner)
       return { rows: 1, asOf: sentAt, last: true }
     })
@@ -142,11 +166,11 @@ describe("an answer is as old as the oldest read it stands on", () => {
 
   it("another floor's read that was out as it asked", async () => {
     const out = deferred()
-    const inner = floor(async (reading: Reading) => {
+    const inner = floor(async (reading: FloorReading) => {
       await out.promise
       return timed(reading)
     })
-    const outer = floor(async ({ sentAt }: Reading) => {
+    const outer = floor(async ({ sentAt }: FloorReading) => {
       await inner(engine)
       return { asOf: sentAt }
     })
@@ -212,6 +236,19 @@ describe("the time an answer names", () => {
     ["is left out", undefined],
   ])("leaves an answer that %s as it is", async (_what, answer) => {
     expect(await shown(() => answer)).toBe(answer)
+  })
+
+  it("moves back in an answer that is more than data, whose methods it keeps", async () => {
+    class Counted {
+      readonly asOf = new Date()
+      constructor(readonly rows: readonly number[]) {}
+      total(): number {
+        return this.rows.length
+      }
+    }
+    const counted = await shown(() => new Counted([1, 2]))
+
+    expect([counted.asOf, counted.total()]).toEqual([instant(0), 2])
   })
 
   it.each<[string, () => () => Promise<unknown>]>([
@@ -288,6 +325,13 @@ describe("an answer that misses a part is kept for no one", () => {
     [
       "a read of the contract failed under a catch",
       ({ runtime }) => runtime.listDefinitions().catch(() => null),
+    ],
+    [
+      "a read of the call's runtime failed under a catch, a part taken for it",
+      ({ engine }) =>
+        partOf(engine)
+          .listDefinitions()
+          .catch(() => null),
     ],
     [
       "another floor failed under a catch",

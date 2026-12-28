@@ -41,7 +41,10 @@ interface SearchEntry {
   readonly markSeen: () => void
 }
 
-/** The oldest time an engine's answer was read at: when the hits on screen were read. */
+/**
+ * The oldest read an engine's answer stands on: its hits', or the one that told whether its history
+ * misses running instances, which every search shares for 30 s.
+ */
 function oldestAsOf(found: readonly FindScreenData[]): string | undefined {
   return found.map(({ asOf }) => asOf).sort()[0]
 }

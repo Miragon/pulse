@@ -8,7 +8,7 @@ import {
   type RuntimeEngine,
   resolveRuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
-import { edgeView } from "../lib/engine/floor.js"
+import { edgeView, type TimedAtTop } from "../lib/engine/floor.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { type EngineMark, engineServing } from "../lib/engine/served-engines.js"
 import { BOARD_ID, type BoardFiles } from "../board-files.js"
@@ -74,8 +74,8 @@ export interface DataFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TData = 
 }
 
 /** A feed of the Camunda 7 REST API, its answer a view (`edgeView`). */
-const dataFeed = <TShape extends z.ZodRawShape, TData extends object>(
-  feed: DataFeed<TShape, TData>,
+export const dataFeed = <TShape extends z.ZodRawShape, TData extends object>(
+  feed: DataFeed<TShape, TData & TimedAtTop<TData>>,
 ): DataFeed<TShape, TData> => ({
   ...feed,
   read: (input, engine, ctx) => edgeView(() => feed.read(input, engine, ctx)),
@@ -153,7 +153,7 @@ export interface ContractFeed<TShape extends z.ZodRawShape = z.ZodRawShape, TDat
  * XML, the web app's screens.
  */
 export const contractFeed = <TShape extends z.ZodRawShape, TData extends object>(
-  feed: ContractFeed<TShape, TData>,
+  feed: ContractFeed<TShape, TData & TimedAtTop<TData>>,
 ): ContractFeed<TShape, TData> => ({
   ...feed,
   read: (input, engine, ctx) =>

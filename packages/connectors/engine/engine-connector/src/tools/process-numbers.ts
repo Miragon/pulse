@@ -4,7 +4,6 @@ import {
   type EngineRegistry,
   resolveRuntimeEngine,
 } from "../lib/engine/resolve-engine.js"
-import { edgeView } from "../lib/engine/floor.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import type { EngineToolRegistrar } from "../lib/engine/served-engines.js"
 import { engineParamShape } from "../lib/engine/with-engine.js"
@@ -43,10 +42,8 @@ export function registerProcessNumberTools(register: EngineToolRegistrar) {
     inputSchema: { ...processStatsInput.shape, ...engineParamShape },
     handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
       const engine = resolveRuntimeEngine(args.engine, registry, call)
-      if ("client" in engine) {
-        return edgeView(() => buildProcessStatsData(engine.client, engine.engineId, args))
-      }
-      return await edgeView(() => clusterProcessStats(engine, args)).catch((error: unknown) => {
+      if ("client" in engine) return buildProcessStatsData(engine.client, engine.engineId, args)
+      return await clusterProcessStats(engine, args).catch((error: unknown) => {
         throw contractToolError(error)
       })
     },
@@ -67,14 +64,10 @@ export function registerProcessNumberTools(register: EngineToolRegistrar) {
     inputSchema: { ...activityCountsInput.shape, ...engineParamShape },
     handler: async (registry: EngineRegistry, args, call?: EngineCallContext) => {
       const engine = resolveRuntimeEngine(args.engine, registry, call)
-      if ("client" in engine) {
-        return edgeView(() => buildActivityCountsData(engine.client, engine.engineId, args))
-      }
-      return await edgeView(() => buildContractActivityCounts(engine, args)).catch(
-        (error: unknown) => {
-          throw contractToolError(error)
-        },
-      )
+      if ("client" in engine) return buildActivityCountsData(engine.client, engine.engineId, args)
+      return await buildContractActivityCounts(engine, args).catch((error: unknown) => {
+        throw contractToolError(error)
+      })
     },
   })
 }

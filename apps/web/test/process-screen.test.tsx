@@ -61,10 +61,11 @@ const WEB_APP = {
   vendor: "CIB seven",
 }
 
-/** The process feed's answer: a world's screen with the version in the engine's web app. */
+/** The process feed's answer: a world's screen, read at once, with its version in the web app. */
 const answer = (data: ProcessScreenData = WORLD_SCREENS.process, more: object = {}) => ({
   ...data,
   webApp: WEB_APP,
+  versionsAnsweredAt: data.asOf,
   ...more,
 })
 
@@ -479,6 +480,22 @@ describe("the process screen", () => {
         rows: [],
         counts: { running: 0, withIncident: 1, ended: 0, all: 0 },
         asOf: "2026-11-19T08:59:30.000Z",
+      }),
+    })
+    await heading()
+    await screen.findByRole("radio", { name: /^All/ })
+    expect(screen.queryByText("The history misses running instances")).toBeNull()
+  })
+
+  it("says no such thing over counts read while the versions were still out", async () => {
+    const { asOf } = WORLD_SCREENS.process
+    const later = (ms: number) => new Date(Date.parse(asOf) + ms).toISOString()
+    renderScreen({
+      feed: answer(WORLD_SCREENS.process, { versionsAnsweredAt: later(400) }),
+      list: listOf({
+        rows: [],
+        counts: { running: 0, withIncident: 1, ended: 0, all: 0 },
+        asOf: later(100),
       }),
     })
     await heading()

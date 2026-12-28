@@ -92,8 +92,10 @@ describe("the model-facing results of the process screen's reads", () => {
       screen: "process",
       processDefinitionKey: PROCESS,
     })
-    const { webApp, ...feed } = await call("engine_screen_process_data", { process: PROCESS })
+    const answer = await call("engine_screen_process_data", { process: PROCESS })
+    const { webApp, versionsAnsweredAt, ...feed } = answer
     expect(webApp).toBeDefined()
+    expect(versionsAnsweredAt).toBe(new Date(NOW).toISOString())
     // The page's form is the feed's without what only the web app reads beside it.
     expect(tool.data).toEqual(feed)
     const { selected } = feed as { selected: { id: string } }

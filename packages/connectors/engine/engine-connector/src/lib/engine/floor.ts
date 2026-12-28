@@ -9,7 +9,8 @@
  *   lets it go 30 s after that read, and the time it names at its top is that read's (`asOld`);
  * - an answer that misses a part is kept for no one: a part is missing where an enrichment, a read
  *   of the contract or another floor failed or was still out as the answer was built, whoever caught
- *   the failure; a missing resource is an answer, and the caller's own cancellation fails the build;
+ *   the failure, but an `ageless` floor's; a missing resource is an answer, and the caller's own
+ *   cancellation fails the build;
  * - a write on the engine drops it for every caller, unless its floor says `outlivesWrites`.
  *
  * A floor keeps per configured engine and per CALLER (`callerCacheKey`: a renewed token reads anew,
@@ -44,8 +45,16 @@ export interface Camunda7 {
 
 type Engine = Camunda7 | RuntimeEngine
 
-/** What a read of a floor or a view reads through. */
+/**
+ * What a read of a floor or a view reads through. An answer that shows a time names it at its top,
+ * as `asOf` or `fetchedAt`: `new Date()` will do, since it moves back to the oldest read the answer
+ * stands on.
+ */
 export interface Reading<On extends Engine = RuntimeEngine> {
+  /**
+   * The engine asked. A read through its client alone tells when it was sent, never that it failed:
+   * let the failure go, or do without it by `enrichment`.
+   */
   readonly engine: On
   /**
    * The engine's runtime, on a cluster a part of the one the whole feed or tool reads through, so it
@@ -54,16 +63,23 @@ export interface Reading<On extends Engine = RuntimeEngine> {
    * before it names it builds none.
    */
   readonly runtime: [On] extends [Camunda7] ? C7Runtime : ProcessRuntime
+}
+
+/** What a floor's read reads through; a view's names no `sentAt`, as it may wait on a floor first. */
+export interface FloorReading<On extends Engine = RuntimeEngine> extends Reading<On> {
   /**
-   * When this read's own requests are sent. An answer that shows a time names it at its top, as
-   * `asOf` or `fetchedAt`, which then moves back to the oldest read it stands on. A window counted
-   * here ends at it; one over the rows of another floor ends at the time that floor's answer names.
+   * When this read began, its turn come: the one instant for the time its answer names and a window
+   * it counts. A window over the rows of another floor ends at the time that floor's answer names.
    */
   readonly sentAt: Date
 }
 
-/** How an answer is read: all it may depend on is the engine and its `args`. */
-export type Read<On extends Engine, Args, T> = (reading: Reading<On>, args: Args) => Promise<T>
+/**
+ * How an answer is read: all it may depend on is the engine and its `args`. Every field of `args` is
+ * in a floor's key, one its type does not name too, so hand on what the read reads, never a tool's
+ * whole input, whose `engine` alone would read the same answer twice.
+ */
+type Read<Through, Args, T> = (reading: Through, args: Args) => Promise<T & TimedAtTop<T>>
 
 type Asked<Args> = [undefined] extends [Args] ? [args?: Args] : [args: Args]
 
@@ -83,7 +99,10 @@ interface DataFields {
   readonly [field: string]: Data
 }
 
-/** `T` with a function, which every class instance and Map has, and what no key holds left out. */
+/**
+ * `T` with what no key holds left out: a function, which a Map and every class with a method has.
+ * A class without one compiles, and its first ask fails (`keyOf`).
+ */
 type Plain<T> = T extends Primitive
   ? T
   : T extends (...args: never) => unknown
@@ -92,17 +111,32 @@ type Plain<T> = T extends Primitive
       ? { [K in keyof T]: Plain<T[K]> }
       : never
 
+/** How a read is read, a floor's and a view's of the same `read` alike. */
+interface ReadWords<On extends Engine, Args> {
+  /**
+   * The turn a read waits for, where it waits for one: reads that load the engine too much at once,
+   * the instance lists by variable conditions (screens/instance-list-data.ts), a later page as the
+   * first, and a process's numbers. Its reading begins with its turn, and however long it waits, on
+   * a floor it answers every call that asks meanwhile. A read never asks for its own turn again: it
+   * would wait for itself.
+   */
+  readonly turn?: (args: Args, engine: On) => OwnerGate | undefined
+}
+
 /** How a floor differs from the common one; each word names the floor it exists for. */
-interface FloorWords<On extends Engine, Args, T> {
+interface FloorWords<On extends Engine, Args, T> extends ReadWords<On, Args> {
   /**
    * It keeps its 30 s through a write on the engine: what the engine says it is
    * (screens/engine-screen-data.ts), which no write changes, and the web app's lists and screens
-   * whose numbers a page refreshes itself (screens/instance-list-data.ts).
+   * whose numbers a page refreshes itself (screens/instance-list-data.ts). Which do is decided and
+   * held one by one (floors-through-a-write.wire.test.ts).
    */
   readonly outlivesWrites?: true
   /**
    * It only identifies something, the process a list's key names (screens/listed-process.ts), so
-   * what is built on it is no older for it. A further one is a decision (ageless-floors.test.ts).
+   * what is built on it is no older for it, and what shows it and does without it says so by
+   * `enrichment`: under a bare catch its failure is no gap, as nothing may show what it named. A
+   * further one is a decision (ageless-floors.test.ts).
    */
   readonly ageless?: true
   /**
@@ -112,7 +146,9 @@ interface FloorWords<On extends Engine, Args, T> {
   readonly keepsFailure?: KeepsFailure
   /**
    * What identifies the answer, where `args` hold more: the incident scan's check on a miss
-   * (cluster-incident-scan.ts). Arguments that are no plain data compile only with it.
+   * (cluster-incident-scan.ts). It takes out what cannot change the answer and never lists what may,
+   * or a field added to `args` later answers another's. Arguments that are no plain data compile
+   * only with it.
    */
   readonly by?: (args: Args) => Data
   /**
@@ -120,13 +156,6 @@ interface FloorWords<On extends Engine, Args, T> {
    * anew: a process's numbers up to a now before the asked range begins (process-stats-floor.ts).
    */
   readonly serves?: (answer: T, args: Args) => boolean
-  /**
-   * The turn a read waits for, where it waits for one: reads that load the engine too much at once,
-   * the instance lists by variable conditions (screens/instance-list-data.ts) and a process's
-   * numbers. Its reading begins with its turn, and however long it waits, it answers every call that
-   * asks meanwhile. A read never asks for its own turn again: it would wait for itself.
-   */
-  readonly turn?: (args: Args, engine: On) => OwnerGate | undefined
   /** How long it keeps an answer in place of 30 s: the hour of activity-throughput.ts. */
   readonly lasts?: number
   /**
@@ -149,47 +178,63 @@ type Untimed<T> = unknown extends T
     ? T
     : { [K in keyof T]: K extends TimeName ? never : Untimed<T[K]> }
 
-/** `T`, unless it names its time below its top alone, where it stays younger than its reads. */
-type TimedAtTop<T> = [Extract<keyof T, TimeName>] extends [never] ? Untimed<T> : T
-
-/** `args` as a key: its fields in one order, one left out and one undefined alike. */
-function keyOf(args: Data): string {
-  return JSON.stringify(args ?? null, (_, value: Data) =>
-    typeof value === "object" && value !== null && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([left], [right]) => (left < right ? -1 : 1)))
-      : value,
-  )
-}
-
-/** `runtime` telling `record` of each of its reads: that it was sent, and that it failed. */
-function watched<R extends ProcessRuntime>(runtime: R, record: BuildRecord): R {
-  return new Proxy(runtime, {
-    get(target, name) {
-      const member: unknown = Reflect.get(target, name, target)
-      if (typeof member !== "function") return member
-      return (...args: unknown[]): unknown => {
-        const answer: unknown = Reflect.apply(member, target, args)
-        if (!(answer instanceof Promise)) return answer
-        record.sends()
-        record.waitsOn(answer)
-        return answer
+/**
+ * `T`, unless it stays younger than its reads (`BuildRecord.asOld`): by a time it names below its top
+ * alone, or by one at its top that is neither a `Date` nor its ISO text.
+ */
+export type TimedAtTop<T> = T extends unknown
+  ? [Extract<keyof T, TimeName>] extends [never]
+    ? Untimed<T>
+    : {
+        readonly [K in keyof T as K extends TimeName ? K : never]: Date | string | null | undefined
       }
-    },
-  })
+  : never
+
+/**
+ * `args` as a key: its fields in one order, a field left out and an undefined one alike, any other
+ * two values apart. What a key would lose is refused: a class's private fields, say.
+ */
+function keyOf(args: unknown): string {
+  if (typeof args === "string") return JSON.stringify(args)
+  if (args === null || ["number", "boolean", "undefined"].includes(typeof args)) return String(args)
+  if (Array.isArray(args)) return `[${args.map(keyOf).join()}]`
+  const prototype: unknown = Object.getPrototypeOf(args)
+  if (prototype !== Object.prototype && prototype !== null) {
+    throw new TypeError(
+      "A floor whose arguments are no plain data names `by` what tells them apart.",
+    )
+  }
+  const fields = Object.entries(args as object).filter(([, value]) => value !== undefined)
+  const keyed = fields.map(([name, value]) => `${JSON.stringify(name)}:${keyOf(value)}`)
+  return `{${keyed.sort().join()}}`
 }
 
 /** What a read of `engine` on `record` reads through; a read that takes no runtime builds none. */
-function readingOf<On extends Engine>(engine: On, record: BuildRecord): Reading<On> {
+function readingOf<On extends Engine>(engine: On, record: BuildRecord): FloorReading<On> {
   let runtime: ProcessRuntime | undefined
   const reading = {
     engine,
     sentAt: new Date(record.began),
     get runtime() {
-      runtime ??= watched(partOf(engine), record)
+      runtime ??= partOf(engine)
       return runtime
     },
   }
-  return reading as Reading<On>
+  return reading as FloorReading<On>
+}
+
+/** `read` on `record` once its turn came, where it waits for one: its reading begins there. */
+function inTurn<T>(
+  gate: OwnerGate | undefined,
+  engine: Engine,
+  record: BuildRecord,
+  read: () => Promise<T>,
+): Promise<T> {
+  if (gate === undefined) return read()
+  return gate(runtimeEngineKey(engine), () => {
+    record.begins()
+    return read()
+  })
 }
 
 /** The answer of `read` for the build that asks, which learns its age, unless `ageless`, and its gap. */
@@ -217,18 +262,28 @@ function viewed<T>(read: (record: BuildRecord) => Promise<T>): Promise<T> {
 /**
  * An answer built anew for each call and kept nowhere, as old and as whole as what it stands on: a
  * screen over floors, a later page of a list whose first page stands on one (`floor` of the same
- * `read`).
+ * `read`, in the same `turn`).
  */
 export function view<T, Args = undefined, On extends Engine = RuntimeEngine>(
-  read: Read<On, Args, T & TimedAtTop<T>>,
+  read: Read<Reading<On>, Args, T>,
+  { turn }: ReadWords<On, Args> = {},
 ): View<On, Args, T> {
-  return (engine, ...[args]) => viewed<T>((record) => read(readingOf(engine, record), args as Args))
+  return (engine, ...asked) => {
+    const [args] = asked as [Args]
+    return viewed<T>((record) =>
+      inTurn(turn?.(args, engine), engine, record, () => read(readingOf(engine, record), args)),
+    )
+  }
 }
 
 /**
- * What a feed or a tool answers: a view opened here for every one of them, so an answer whose own
- * builder opens none names no later a time than its oldest read either, and all it reads goes
- * through one runtime of an engine. The time `read` names is the one at its answer's top.
+ * What a feed or a tool answers: a view opened where they are made, so an answer whose own builder
+ * opens none names no later a time than its oldest read either, and all it reads goes through one
+ * runtime of an engine. It is opened for each tool that reads the engine its `engine` names
+ * (`withServedEngines` of served-engines.ts), each feed of one engine (data/feeds.ts,
+ * data/route-feeds.ts), the cockpit's start and each screen's form (data/json-forms.ts), whose time
+ * stands below the tool's top. A board names the oldest of its engines' reads itself
+ * (data/board-data.ts).
  */
 export function edgeView<T>(read: () => Promise<T>): Promise<T> {
   return viewed(read)
@@ -236,11 +291,11 @@ export function edgeView<T>(read: () => Promise<T>): Promise<T> {
 
 /** An answer kept 30 s: what it is by its `args`, how it is read by `read`, the rest by `words`. */
 export function floor<T, Args = undefined, On extends Engine = RuntimeEngine>(
-  read: Read<On, Args, T & TimedAtTop<T>>,
+  read: Read<FloorReading<On>, Args, T>,
   ...[words = {}]: Words<On, Args, T>
 ): Floor<On, Args, T> {
   const { ageless, keepsFailure = KEEPS_NO_FAILURE, serves = () => true, turn, holds } = words
-  const by = words.by ?? ((args: Args) => args as Data)
+  const by = words.by ?? ((args: Args): unknown => args)
   const options = {
     maxEntries: holds?.answers ?? 8,
     maxCallers: holds?.callers ?? 32,
@@ -254,13 +309,7 @@ export function floor<T, Args = undefined, On extends Engine = RuntimeEngine>(
 
   const build = (engine: On, args: Args, record: BuildRecord): Promise<Outcome<T>> => {
     const answered = async () => record.asOld<T>(await read(readingOf(engine, record), args))
-    const outcome = () => outcomeOf(answered, keepsFailure)
-    const gate = turn?.(args, engine)
-    if (gate === undefined) return outcome()
-    return gate(runtimeEngineKey(engine), () => {
-      record.begins()
-      return outcome()
-    })
+    return inTurn(turn?.(args, engine), engine, record, () => outcomeOf(answered, keepsFailure))
   }
   /** The first answer that serves `args`: this call's own at the latest. */
   const serving = async (engine: On, args: Args): Promise<Built<Outcome<T>>> => {

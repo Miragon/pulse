@@ -1,6 +1,5 @@
 import { engineStatusInput } from "../schemas/index.js"
 import type { BoardFiles } from "../board-files.js"
-import { edgeView } from "../lib/engine/floor.js"
 import type { EngineToolRegistrar } from "../lib/engine/served-engines.js"
 import { clusterStatusForModel } from "../data/cluster-status.js"
 import { landingDataOf } from "../data/landing-data.js"
@@ -88,11 +87,9 @@ export function registerEngineTools(
       if ("client" in engine) {
         return engineStatusForModel(engine.client, args, engine.engineId, thresholds)
       }
-      return edgeView(() => clusterStatusForModel(engine, args, thresholds)).catch(
-        (error: unknown) => {
-          throw contractToolError(error)
-        },
-      )
+      return clusterStatusForModel(engine, args, thresholds).catch((error: unknown) => {
+        throw contractToolError(error)
+      })
     },
   })
 }
