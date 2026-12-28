@@ -75,7 +75,7 @@ export async function versionsOfList(
   if (tenant !== undefined || definition.tenantId === null) {
     return { definition, namesDefinitionId: definition.id || null }
   }
-  const process = await readCockpitProcess(client, key).catch(() => null)
+  const process = await enrichment(readCockpitProcess(client, key))
   return { definition, namesDefinitionId: process?.latest.id || null }
 }
 

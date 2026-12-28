@@ -23,12 +23,13 @@ export interface ClusterValue {
   readonly valueLength?: number
 }
 
-/** A value's JSON parsed, or the text as it is where it is no JSON. */
+/** A value's JSON parsed, or the text as it is where it is no JSON or nests too deep to parse. */
 function parsedOf(valueJson: string): unknown {
   try {
     return parseExactJson(valueJson)
-  } catch {
-    return valueJson
+  } catch (error) {
+    if (error instanceof SyntaxError || error instanceof RangeError) return valueJson
+    throw error
   }
 }
 

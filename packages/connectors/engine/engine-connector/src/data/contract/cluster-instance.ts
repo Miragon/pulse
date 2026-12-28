@@ -157,8 +157,9 @@ function valueOf({ valueJson, truncated }: VariableRowData): VariableValue {
   let value: unknown = valueJson
   try {
     value = JSON.parse(valueJson)
-  } catch {
+  } catch (error) {
     // A cut value is no JSON: its start shows as it is.
+    if (!(error instanceof SyntaxError)) throw error
   }
   if (truncated) return { value, truncated: true }
   return JSON.stringify(value) === valueJson ? { value } : { value, json: valueJson }

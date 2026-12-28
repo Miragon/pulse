@@ -370,6 +370,21 @@ const connectorResourceGate = registrationGate(
   "A connector registers no resource of its own (CLAUDE.md invariant 3): its views belong in the host bundle, which the boot serves under ui://views/<tool>.html (showToolBinding), so they stay on the kit and the view host. A finished HTML view is for a customer's module.",
 )
 
+// Invariant 7: an answer the engine module's data builds does without a failed read by
+// `enrichment` alone. A catch that takes no error cannot tell the caller's cancellation from a
+// failure, and a read through the engine's client alone tells no floor that it failed, so the
+// answer would be kept without that part. A catch that takes its error and does not use it is
+// `no-unused-vars`'; whether one that reads it does enough is review's job.
+const swallowedReadGate = [
+  "CatchClause:not([param])",
+  "CallExpression[callee.property.name='catch'] > :function.arguments[params.length=0]",
+  "CallExpression[callee.property.name='then'][arguments.length=2] > :function.arguments:last-child[params.length=0]",
+].map((selector) => ({
+  selector,
+  message:
+    "Do without a read that failed by `enrichment` (src/lib/engine/floor.ts): it tells the floor that the answer misses a part, so none keeps it, and fails the call the caller cancelled, which a catch that drops its error hides (CLAUDE.md invariant 7). For anything but a read, take the error, return for the one you expect and throw the rest.",
+}))
+
 // Invariant 6: dates and times render through pulse-ui's formatters (`@miragon/pulse-ui`, or
 // `@miragon/pulse-ui/format` where no React runs: the VS Code extension's TimeLabels).
 const widgetDateGate = [
@@ -788,6 +803,24 @@ export default tseslint.config(
       "packages/connectors/engine/engine-connector/src/widget-tools.ts",
       "packages/connectors/engine/engine-connector/src/widget-tools/**",
     ],
+    rules: { "no-restricted-syntax": ["error", ...registrarGate, ...connectorResourceGate] },
+  },
+
+  // Invariant 7: the engine module's data drops no read's error: the union with the block above.
+  // Its tests may, so they get that block's options back.
+  {
+    files: [`packages/connectors/engine/engine-connector/src/data/**/${CONNECTOR_SOURCE}`],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...registrarGate,
+        ...connectorResourceGate,
+        ...swallowedReadGate,
+      ],
+    },
+  },
+  {
+    files: ["packages/connectors/engine/engine-connector/src/data/**/*.{test,test-support}.ts"],
     rules: { "no-restricted-syntax": ["error", ...registrarGate, ...connectorResourceGate] },
   },
 

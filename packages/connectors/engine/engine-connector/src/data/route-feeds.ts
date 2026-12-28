@@ -13,7 +13,7 @@ import {
   type ResolvedContractEngine,
   type ResolvedEngine,
 } from "../lib/engine/resolve-engine.js"
-import { edgeView, type TimedAtTop } from "../lib/engine/floor.js"
+import { edgeView, enrichment, type TimedAtTop } from "../lib/engine/floor.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { pagingShape } from "../schemas/index.js"
 import {
@@ -180,21 +180,17 @@ function byConditions({ businessKey, variables }: InstanceConditionsArgs): boole
 /**
  * The name of the key's process as the unfiltered list names it: the engine names a definition
  * from `<process>` only, the diagram's pool names it better (`nameUnnamedDefinitions`), which the
- * shared screens' list, a cluster's, does not read. Enrichment: a failed read leaves it null.
+ * shared screens' list, a cluster's, does not read.
  */
 async function processNameOf(
   { client }: ResolvedEngine,
   args: ProcessInstancesFeedArgs,
 ): Promise<string | null> {
-  try {
-    const latest = await latestOfList(client, args.processDefinitionKey, tenantOfList(args))
-    if (latest === null) return null
-    if (latest.name) return latest.name
-    const [named] = await nameUnnamedDefinitions(client, [latest])
-    return named?.name ?? null
-  } catch {
-    return null
-  }
+  const latest = await latestOfList(client, args.processDefinitionKey, tenantOfList(args))
+  if (latest === null) return null
+  if (latest.name) return latest.name
+  const [named] = await nameUnnamedDefinitions(client, [latest])
+  return named?.name ?? null
 }
 
 /**
@@ -208,7 +204,7 @@ async function c7Instances(args: ProcessInstancesFeedArgs, engine: ResolvedEngin
       throw contractToolError(error)
     })
     if (data.processDefinitionName !== null) return data
-    return { ...data, processDefinitionName: await processNameOf(engine, args) }
+    return { ...data, processDefinitionName: await enrichment(processNameOf(engine, args)) }
   }
   if (args.after !== undefined) {
     throw new Error(

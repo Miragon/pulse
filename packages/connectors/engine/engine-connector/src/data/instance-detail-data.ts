@@ -39,11 +39,10 @@ async function readBpmnXml(
   definitionId: string | undefined,
 ): Promise<{ bpmnXml: string | null; unreadable: boolean }> {
   if (!definitionId) return { bpmnXml: null, unreadable: false }
-  try {
-    return { bpmnXml: await fetchDefinitionXml(client, definitionId), unreadable: false }
-  } catch {
-    return { bpmnXml: null, unreadable: true }
-  }
+  const read = await enrichment(
+    fetchDefinitionXml(client, definitionId).then((bpmnXml) => ({ bpmnXml, unreadable: false })),
+  )
+  return read ?? { bpmnXml: null, unreadable: true }
 }
 
 /**
@@ -169,7 +168,7 @@ function withForms(
       // engine_get_task_form, which fails loudly.
       formSchema: unreadable
         ? null
-        : await buildTaskFormSchema(client, task.id, { task, bpmnXml }).catch(() => null),
+        : await enrichment(buildTaskFormSchema(client, task.id, { task, bpmnXml })),
     })),
   )
 }

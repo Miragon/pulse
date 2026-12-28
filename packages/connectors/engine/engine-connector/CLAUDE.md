@@ -82,7 +82,7 @@ same `read` kept nowhere is a `view` (a list's later page).
   answer ages from the oldest read it stands on, to which the time it shows moves back, and one that
   misses a part is kept for no one, even where the engine refuses that part for good.
 - `enrichment(read)` is the one way to do without a read that failed: under a bare catch a gap or
-  the caller's cancellation may go unseen.
+  the caller's cancellation may go unseen, so `src/data` takes none (ESLint).
 - A write that answered, or whose outcome is unknown, drops every floor of its engine for every
   caller of that replica; one the engine refused drops none, and one it applies later shows only
   when the next read's 30 s ran out. The calls under way then share what they go on to read among

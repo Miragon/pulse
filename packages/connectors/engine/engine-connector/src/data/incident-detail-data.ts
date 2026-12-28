@@ -144,7 +144,7 @@ async function fetchJob(client: Client, jobId: string): Promise<IncidentDetailJo
   const [jobs, rawStacktrace] = await Promise.all([
     getJobs({ client, query: { jobId, maxResults: 1 } }).then((rows) => rowsOf<RawJob>(rows)),
     // Optional enrichment: the failure tab renders without a stacktrace.
-    fetchJobStacktrace(client, jobId).catch(() => null),
+    enrichment(fetchJobStacktrace(client, jobId)),
   ])
 
   const job = jobs[0]
@@ -168,7 +168,7 @@ async function fetchExternalTask(
   client: Client,
   externalTaskId: string,
 ): Promise<IncidentDetailExternalTask> {
-  const errorDetails = await fetchExternalTaskErrorDetails(client, externalTaskId).catch(() => null)
+  const errorDetails = await enrichment(fetchExternalTaskErrorDetails(client, externalTaskId))
   return { id: externalTaskId, errorDetails }
 }
 

@@ -61,6 +61,7 @@ async function gateMessages(rel, code, rule = "no-restricted-syntax") {
 
 const isRegistrarHit = (m) => m.includes("createToolRegistrar")
 const isResourceHit = (m) => m.includes("A connector registers no resource of its own")
+const isSwallowedHit = (m) => m.includes("Do without a read that failed by `enrichment`")
 const isDateHit = (m) =>
   /^Use format(?:Timestamp|Date|Time|RelativeTime)\b/.test(m) && m.includes("@miragon/pulse-ui")
 const isNumberHit = (m) => m.includes("view's locale") || m.includes("browser's locale")
@@ -408,6 +409,62 @@ const REGISTRAR_ESCAPES = {
   "registerAppTool re-export": `export { registerAppTool } from ${EXT_APPS}`,
   "registerAppTool re-export, string name": `export { "registerAppTool" as app } from ${EXT_APPS}`,
 }
+
+describe("the engine module's data drops no read's error (invariant 7)", () => {
+  const DATA = `${ENGINE_CONNECTOR_SRC_DIR}/data`
+  const DROPS = {
+    "a catch without a parameter": "const name = await read(client).catch(() => null)",
+    "an optional one": "const name = await read(client)?.catch(() => null)",
+    "one of a function expression": "read(client).catch(function () { return null })",
+    "a then's second handler": "read(client).then((name) => name, () => null)",
+    "a catch clause without a parameter": "try { await read(client) } catch { name = null }",
+    "one that only comments": "try { await read(client) } catch {\n// The name is no part.\n}",
+  }
+  const LOOKS = {
+    enrichment: "const name = await enrichment(read(client))",
+    "a catch that looks at the error":
+      "read(client).catch((error: unknown) => { throw contractToolError(error) })",
+    "a catch by a function's name": "read(client).catch(noneIfMissing)",
+    "a clause that looks at it":
+      "try { JSON.parse(text) } catch (error) { if (!(error instanceof SyntaxError)) throw error }",
+    "a then whose one handler takes nothing": "read(client).then(() => null)",
+    "a then whose second handler looks at it": "read(client).then(() => 1, (error) => told(error))",
+  }
+
+  for (const rel of [`${DATA}/__probe__.ts`, `${DATA}/contract/__probe__.ts`]) {
+    for (const [label, code] of Object.entries(DROPS)) {
+      it(`refuses ${label} (${path.relative(DATA, rel)})`, async () => {
+        const messages = await gateMessages(rel, code)
+        assert.equal(messages.filter(isSwallowedHit).length, 1, `${rel}: "${code}" passed`)
+      })
+    }
+  }
+
+  for (const [label, code] of Object.entries(LOOKS)) {
+    it(`takes ${label}`, async () => {
+      assert.deepEqual(await gateMessages(`${DATA}/__probe__.ts`, code), [], code)
+    })
+  }
+
+  it("leaves one that takes its error and never looks at it to no-unused-vars, no name exempt", async () => {
+    const rule = "@typescript-eslint/no-unused-vars"
+    assert.deepEqual(await ruleOptionsFor(`${DATA}/__probe__.ts`, rule), [2])
+  })
+
+  it("holds the module's data alone, not its tests, and there beside the other gates", async () => {
+    const code = DROPS["a catch without a parameter"]
+    for (const rel of [
+      `${DATA}/__probe__.test.ts`,
+      `${DATA}/screens/__probe__.test-support.ts`,
+      `${ENGINE_CONNECTOR_SRC_DIR}/lib/engine/__probe__.ts`,
+    ]) {
+      assert.deepEqual(await gateMessages(rel, code), [], rel)
+    }
+    const others = 'server.registerTool("x", {}, h)\nserver.registerResource("y", "ui://y", {}, h)'
+    const messages = await gateMessages(`${DATA}/__probe__.ts`, others)
+    assert.ok(messages.some(isRegistrarHit) && messages.some(isResourceHit))
+  })
+})
 
 describe("registrar gate (invariant 1) catches every spelling that names the member", () => {
   for (const rel of [
