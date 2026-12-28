@@ -181,7 +181,8 @@ function rowOf(
 
 /**
  * The counts per element `read` reads, else why it did not, a part of the answer missing
- * (`enrichment`) whose failure is the caller's to judge (`CountsRead.counts`).
+ * (`enrichment`) whose failure is the caller's to judge (`CountsRead.counts`): `enrichment` tells
+ * the floor of the gap and drops the error, so the same read is asked for it once more.
  */
 async function settled<Counts>(read: Promise<Counts>): Promise<Counts | CountsFailure> {
   return (await enrichment(read)) ?? read.catch((error: unknown) => ({ error }))
@@ -255,7 +256,7 @@ async function readActivityCounts(
 }
 
 /** The answers a cluster's callers share. */
-const countsFloor = floor(readActivityCounts, { holds: { answers: 32, callers: 1 } })
+const clusterCountsFloor = floor(readActivityCounts, { holds: { answers: 32, callers: 1 } })
 
 /** How the counts are read. */
 interface CountsRead {
@@ -276,7 +277,7 @@ export async function buildContractActivityCounts(
   { counts = "primary" }: CountsRead = {},
 ): Promise<ActivityCountsData> {
   const asked = { processDefinitionKey, tenantId, version }
-  const { countsFailure, ...data } = await countsFloor(engine, asked)
+  const { countsFailure, ...data } = await clusterCountsFloor(engine, asked)
   if (countsFailure !== undefined && counts === "primary") throw countsFailure.error
   return data
 }

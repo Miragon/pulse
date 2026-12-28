@@ -13,13 +13,12 @@ import { type Camunda7, floor, type Reading } from "../lib/engine/floor.js"
 import type { EngineHealthData } from "../view-models.js"
 import { buildEngineHealthData } from "./health-data.js"
 
-/** A caller's health of an engine, one per thresholds. */
+/** A caller's health of an engine: one, since a server has one set of thresholds. */
 const healthFloor = floor(
   (
     { engine: { client, engineId } }: Reading<Camunda7 & { readonly engineId: string }>,
     thresholds: VerdictThresholds,
   ): Promise<EngineHealthData> => buildEngineHealthData(client, engineId, thresholds),
-  { holds: { answers: 2 } },
 )
 
 /** The health of `engineId` for this caller, built on the statistics read it answers from. */

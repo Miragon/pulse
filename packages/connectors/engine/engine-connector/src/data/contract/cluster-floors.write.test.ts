@@ -14,9 +14,11 @@ import { describe, expect, it, vi } from "vitest"
 import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import {
   BpmnProcessId,
-  type DefinitionId,
+  DefinitionId,
+  type DefinitionSummary,
   type JobFilter,
   type ProcessRuntime,
+  TenantId,
 } from "@miragon/pulse-engine-core"
 import { WORLD_ELEMENT } from "@miragon/pulse-engine-core/testing"
 import { clusterOf, searchOf, worldRuntime } from "../cluster-incidents.test-support.js"
@@ -30,7 +32,7 @@ import { buildClusterHealthData } from "./cluster-health.js"
 import { buildClusterJobsData } from "./cluster-jobs.js"
 import { buildClusterProcessData } from "./cluster-process.js"
 import { countFailedJobs } from "./job-counts.js"
-import { countOpenTasks } from "./task-counts.js"
+import { countKeyOpenTasks, countOpenTasks } from "./task-counts.js"
 
 const ORDER = { processDefinitionKey: "pulse-order" }
 const JOBS: JobFilter = { bpmnProcessId: BpmnProcessId("pulse-order"), tenantId: null }
@@ -41,6 +43,9 @@ const CAUSE = {
   maxResults: 50,
 }
 
+/** The cause of `searchOf`'s incidents, more of which than a scan reads are open. */
+const PAST_ITS_SCAN = { activityId: "chargePayment", incidentType: "JOB_NO_RETRIES" }
+
 /** The kit's world as a cluster, each count of jobs and of open user tasks noted. */
 function countingCluster() {
   const world = worldRuntime()
@@ -50,10 +55,17 @@ function countingCluster() {
   return { jobs, tasks, ...clusterOf(runtime) }
 }
 
+/** A cluster over `runtime` that names its product, as the cockpit's views show it. */
+function brandedOver(runtime: () => ProcessRuntime): ResolvedContractEngine {
+  const { engine } = clusterOf(runtime)
+  const provider = { branding: { displayName: "Camunda 8" } }
+  return { ...engine, provider } as ResolvedContractEngine
+}
+
 /**
  * The kit's world as a cluster, every container that holds an incident left undivided (so the
- * process view reads a container's own incidents too), each search of incidents and of jobs noted
- * in `searched`.
+ * process view reads a container's own incidents too), each search of incidents and of jobs and
+ * each count of instances noted in `searched`.
  */
 function searchingCluster() {
   const searched: string[] = []
@@ -82,10 +94,12 @@ function searchingCluster() {
         searched.push("jobs")
         return world.searchJobs(filter, page)
       },
+      countInstances: (filter) => {
+        searched.push("instances")
+        return world.countInstances(filter)
+      },
     })
-  const { engine } = clusterOf(runtime)
-  const named = { ...engine, provider: { branding: { displayName: "Camunda 8" } } }
-  return { searched, engine: named as ResolvedContractEngine }
+  return { searched, engine: brandedOver(runtime) }
 }
 
 /**
@@ -145,19 +159,62 @@ describe("a cluster's shared counts after a write tool answered on it", () => {
     expect(listDefinitions).toHaveBeenCalledTimes(2)
   })
 
-  it("count a cause's element and type anew, past what its walk read", async () => {
+  it.each<[string, (engine: ResolvedContractEngine) => Promise<unknown>]>([
+    ["the cause list's", (e) => buildCauseListData(e, { ...PAST_ITS_SCAN, messageSignature: "" })],
+    ["the cockpit's", (e) => buildClusterCauseData(e, PAST_ITS_SCAN)],
+  ])("count a cause's element and type anew, past what its scan read: %s", async (_, read) => {
     const countIncidents = vi.fn(() => Promise.resolve({ count: 1_200 }))
     const searchIncidents: ProcessRuntime["searchIncidents"] = (_, page) => searchOf(1_200)(page)
-    const { engine } = clusterOf(() => worldRuntime({ searchIncidents, countIncidents }))
-    const cause = { activityId: "chargePayment", incidentType: "JOB_NO_RETRIES" }
+    const engine = brandedOver(() => worldRuntime({ searchIncidents, countIncidents }))
 
-    await buildCauseListData(engine, { ...cause, messageSignature: "" })
-    await buildCauseListData(engine, { ...cause, messageSignature: "" })
+    await read(engine)
+    await read(engine)
     expect(countIncidents).toHaveBeenCalledTimes(1)
 
     dropAfterWrite(engine.backend)
-    await buildCauseListData(engine, { ...cause, messageSignature: "" })
+    await read(engine)
     expect(countIncidents).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe("a cluster's open user tasks of a key a status names", () => {
+  /** pulse-order's row, in the tenant `tenantId`, with `incidents` open ones. */
+  const row = (tenantId: string | null = null, incidents = 0): DefinitionSummary => ({
+    latest: {
+      id: DefinitionId("2251799813685249"),
+      bpmnProcessId: BpmnProcessId("pulse-order"),
+      tenantId: tenantId === null ? null : TenantId(tenantId),
+      version: 1,
+    },
+    running: 1,
+    withIncident: 0,
+    incidents,
+  })
+  const KEY = { key: "pulse-order", rows: [row()], incidents: false }
+  const UNLISTED = { ...KEY, rows: [] }
+
+  it("are read anew after a write tool answered on it, and answer again before", async () => {
+    // Each read of a floor asks the cluster for a runtime of its own.
+    const { engine, built } = clusterOf(worldRuntime)
+    await countKeyOpenTasks(engine, KEY)
+    await countKeyOpenTasks(engine, KEY)
+    expect(built).toHaveBeenCalledTimes(1)
+
+    dropAfterWrite(engine.backend)
+    await countKeyOpenTasks(engine, KEY)
+    expect(built).toHaveBeenCalledTimes(2)
+  })
+
+  it.each([
+    ["of another key", KEY, { ...KEY, key: "pulse-label" }],
+    ["in one tenant more", KEY, { ...KEY, rows: [row(), row("north")] }],
+    ["whose row shows an incident", KEY, { ...KEY, rows: [row(null, 1)] }],
+    ["without a row, by an incident scanned of it", UNLISTED, { ...UNLISTED, incidents: true }],
+  ])("are never another's: one %s", async (_what, one, other) => {
+    const { engine, built } = clusterOf(worldRuntime)
+    await countKeyOpenTasks(engine, one)
+    await countKeyOpenTasks(engine, other)
+    expect(built).toHaveBeenCalledTimes(2)
   })
 })
 

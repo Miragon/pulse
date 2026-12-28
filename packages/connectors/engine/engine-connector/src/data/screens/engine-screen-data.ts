@@ -1,7 +1,7 @@
 /**
  * The web app's engine screen over the engine a call resolved, in any dialect: its numbers by the
  * screens' builder (`EngineScreen` of @miragon/pulse-screens/builder) over the engine contract's
- * runtime of the engine (`runtimeOf`: c7-core's `C7Runtime` over the server's SDK wire, c8-core's
+ * runtime its floors hand it (c7-core's `C7Runtime` over the server's SDK wire, c8-core's
  * `C8Runtime` over its Camunda 8 wire), serialized by `ScreenJson`, the same JSON the editors'
  * adapters build from the same answers (D2). The list of processes is primary and fails the read;
  * what the engine says it is degrades to null (`info`), never a guess. Beside it the engine's own

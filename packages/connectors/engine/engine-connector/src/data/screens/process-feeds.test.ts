@@ -5,17 +5,22 @@ import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import { HttpFailure } from "@miragon/pulse-http"
 import { ENGINE_SCREEN_INSTANCES_DATA, ENGINE_SCREEN_PROCESS_DATA } from "../../tool-names.js"
 import { SCREEN_FEEDS } from "../screen-feeds.js"
-import { missing, refused } from "../../lib/engine/floor.test-support.js"
+import { deferred, missing, refused } from "../../lib/engine/floor.test-support.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
-import { buildInstanceListData } from "./instance-list-data.js"
+import {
+  buildEngineInstanceListData,
+  buildInstanceListData,
+  buildProcessInstanceListData,
+} from "./instance-list-data.js"
 import { buildProcessScreenData } from "./process-screen-data.js"
 import { buildVariableNamesData } from "./variable-names-data.js"
 
 /**
  * The process screen's feeds over a runtime a test hands in: a process without a version, the two
  * times of its versions' read, a screen whose caller left while another call waits on it or that
- * misses a part, the condition kinds an engine refuses, a version's variable names and what the
- * instance list's input takes of a condition. The numbers over each dialect's recorded answers are
+ * misses a part, the condition kinds an engine refuses, the first and the later pages of the three
+ * instance lists, a version's variable names and what the instance list's input takes of a
+ * condition. The numbers over each dialect's recorded answers are those of
  * process-screen-data.numbers.test.ts.
  */
 
@@ -221,20 +226,56 @@ describe("the instance list feed", () => {
     expect(countInstances).not.toHaveBeenCalled()
   })
 
-  it("keeps a first page for the floor's 30 s, never a later one, whose cursor is its first page's", async () => {
-    const searchInstances = vi.fn().mockResolvedValue({ items: [], next: "50" })
-    const countInstances = vi.fn().mockResolvedValue({ count: 0 })
-    runtime.current = { searchInstances, countInstances }
-    const engine = engineOf("c7")
-    const first = { definitionId: "d3", scope: "all" } as const
+  type AsksPage = (engine: RuntimeEngine, after?: string) => Promise<unknown>
+  const ORDER = { process: "order", tenantId: "north", scope: "all" } as const
 
-    await buildInstanceListData(engine, first)
-    await buildInstanceListData(engine, first)
-    expect(searchInstances).toHaveBeenCalledTimes(1)
+  it.each<[string, AsksPage]>([
+    [
+      "a version's list",
+      (engine, after) => buildInstanceListData(engine, { definitionId: "d3", scope: "all", after }),
+    ],
+    [
+      "the whole engine's",
+      (engine, after) => buildEngineInstanceListData(engine, { scope: "all", after }),
+    ],
+    ["a process's", (engine, after) => buildProcessInstanceListData(engine, { ...ORDER, after })],
+  ])(
+    "keeps the first page of %s for the floor's 30 s, never a later one, whose cursor is its first page's",
+    async (_what, read) => {
+      const searchInstances = vi.fn().mockResolvedValue({ items: [], next: "50" })
+      const countInstances = vi.fn().mockResolvedValue({ count: 0 })
+      const listVersions = vi.fn().mockResolvedValue([{}])
+      runtime.current = { searchInstances, countInstances, listVersions }
+      const engine = engineOf("c7")
 
-    await buildInstanceListData(engine, { ...first, after: "50" })
-    await buildInstanceListData(engine, { ...first, after: "50" })
-    expect(searchInstances).toHaveBeenCalledTimes(3)
+      await read(engine)
+      await read(engine)
+      expect(searchInstances).toHaveBeenCalledTimes(1)
+
+      await read(engine, "50")
+      await read(engine, "50")
+      expect(searchInstances).toHaveBeenCalledTimes(3)
+    },
+  )
+
+  it("reads two lists by variable conditions on a cluster at once: only Camunda 7's wait their turn", async () => {
+    const page = deferred<{ items: [] }>()
+    const searchInstances = vi.fn(() => page.promise)
+    runtime.current = { searchInstances, countInstances: async () => ({ count: 0 }) }
+    const engine = engineOf("c8")
+    const lists = ["red", "blue"].map((value) =>
+      buildInstanceListData(engine, {
+        definitionId: "d1",
+        scope: "all",
+        variables: [{ name: "route", operator: "equals", value }],
+      }),
+    )
+
+    await vi.waitFor(() => {
+      expect(searchInstances).toHaveBeenCalledTimes(2)
+    })
+    page.resolve({ items: [] })
+    await Promise.all(lists)
   })
 })
 

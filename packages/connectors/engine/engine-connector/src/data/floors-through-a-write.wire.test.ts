@@ -2,7 +2,8 @@
  * The floors that keep their 30 s through a write on their engine (`outlivesWrites` of
  * lib/engine/floor.ts), by name, on the wire through the module: what each answers is asked again
  * after a write tool answered, and nothing is sent. A floor that names no word goes with a write, so
- * one that forgets the word fails here. Which floors do is a decision
+ * one that forgets the word fails here, and one that says it unasked in
+ * lib/engine/ageless-floors.test.ts. Which floors do is a decision
  * (this package's CLAUDE.md, Expensive reads); what the engine says it is, the engine screen's other
  * part, is edge-views.test.ts's. What is read after the write over such a floor is as old as it, so
  * it names a time before the write.
@@ -34,21 +35,33 @@ afterEach(async () => {
   await Promise.all(engines.splice(0).map((engine) => engine.close()))
 })
 
-/** The board files of the module: one board over the engine. */
+/** As many widgets as a board holds, which take all six reads of board-floor.ts, one of them 9 times. */
+const WIDGETS = [
+  { widget: "processDiagram", props: { process: WORLD.key } },
+  { widget: "instanceList", props: { filter: { process: WORLD.key } } },
+  { widget: "incidentList" },
+  ...Array.from({ length: 9 }, (_, nth) => ({
+    widget: "counter",
+    props: { filter: { process: `${WORLD.key}-${String(nth)}` } },
+  })),
+]
+
+/** The board files of the module: two boards of the same widgets over the engine. */
 function boardFiles(): BoardFiles {
-  const parsed = BoardParser.parse(
-    JSON.stringify({
-      title: "Orders",
-      engines: ["fake"],
-      rows: [{ row: [{ widget: "incidentSummary" }] }],
-    }),
-  )
+  const rows = WIDGETS.map((widget) => ({ row: [widget] }))
+  const parsed = BoardParser.parse(JSON.stringify({ title: "Orders", engines: ["fake"], rows }))
   if (!("board" in parsed)) return expect.fail(JSON.stringify(parsed.problems))
   const { board } = parsed
-  return { boards: [{ id: "orders", file: "orders.board.json", board, notes: [] }], refused: [] }
+  const boards = ["orders", "stock"].map((id) => ({
+    id,
+    file: `${id}.board.json`,
+    board,
+    notes: [],
+  }))
+  return { boards, refused: [] }
 }
 
-/** The module on the world, whose history holds 1 of its 3 running instances, one caller's calls. */
+/** The module on the world, whose history holds 1 of its 3 running instances, called by Ada. */
 async function boot() {
   const engine = await startFakeEngine({}, (request) =>
     request.method === "DELETE" ? { status: 204 } : worldReply(request),
@@ -60,8 +73,8 @@ async function boot() {
     toolset: "operations",
     boards: boardFiles(),
   }).register(recording.server)
-  const call = async (name: string, args: Record<string, unknown>) => {
-    const answer = await runWithMcpRequestInfo({ authUserId: "ada" }, () =>
+  const call = async (name: string, args: Record<string, unknown>, authUserId = "ada") => {
+    const answer = await runWithMcpRequestInfo({ authUserId }, () =>
       recording.tool(name).call(args),
     )
     expect((answer as { isError?: boolean }).isError, JSON.stringify(answer)).not.toBe(true)
@@ -119,6 +132,16 @@ describe("a floor that outlives a write", () => {
     expect(await sentBy(write)).toContain(`DELETE /incident/${WORLD.incidentId}`)
 
     expect(await sentBy(ask)).toEqual([])
+  })
+
+  it("keeps each read of a board beside its build, whoever read one since: a board alike sends none", async () => {
+    const { call, sentBy, write } = await boot()
+    const ask = (board: string, user?: string) => () => call(ENGINE_BOARD_DATA, { board }, user)
+    const read = await sentBy(ask("orders"))
+    expect(await sentBy(ask("orders", "bob"))).toHaveLength(read.length)
+    await write()
+
+    expect(await sentBy(ask("stock"))).toEqual([])
   })
 })
 

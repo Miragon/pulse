@@ -419,12 +419,17 @@ describe("the engine module's data drops no read's error (invariant 7)", () => {
     "a then's second handler": "read(client).then((name) => name, () => null)",
     "a catch clause without a parameter": "try { await read(client) } catch { name = null }",
     "one that only comments": "try { await read(client) } catch {\n// The name is no part.\n}",
+    "a handler by its name, which here takes the read, not its error":
+      "read(client).catch(noneIfMissing)",
+    "a then's second handler by its name": "read(client).then((name) => name, none)",
+    "a handler behind a cast": "read(client).catch((() => null) as Handler)",
+    "failures collected": "const [name] = await Promise.allSettled([read(client)])",
+    "the first of several that answers": "Promise.any([read(client), Promise.resolve(null)])",
   }
   const LOOKS = {
     enrichment: "const name = await enrichment(read(client))",
     "a catch that looks at the error":
       "read(client).catch((error: unknown) => { throw contractToolError(error) })",
-    "a catch by a function's name": "read(client).catch(noneIfMissing)",
     "a clause that looks at it":
       "try { JSON.parse(text) } catch (error) { if (!(error instanceof SyntaxError)) throw error }",
     "a then whose one handler takes nothing": "read(client).then(() => null)",

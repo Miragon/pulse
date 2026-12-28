@@ -5,7 +5,7 @@
  * `listed-process.ts`), at one element or of one instance, each beside the others where asked
  * (#941), every open job or those without retries alone (`failedOnly`), after the cursor of a later
  * page, beside the counts of both on every page, by the screens' builder (`JobList` of
- * @miragon/pulse-screens/builder) over the engine contract's runtime of the engine (`runtimeOf`),
+ * @miragon/pulse-screens/builder) over the engine contract's runtime its floor or view hands it,
  * serialized by `ScreenJson`: the same JSON an editor's adapter builds from the same answers (D2).
  * What a job is follows the engine: Camunda 7's job executor's jobs, which an engine-wide read
  * holds outside any instance too, a cluster's jobs of every kind (engine-core's README); a

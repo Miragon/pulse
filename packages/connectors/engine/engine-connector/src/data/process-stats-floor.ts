@@ -84,6 +84,7 @@ const statsFloor = floor(readStats, {
   by: ({ counted }) => ({ ...counted }),
   // A build up to now as of its build holds nothing of a span asked from there or later.
   serves: ({ range }, { call: { from } }) => from === undefined || from < Date.parse(range.to),
+  // Its 30 s run from its turn, while its range and its `asOf` name the call that waited for it.
   turn: () => buildTurn,
   holds: { answers: 4 },
 })

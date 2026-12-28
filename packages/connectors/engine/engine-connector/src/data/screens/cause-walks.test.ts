@@ -4,7 +4,8 @@
  * the filter it pushes down, 30 s per caller, at most 2 walks per caller and engine and 16 callers
  * per engine, gone for every caller after a write; each incident kept compact, its message cut at
  * 300 with its root cause line kept, unless the cut would move its cause; the walk a caller keeps
- * of a cause's first page, which its later page reads where it holds that page whole. Over a stand-in engine whose incident search holds as many
+ * of a cause's first page, which its later page reads where it holds that page whole; and the
+ * list's time, its oldest read's. Over a stand-in engine whose incident search holds as many
  * incidents as a test asks for, the newest first (cluster-incidents.test-support.ts).
  */
 
@@ -22,6 +23,7 @@ import { dropAfterWrite, engineClientKey } from "../../lib/engine/per-engine.js"
 import type { ResolvedEngine } from "../../lib/engine/resolve-engine.js"
 import type * as EngineRuntime from "../../lib/engine/engine-runtime.js"
 import { clusterIncident, searchOf, worldRuntime } from "../cluster-incidents.test-support.js"
+import { buildCauseListData } from "./cause-list-data.js"
 import { keptIncident, keptMessage, keptWalkFor, walkCamunda7 } from "./cause-walks.js"
 
 const runtime = vi.hoisted((): { current?: ProcessRuntime } => ({}))
@@ -79,6 +81,17 @@ describe("walkCamunda7", () => {
     vi.setSystemTime(new Date("2026-11-30T12:01:00Z"))
     await as("ada", () => walkCamunda7(engine, {}))
     expect(search).toHaveBeenCalledTimes(3)
+  })
+
+  it("shows a list as old as its processes, kept by a list of another filter", async () => {
+    walking(3)
+    const engine = engineOf()
+    const { asOf } = await buildCauseListData(engine, {})
+
+    vi.setSystemTime(new Date("2026-11-30T12:00:50Z"))
+    const other = await buildCauseListData(engine, { incidentType: "failedJob" })
+    expect(asOf).toBe("2026-11-30T12:00:30.000Z")
+    expect(other.asOf).toBe(asOf)
   })
 
   it("keeps 2 walks per caller and engine, the least recently used one going", async () => {

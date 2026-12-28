@@ -6,6 +6,7 @@ import {
   createHeldCache,
   createOwnerCache,
   createOwnerGate,
+  dropAfterWrite,
   engineClientKey,
   oneAtATime,
 } from "./per-engine.js"
@@ -57,6 +58,16 @@ describe("createOwnerCache", () => {
     await cache(owner, "a", () => Promise.resolve(++reads))
     clock = Number.MAX_SAFE_INTEGER
     expect(await cache(owner, "a", () => Promise.resolve(++reads))).toBe(1)
+  })
+
+  it("keeps its answer through a write on its engine, as the boards and the diagrams do", async () => {
+    const cache = createOwnerCache<number>({ maxEntries: 8, maxCallers: 4 })
+    const owner = {}
+    let reads = 0
+    const read = () => Promise.resolve(++reads)
+    await cache(owner, "a", read)
+    dropAfterWrite(owner)
+    expect(await cache(owner, "a", read)).toBe(1)
   })
 
   it("keeps reads apart per owner object", async () => {

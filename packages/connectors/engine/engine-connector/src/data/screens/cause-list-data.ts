@@ -4,7 +4,7 @@
  * and `engine_get_screen`'s kind `causes`. The screens' builder (`CauseList` of
  * @miragon/pulse-screens/builder, #889) groups and bounds them, serialized by `ScreenJson`; this
  * module hands it the reads, each on its floor, and builds the answer per call, as old as the
- * older of its reads:
+ * oldest of them (`view`):
  *
  * - the processes with their counts are the engine screen's (`readEngineProcesses`), the very
  *   numbers the start page and the engine screen show, on their floor;
@@ -73,7 +73,7 @@ import {
   refuseForeignId,
   refuseIncidentTypeOfLaterVersion,
 } from "../../lib/engine/dialect-arguments.js"
-import { enrichment, floor } from "../../lib/engine/floor.js"
+import { enrichment, floor, type Reading, view } from "../../lib/engine/floor.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { scanClusterFiltered } from "../cluster-incident-scan.js"
 import { CAMUNDA_7_WALK, keptWalkFor, type TimedWalk, walkCamunda7 } from "./cause-walks.js"
@@ -112,9 +112,6 @@ const countFloor = floor(({ runtime }, filter: IncidentFilter) => runtime.countI
 
 /** A walk that read no incident and ended before its limit. */
 const NO_INCIDENTS: IncidentScan = { items: [], truncated: false }
-
-/** The older of two times. */
-const older = (left: Date, right: Date): Date => (left <= right ? left : right)
 
 /** The instant `input` names, ISO 8601 as the schema took it. */
 function instantOf(input: string): IsoTimestamp {
@@ -288,7 +285,7 @@ async function firstPageOf(reads: CallReads, request: CauseListRequest): Promise
       : undefined
   return CauseList.of({
     engine: engine.engineId,
-    asOf: older(processes.asOf, walk.asOf),
+    asOf: new Date(),
     request: answered,
     scan: walk.scan,
     definitions: processes.definitions,
@@ -311,24 +308,33 @@ function noneOf(engine: RuntimeEngine, request: CauseListRequest): CauseListMode
 const holdsType = (engine: RuntimeEngine, type: string | undefined): boolean =>
   type === undefined || dialectArgumentsOf(engine).incidentType(type)
 
+/** What a list is asked, and what a foreign type gets. */
+interface CausesAsked extends Required<CauseListCall> {
+  readonly request: CauseListRequestData
+}
+
+const causesOf = view(
+  async ({ engine }: Reading, { request, foreignType }: CausesAsked): Promise<CauseListData> => {
+    if (foreignType === "refuse") refuseForeignId(engine, "incident type", request.incidentType)
+    const filter = filterOf(engine, request)
+    if (request.after !== undefined) checkCursor(engine, filter, request.after)
+    const asked = causeRequestOf(engine, filter, request.after)
+    if (!holdsType(engine, filter.type)) return ScreenJson.causeList(noneOf(engine, asked))
+    const page = request.after === undefined ? firstPageOf : laterPageOf
+    return ScreenJson.causeList(await page({ engine, foreignType }, asked))
+  },
+)
+
 /**
  * The cause list of `request` on `engine`: its processes, its walk and, where it names a whole
  * cause, the count at that cause's element, each on its floor; a later page its walk alone. A type
  * the engine cannot hold is refused, or for the page's feed (`foreignType: "none"`) holds no
  * incident there.
  */
-export async function buildCauseListData(
+export function buildCauseListData(
   engine: RuntimeEngine,
   request: CauseListRequestData,
   { foreignType = "refuse" }: CauseListCall = {},
 ): Promise<CauseListData> {
-  if (foreignType === "refuse") refuseForeignId(engine, "incident type", request.incidentType)
-  const filter = filterOf(engine, request)
-  if (request.after !== undefined) checkCursor(engine, filter, request.after)
-  const asked = causeRequestOf(engine, filter, request.after)
-  if (!holdsType(engine, filter.type)) return ScreenJson.causeList(noneOf(engine, asked))
-  const reads: CallReads = { engine, foreignType }
-  const model =
-    request.after === undefined ? await firstPageOf(reads, asked) : await laterPageOf(reads, asked)
-  return ScreenJson.causeList(model)
+  return causesOf(engine, { request, foreignType })
 }

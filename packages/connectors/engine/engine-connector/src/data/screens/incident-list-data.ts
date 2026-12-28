@@ -6,7 +6,7 @@
  * they were raised (#841, slice M5, in the names `engine_list_incidents` takes them by), after the
  * cursor of a later page, and beside the whole engine's unfiltered first page the processes that
  * hold them with their counts and their sum, by the screens' builder (`IncidentList` of
- * @miragon/pulse-screens/builder) over the engine contract's runtime of the engine (`runtimeOf`),
+ * @miragon/pulse-screens/builder) over the engine contract's runtime its floor or view hands it,
  * serialized by `ScreenJson`: the same JSON an editor's adapter builds from the same answers (D2).
  * Each filter is a field of the contract's `IncidentFilter` its laws prove on every dialect: the
  * instance `instanceId`, the element `elementId`, the type `type`, the window `createdAfter` and

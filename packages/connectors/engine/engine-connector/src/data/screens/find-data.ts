@@ -2,8 +2,8 @@
  * What the web app's search finds on the engine a call resolved, in any dialect: the instance with
  * the text as its id and up to 20 with it as their exact business key, running and ended, by the
  * screens' builder (`Finder` of @miragon/pulse-screens/builder) over the engine contract's runtime
- * of the engine (`runtimeOf`), serialized by `ScreenJson`: the same JSON the editors' adapters
- * build from the same answers (D2). The hits are primary, so a failed search fails the read; where
+ * its floors hand it, serialized by `ScreenJson`: the same JSON the editors' adapters build
+ * from the same answers (D2). The hits are primary, so a failed search fails the read; where
  * the engine's history misses running instances (Camunda 7 at history level NONE, a history cleaned
  * up while instances ran), the screen names the gap, which a failed read of it leaves out, never a
  * guess, and on Camunda 7 the search asks the runtime too for the running instances with the text
@@ -28,7 +28,7 @@ const searchFloor = floor(
   { outlivesWrites: true },
 )
 
-const gapFloor = floor(({ runtime }) => Finder.historyGap(runtime), { outlivesWrites: true })
+const searchGapFloor = floor(({ runtime }) => Finder.historyGap(runtime), { outlivesWrites: true })
 
 const runningFloor = floor(
   ({ runtime }, text: string) => {
@@ -47,7 +47,7 @@ export const buildFindData = view(
   async ({ engine }: Reading, text: string): Promise<FindScreenData> => {
     const [searched, gap] = await Promise.all([
       searchFloor(engine, text),
-      enrichment(gapFloor(engine)),
+      enrichment(searchGapFloor(engine)),
     ])
     const running = gap === null ? undefined : await runningFloor(engine, text)
     const facts = {

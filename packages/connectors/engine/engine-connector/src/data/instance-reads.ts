@@ -24,6 +24,7 @@ import {
   getTasksCount,
 } from "@miragon/pulse-c7-client/sdk"
 import { enginePortFor, isGoneResource, noneIfMissing } from "../lib/core-adapter/engine-port.js"
+import { inOrder } from "../lib/engine/in-order.js"
 import type { InstanceDetailData, TaskData } from "../view-models.js"
 import { countOf, rowsOf } from "./engine-reads.js"
 
@@ -74,30 +75,24 @@ interface Gone {
 
 /** The runtime's record, tree and variables, or the first failure that says the instance is gone. */
 async function ownReads(client: Client, id: string): Promise<OwnReads | Gone> {
-  const [instance, tree, variables] = await Promise.allSettled([
+  const reads = [
     getProcessInstance({ client, path: { id } }),
     getActivityInstanceTree({ client, path: { id } }),
     readProcessInstanceVariables(client, id),
-  ])
-  if (
-    instance.status === "fulfilled" &&
-    tree.status === "fulfilled" &&
-    variables.status === "fulfilled"
-  ) {
+  ] as const
+  try {
+    const [instance, tree, variables] = await inOrder(reads, (failure) => !isGoneResource(failure))
     return {
-      instance: instance.value as unknown as InstanceDetailData["instance"],
-      tenantId: (instance.value as { tenantId?: string | null } | null)?.tenantId,
-      activityTree: tree.value as unknown as InstanceDetailData["activityTree"],
-      variables: variables.value as unknown as InstanceDetailData["variables"],
+      instance: instance as unknown as InstanceDetailData["instance"],
+      tenantId: (instance as { tenantId?: string | null } | null)?.tenantId,
+      activityTree: tree as unknown as InstanceDetailData["activityTree"],
+      variables: variables as unknown as InstanceDetailData["variables"],
     }
+  } catch (failure: unknown) {
+    // Any other failure fails the view: only a gone instance reads on from its history.
+    if (!isGoneResource(failure)) throw failure
+    return { gone: failure }
   }
-  const failures = [instance, tree, variables].flatMap((read) =>
-    read.status === "rejected" ? [read.reason as unknown] : [],
-  )
-  // Any other failure fails the view: only a gone instance reads on from its history.
-  const other = failures.findIndex((failure) => !isGoneResource(failure))
-  if (other >= 0) throw failures[other]
-  return { gone: failures[0] }
 }
 
 /** The instance the runtime no longer holds, as its history records its end; else `gone` stands. */
@@ -122,19 +117,6 @@ async function endedReads(client: Client, id: string, { gone }: Gone): Promise<O
       startTime: history.startTime || null,
     },
   }
-}
-
-/**
- * Every read's value once all have answered; else the failure of the first read that failed in
- * their order, never the one that happened to answer first.
- */
-async function inOrder<Reads extends readonly unknown[] | []>(
-  reads: Reads,
-): Promise<{ -readonly [K in keyof Reads]: Awaited<Reads[K]> }> {
-  const settled: readonly PromiseSettledResult<unknown>[] = await Promise.allSettled(reads)
-  const failed = settled.find((read): read is PromiseRejectedResult => read.status === "rejected")
-  if (failed) throw failed.reason
-  return Promise.all(reads)
 }
 
 /** The instance's primary reads: running from its runtime, ended from its history. */

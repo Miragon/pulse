@@ -371,18 +371,22 @@ const connectorResourceGate = registrationGate(
 )
 
 // Invariant 7: an answer the engine module's data builds does without a failed read by
-// `enrichment` alone. A catch that takes no error cannot tell the caller's cancellation from a
-// failure, and a read through the engine's client alone tells no floor that it failed, so the
-// answer would be kept without that part. A catch that takes its error and does not use it is
-// `no-unused-vars`'; whether one that reads it does enough is review's job.
+// `enrichment` alone. A read through the engine's client alone tells no floor that it failed, so an
+// answer built past its failure would be kept without that part, and a handler that takes no error
+// cannot tell the caller's cancellation from a failure. So a handler stands in place, where its
+// error shows, and no promise collects failures. A handler that takes its error and does not use it
+// is `no-unused-vars`'; one that reads it and does too little (it only logs it) or stands under a
+// computed key (`read["catch"]`) is review's job.
 const swallowedReadGate = [
   "CatchClause:not([param])",
-  "CallExpression[callee.property.name='catch'] > :function.arguments[params.length=0]",
-  "CallExpression[callee.property.name='then'][arguments.length=2] > :function.arguments:last-child[params.length=0]",
+  // .catch(() => null), .catch(none), .catch((() => null) as Handler)
+  "CallExpression[callee.property.name='catch'] > .arguments:not(:function[params.length>0])",
+  "CallExpression[callee.property.name='then'][arguments.length=2] > .arguments:last-child:not(:function[params.length>0])",
+  "MemberExpression[object.name='Promise'][property.name=/^(allSettled|any)$/]",
 ].map((selector) => ({
   selector,
   message:
-    "Do without a read that failed by `enrichment` (src/lib/engine/floor.ts): it tells the floor that the answer misses a part, so none keeps it, and fails the call the caller cancelled, which a catch that drops its error hides (CLAUDE.md invariant 7). For anything but a read, take the error, return for the one you expect and throw the rest.",
+    "Do without a read that failed by `enrichment` (src/lib/engine/floor.ts): it tells the floor that the answer misses a part, so none keeps it, and fails the call the caller cancelled, which a handler that drops its error hides (CLAUDE.md invariant 7). Wait for several reads by `Promise.all`, a promise you would else quiet until you await it among them, or by `inOrder` (src/lib/engine/in-order.ts) where one failure goes before another. For anything but a read, take the error in a handler written in place, return for the one you expect and throw the rest.",
 }))
 
 // Invariant 6: dates and times render through pulse-ui's formatters (`@miragon/pulse-ui`, or

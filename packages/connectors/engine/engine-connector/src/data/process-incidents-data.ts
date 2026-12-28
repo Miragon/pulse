@@ -159,6 +159,7 @@ export async function buildProcessIncidentsData(
     latestIncident: latestEngineDate(roots.map((r) => r.incidentTimestamp)),
     activities,
     siblingsWithIncidents,
+    // Its feed's edge view moves it back to the oldest read (route-feeds.ts).
     fetchedAt: new Date().toISOString(),
     engineVendor: options.provider.branding.displayName,
   }

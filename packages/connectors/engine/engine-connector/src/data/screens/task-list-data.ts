@@ -4,7 +4,7 @@
  * versions in its tenant (the process its key names where no tenant is asked, `listed-process.ts`),
  * at one element or of one instance, each beside the others where asked, after the cursor of a
  * later page, beside their count on every page, by the screens' builder (`TaskList` of
- * @miragon/pulse-screens/builder) over the engine contract's runtime of the engine (`runtimeOf`),
+ * @miragon/pulse-screens/builder) over the engine contract's runtime its floor or view hands it,
  * serialized by `ScreenJson`: the same JSON an editor's adapter builds from the same answers (D2).
  * What an open task is follows the engine (engine-core's README): Camunda 7's tasks of its task
  * query, which an engine-wide read holds outside any instance too (a standalone task, a case task),

@@ -267,6 +267,7 @@ export async function buildClusterIncidentsData(
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },
+    // Its feed's edge view moves it back to the oldest read (route-feeds.ts).
     fetchedAt: new Date().toISOString(),
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,

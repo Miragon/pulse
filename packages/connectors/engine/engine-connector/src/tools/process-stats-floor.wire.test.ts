@@ -129,6 +129,20 @@ describe("engine_process_stats' floor", () => {
     expect({ ...whole, range: first.range }).toEqual(first)
   })
 
+  it.each([
+    ["another bucket", { bucket: "hour" }],
+    ["another time zone", { timeZone: "Europe/Berlin" }],
+    ["another to", { to: "2026-11-24T06:00:00.000Z" }],
+  ])("reads %s anew and answers it", async (_what, other) => {
+    const { engine, stats } = await statsEngine()
+    const range = { from: "2026-11-23T00:00:00.000Z", to: "2026-11-24T00:00:00.000Z" }
+    await stats({ ...ARGS, ...range })
+    const reads = engine.requests.length
+    const answer = await stats({ ...ARGS, ...range, ...other })
+    expect(engine.requests.length).toBeGreaterThan(reads)
+    expect(answer.range).toMatchObject({ ...range, ...other })
+  })
+
   it("reads a to at now or later, or one the cut brings there, as up to now", async () => {
     const { engine, stats } = await statsEngine()
     const first = await stats(ARGS)
@@ -186,6 +200,15 @@ describe("engine_process_stats' floor", () => {
     // That build answers the key now: the first from of the minute reads nothing again.
     expect((await stats({ ...hour, from: at(30_000) })).range.to).toBe(at(50_000))
     expect(engine.requests).toHaveLength(rebuilt)
+  })
+
+  it("builds anew where the asked from is a kept build's to, of whose span that build holds nothing", async () => {
+    const { stats } = await statsEngine()
+    const hour = { ...ARGS, bucket: "hour" }
+    vi.setSystemTime(NOW + 40_000)
+    await stats({ ...hour, from: at(30_000) })
+    vi.setSystemTime(NOW + 50_000)
+    expect((await stats({ ...hour, from: at(40_000) })).range.to).toBe(at(50_000))
   })
 
   it("serves no call that joined a build ending before its from: each reads until one holds it", async () => {

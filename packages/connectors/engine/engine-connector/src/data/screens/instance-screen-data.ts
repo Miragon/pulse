@@ -2,7 +2,7 @@
  * The web app's instance screen over the engine a call resolved, in any dialect: an instance's
  * head, head strip, markers, call links, root incident cards, waits, path and variables by the
  * screens' builder (`InstanceScreen` of @miragon/pulse-screens/builder) over the engine contract's
- * runtime of the engine (`runtimeOf`), its diagram through the one XML cache (`diagramXmlOf`),
+ * runtime of the engine (`partOf`), its diagram through the one XML cache (`diagramXmlOf`),
  * serialized by `ScreenJson`: the same JSON the editors' adapters build from the same answers (D2).
  * The instance's detail is primary: its failure is the read's, and an instance the engine does not
  * know is a refusal no retry changes (`UNKNOWN_INSTANCE`). The diagram, the processes it calls and

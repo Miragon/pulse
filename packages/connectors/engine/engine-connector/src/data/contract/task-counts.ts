@@ -30,14 +30,11 @@ import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { byTenant } from "../counted-process.js"
 import { type ProcessTasks, readKeyOpenTasks } from "./process-open-tasks.js"
 
-/** What each floor holds: the whole cluster's count, or one per key a status named. */
-const HOLDS = { answers: 64, callers: 1 }
-
 /** The count of open user tasks a filter names on the cluster. */
 export const countOpenTasks = floor(
   ({ runtime }: Reading<ResolvedContractEngine>, filter: TaskFilter): Promise<TaskCount> =>
     runtime.countOpenTasks(filter),
-  { holds: HOLDS },
+  { holds: { answers: 64, callers: 1 } },
 )
 
 /**
@@ -56,6 +53,6 @@ export const countKeyOpenTasks = floor(
       tenants: [...new Set(rows.map(({ latest }) => latest.tenantId))].sort(byTenant),
       troubled: troubledTenantsOf(rows),
     }),
-    holds: HOLDS,
+    holds: { answers: 64, callers: 1 },
   },
 )

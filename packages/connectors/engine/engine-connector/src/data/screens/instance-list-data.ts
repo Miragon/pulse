@@ -3,7 +3,7 @@
  * a page of 50 instances of one version by its filter (a scope, an element, the exact business key,
  * variable conditions) and its cursor, and on the first page the counts of the scopes, by the
  * screens' builder (`InstanceList` of @miragon/pulse-screens/builder) over the engine contract's
- * runtime of the engine (`runtimeOf`), serialized by `ScreenJson`: the same JSON the editors'
+ * runtime its floor or view hands it, serialized by `ScreenJson`: the same JSON the editors'
  * adapters build from the same answers (D2). The rows and the counts are the list, so a failure of
  * either is the read's. A condition of a kind the engine refuses (Camunda 8: an ordering or a date)
  * is a refusal no retry changes (`REFUSED_CONDITION`), before anything is read. On a Camunda 7

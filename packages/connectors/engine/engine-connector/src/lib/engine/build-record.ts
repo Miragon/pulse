@@ -205,8 +205,8 @@ export class BuildRecord {
 
   /**
    * The build misses a part none of its reads tells of: a board that is not final
-   * (data/board-reads.ts), a process screen that names a part it did not read
-   * (data/screens/process-screen-data.ts).
+   * (data/board-data.ts) or leaves a failed read out (data/board-reads.ts), a process screen that
+   * names a part it did not read (data/screens/process-screen-data.ts).
    */
   misses(): void {
     this.missed = true

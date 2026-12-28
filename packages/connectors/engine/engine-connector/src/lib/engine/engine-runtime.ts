@@ -64,7 +64,9 @@ export function c7RuntimeOf(client: Client): C7Runtime {
 /**
  * The runtime of `engine`: C7Runtime over the client its call resolved, else its backend's own.
  * It is that call's runtime, bound to its signal. A cluster's shares a count only among the reads
- * of the tool call it was built in (`c8RuntimeOf`), so one kept past it reads every count anew.
+ * of the tool call it was built in (`c8RuntimeOf`), so one kept past it reads every count anew. It
+ * tells no floor that a read failed, so what a floor keeps is read through `partOf`
+ * (runtime-parts.ts), which its `Reading` hands it.
  */
 export function runtimeOf(
   engine:
