@@ -9,20 +9,19 @@
  * What an open task is follows the engine (engine-core's README): Camunda 7's tasks of its task
  * query, which an engine-wide read holds outside any instance too (a standalone task, a case task),
  * a cluster's Camunda user tasks and job-worker user tasks; a cluster's search lists the first
- * alone, so a scope that holds a job-worker task counts more tasks than its pages list, and each
- * of its pages says it holds a part (`part`), its rows may miss some. A cluster's count stops at
+ * alone, so a scope that holds a job-worker task counts more tasks than its pages list, and each of
+ * its pages says it holds a part (`part`), its rows may miss some. A cluster's count stops at
  * 10,000, Camunda 7's of an element alone past 5,000 tasks, each a lower bound
  * (`openTasksAtLeast`). The page and the count are the list, so a failure of either is the read's.
  * Its first page with its count stands on a floor of 30 s per caller on Camunda 7, per engine on a
- * cluster (`screen-floor.ts`), per arguments; a later page is read each time, its count with it,
- * since its cursor belongs to the first page read before it. The floor goes for every caller after
- * a write on the engine (`dropOnWrite`), so the model that completed a task reads the list anew. No
- * page of the web app reads it yet: the model's `engine_get_screen` (`screen` `tasks`,
- * `json-forms.ts`) does, on the same floor. A version's id, an instance's id or a cursor the
- * engine's dialect cannot hold is refused before anything is read (`dialect-arguments.ts`), for the
- * feed as for the model's tool, which refuses it first in its own names: a BPMN process id names no
- * version on a cluster, nor an engine id an instance, whose task search would count exact zeros for
- * it.
+ * cluster (`floor`), per arguments; a later page is read each time, its count with it, since its
+ * cursor belongs to the first page read before it. The floor goes for every caller after a write on
+ * the engine, so the model that completed a task reads the list anew. No page of the web app reads
+ * it yet: the model's `engine_get_screen` (`screen` `tasks`, `json-forms.ts`) does, on the same
+ * floor. A version's id, an instance's id or a cursor the engine's dialect cannot hold is refused
+ * before anything is read (`dialect-arguments.ts`), for the feed as for the model's tool, which
+ * refuses it first in its own names: a BPMN process id names no version on a cluster, nor an engine
+ * id an instance, whose task search would count exact zeros for it.
  */
 
 import {
@@ -31,7 +30,6 @@ import {
   ElementId,
   InstanceId,
   PageCursor,
-  type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import type { TaskListData } from "@miragon/pulse-screens"
 import {
@@ -41,10 +39,9 @@ import {
   type TaskScope,
 } from "@miragon/pulse-screens/builder"
 import { dialectArgumentsOf } from "../../lib/engine/dialect-arguments.js"
+import { floor, type Reading, view } from "../../lib/engine/floor.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
 import { listedProcessOf } from "./listed-process.js"
-import { screenFloor } from "./screen-floor.js"
 
 /**
  * What the feed takes: the version (none for the whole engine), the element, the instance and the
@@ -70,9 +67,6 @@ class TaskListSelectionError extends Error {
   }
 }
 
-/** The first page's floor, which a write on the engine drops. */
-const pageFloor = screenFloor<TaskListModel>({ dropOnWrite: true })
-
 /** Refuses an id or a cursor `engine`'s dialect cannot hold, before anything is read. */
 function refuseUnheld(engine: RuntimeEngine, request: TaskListRequestData): void {
   const { definitionId, instance, after } = request
@@ -95,49 +89,49 @@ function refuseUnheld(engine: RuntimeEngine, request: TaskListRequestData): void
   }
 }
 
+/** The page of tasks `request` asks for, with their count. */
+async function readPage(
+  { engine, runtime }: Reading,
+  request: TaskListRequestData,
+): Promise<TaskListModel> {
+  const scope = await scopeOf(engine, request)
+  const paging = request.after === undefined ? {} : { after: PageCursor(request.after) }
+  return TaskList.read(engine.engineId, { scope, ...paging }, runtime, () => new Date())
+}
+
+const firstPage = floor(readPage)
+
+const laterPage = view(readPage)
+
 /**
- * The task list of `request` on `engine`, read at `now`: its first page with its count in the
- * floor's 30 s, a later page read each time.
+ * The task list of `request` on `engine`: its first page with its count in the floor's 30 s, a later
+ * page read each time.
  */
 export async function buildTaskListData(
   engine: RuntimeEngine,
   request: TaskListRequestData,
-  now: () => Date = () => new Date(),
 ): Promise<TaskListData> {
   refuseUnheld(engine, request)
-  const after = request.after === undefined ? undefined : PageCursor(request.after)
-  // One runtime for the call's reads: the process it names, the page and the count.
-  const runtime = partOf(engine)
-  const read = async (): Promise<TaskListModel> => {
-    const scope = await scopeOf(engine, runtime, request)
-    const paging = after === undefined ? {} : { after }
-    return TaskList.read(engine.engineId, { scope, ...paging }, runtime, now)
-  }
-  const model = after === undefined ? await pageFloor(engine, request, read) : await read()
-  return ScreenJson.taskList(model)
+  const page = request.after === undefined ? firstPage : laterPage
+  return ScreenJson.taskList(await page(engine, request))
 }
 
 /**
  * The scope `request` names: a version or a process in its tenant (else the whole engine), each
  * narrowed to the element and the instance it names.
  */
-async function scopeOf(
-  engine: RuntimeEngine,
-  runtime: ProcessRuntime,
-  request: TaskListRequestData,
-): Promise<TaskScope> {
+async function scopeOf(engine: RuntimeEngine, request: TaskListRequestData): Promise<TaskScope> {
   const { element, instance } = request
   const narrowed = {
     ...(element === undefined ? {} : { elementId: ElementId(element) }),
     ...(instance === undefined ? {} : { instanceId: InstanceId(instance) }),
   }
-  return { ...(await processScopeOf(engine, runtime, request)), ...narrowed }
+  return { ...(await processScopeOf(engine, request)), ...narrowed }
 }
 
 /** The version or the process in its tenant `request` names; none for the whole engine. */
 async function processScopeOf(
   engine: RuntimeEngine,
-  runtime: ProcessRuntime,
   { definitionId, process, tenantId, after }: TaskListRequestData,
 ): Promise<TaskScope> {
   if (definitionId !== undefined) return { definitionId: DefinitionId(definitionId) }

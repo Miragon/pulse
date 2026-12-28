@@ -30,27 +30,23 @@
  * ask for it once the engine screen's figures failed there, a failure the screen's feed leads with
  * its own code (`PAST_THE_CAP`, lib/engine/runtime-errors.ts).
  *
- * The verdict stands on a floor of its own (`screen-floor.ts`), per caller on Camunda 7 and for
- * every caller on a cluster, so a page's Refresh within it reads nothing again. Its 30 s run from
- * the older of its two reads, the processes' where the screen read them before, so past the screen's
- * 30 s a Refresh reads both anew. A write on the engine drops the processes alone, so new figures
- * may stand beside the verdict until its 30 s end. A failed read fails the feed, and the page shows
- * the verdict's failure beside the figures it read apart.
+ * The verdict stands on a floor of its own (`floor`), per caller on Camunda 7 and for every caller
+ * on a cluster, so a page's Refresh within it reads nothing again. Its 30 s run from the older of
+ * its two reads, the processes' where the screen read them before, so past the screen's 30 s a
+ * Refresh reads both anew. A write on the engine drops the processes alone (`outlivesWrites`), so
+ * new figures may stand beside the verdict until its 30 s end. A failed read fails the feed, and
+ * the page shows the verdict's failure beside the figures it read apart.
  */
 
 import type { EngineStatus, VerdictThresholds } from "@miragon/pulse-c7-core"
-import type {
-  ResolvedContractEngine,
-  ResolvedEngine,
-  RuntimeEngine,
-} from "../../lib/engine/resolve-engine.js"
+import type { ResolvedContractEngine, ResolvedEngine } from "../../lib/engine/resolve-engine.js"
 import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
+import { floor, type Reading } from "../../lib/engine/floor.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { scanOpenIncidents } from "../cluster-scan.js"
 import { statusProcessesOf } from "../cluster-status-processes.js"
 import { type ScanVerdict, scanVerdict } from "../scan-verdict.js"
 import { readEngineProcesses } from "./engine-screen-data.js"
-import { screenFloor } from "./screen-floor.js"
 
 /** A cluster's verdict: `ok`, `warning`, `critical`, or none where it lists no process to the server. */
 interface ClusterVerdictData {
@@ -62,8 +58,6 @@ interface ClusterVerdictData {
  * Camunda 7 engine the root incidents outside any process it judged, `atLeast` where the scan stops.
  */
 export type EngineVerdictData = ScanVerdict | ClusterVerdictData
-
-const verdictFloor = screenFloor<EngineVerdictData>()
 
 /** The verdict of a Camunda 7 engine over the engine screen's processes and the overview's scan. */
 async function engineVerdictOf(engine: ResolvedEngine, thresholds: VerdictThresholds) {
@@ -90,12 +84,9 @@ async function clusterVerdictOf(
   return { status }
 }
 
-/** The verdict of `engine`: one read in the floor's 30 s, else read now. */
-export function buildEngineVerdictData(
-  engine: RuntimeEngine,
-  thresholds: VerdictThresholds,
-): Promise<EngineVerdictData> {
-  return verdictFloor(engine, {}, () =>
+/** The verdict of an engine by the deployment's thresholds: one read in the floor's 30 s. */
+export const buildEngineVerdictData = floor(
+  ({ engine }: Reading, thresholds: VerdictThresholds): Promise<EngineVerdictData> =>
     "client" in engine ? engineVerdictOf(engine, thresholds) : clusterVerdictOf(engine, thresholds),
-  )
-}
+  { outlivesWrites: true },
+)

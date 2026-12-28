@@ -19,9 +19,9 @@
  * (`HistoryGaps.narrowed`), and only on Camunda 7: a Camunda 8 cluster lists and counts from one
  * store. The gap only adds to the list, so a read of it that failed leaves it out, never a guess;
  * it stands on a floor of its own of 30 s per caller, engine and version or process, which a
- * failed read never holds and which goes with the statistics it was judged by. The form is as old
- * as that read too, one that found no gap among them. A process's gap is read once its list named
- * the tenant it reads.
+ * failed read never holds. A write on the engine leaves it there, and its 30 s run from the
+ * statistics it was judged by where they are older. The form is as old as that read too, one that
+ * found no gap among them. A process's gap is read once its list named the tenant it reads.
  */
 
 import { type DefinitionStatisticsRow, tenantQuery } from "@miragon/pulse-c7-core"
@@ -38,7 +38,7 @@ import {
   type InstanceListData,
   type ProcessInstanceListData,
 } from "@miragon/pulse-screens"
-import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { enrichment, floor, type Reading } from "../../lib/engine/floor.js"
 import type { ResolvedEngine, RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { countRunningInstances } from "../process-incidents-data.js"
 import { readStatistics } from "../statistics-floor.js"
@@ -49,7 +49,6 @@ import {
   type EngineInstanceListRequestData,
   filterOf,
 } from "./instance-list-data.js"
-import { screenFloor } from "./screen-floor.js"
 
 /**
  * What the model's list takes: the instance list feed's request, its version left out for all, or
@@ -71,8 +70,6 @@ interface GapScope {
   readonly process?: string | undefined
   readonly tenantId?: string | null | undefined
 }
-
-const gapFloor = screenFloor<HistoryGapData | null>()
 
 /** The statistics rows of `definitionId`'s version, every row for the whole engine. */
 function rowsOf(rows: readonly DefinitionStatisticsRow[], definitionId: string | undefined) {
@@ -106,18 +103,21 @@ function filterOfGap({ definitionId, process, tenantId }: GapScope): InstanceFil
 }
 
 /**
- * The gap of `scope`'s history on the Camunda 7 `engine`: null where the history misses nothing or
- * the statistics list no such version.
+ * The floor of the gap of a scope's history on a Camunda 7 engine: null where the history misses
+ * nothing or the statistics list no such version.
  */
-async function readHistoryGap(
-  engine: ResolvedEngine,
-  scope: GapScope,
-): Promise<HistoryGapData | null> {
-  const running = await runningOf(engine, scope)
-  if (running === undefined) return null
-  const counted = await runtimeOf(engine).countInstances(filterOfGap(scope))
-  return HistoryGaps.between(running, counted.count, counted.atLeast === true) ?? null
-}
+const gapFloor = floor(
+  async (
+    { engine, runtime }: Reading<ResolvedEngine>,
+    scope: GapScope,
+  ): Promise<HistoryGapData | null> => {
+    const running = await runningOf(engine, scope)
+    if (running === undefined) return null
+    const counted = await runtime.countInstances(filterOfGap(scope))
+    return HistoryGaps.between(running, counted.count, counted.atLeast === true) ?? null
+  },
+  { outlivesWrites: true },
+)
 
 /** The gap the list of `request` names on `engine`: none on a later page, a narrowed list, a cluster. */
 async function historyGapOf(
@@ -127,8 +127,7 @@ async function historyGapOf(
 ): Promise<HistoryGapData | undefined> {
   if (!("client" in engine) || request.after !== undefined) return undefined
   if (HistoryGaps.narrowed(filterOf(request))) return undefined
-  const gap = await gapFloor(engine, scope, () => readHistoryGap(engine, scope)).catch(() => null)
-  return gap ?? undefined
+  return (await enrichment(gapFloor(engine, scope))) ?? undefined
 }
 
 /**

@@ -39,18 +39,6 @@ export interface TimedScan {
   readonly asOf: Date
 }
 
-/**
- * The key of the cause list's walks on Camunda 7 and of its counts by `filter`: the fields that list
- * narrows by, in one order, each where it is given. A filter's other fields are not in it.
- */
-export function incidentFilterKey(
-  filter: IncidentFilter,
-): Readonly<Record<string, string | null | undefined>> {
-  const { bpmnProcessId, tenantId, elementId, type, createdBefore } = filter
-  const fields = { bpmnProcessId, tenantId, elementId, type, createdBefore }
-  return Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined))
-}
-
 /** What a scan checks through its runtime before it walks, on a miss alone. */
 interface ScanCheck {
   readonly before?: (runtime: ProcessRuntime) => Promise<void>

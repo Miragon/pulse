@@ -5,6 +5,7 @@ import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import { HttpFailure } from "@miragon/pulse-http"
 import { ENGINE_SCREEN_INSTANCES_DATA, ENGINE_SCREEN_PROCESS_DATA } from "../../tool-names.js"
 import { SCREEN_FEEDS } from "../screen-feeds.js"
+import { missing, refused } from "../../lib/engine/floor.test-support.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { buildInstanceListData } from "./instance-list-data.js"
 import { buildProcessScreenData } from "./process-screen-data.js"
@@ -12,9 +13,9 @@ import { buildVariableNamesData } from "./variable-names-data.js"
 
 /**
  * The process screen's feeds over a runtime a test hands in: a process without a version, the two
- * times of its versions' read, a screen whose caller left while another call waits on it, the
- * condition kinds an engine refuses, a version's variable names and what the instance list's input
- * takes of a condition. The numbers over each dialect's recorded answers are
+ * times of its versions' read, a screen whose caller left while another call waits on it or that
+ * misses a part, the condition kinds an engine refuses, a version's variable names and what the
+ * instance list's input takes of a condition. The numbers over each dialect's recorded answers are
  * process-screen-data.numbers.test.ts.
  */
 
@@ -89,8 +90,10 @@ describe("the process screen's shared read", () => {
     "fails with its caller's cancellation at %s, and one that joined it reads every part itself",
     async (read) => {
       const engine = engineOf("c8")
-      const screenOver = (part: object) =>
-        buildProcessScreenData(engine, { process: "order" }, { runtime: readsWith(part) })
+      const screenOver = (part: object) => {
+        runtime.current = readsWith(part)
+        return buildProcessScreenData(engine, { process: "order" })
+      }
       let leave = () => {}
       const asked = vi.fn(
         () =>
@@ -111,6 +114,25 @@ describe("the process screen's shared read", () => {
       expect((await joined).unread).toEqual([])
     },
   )
+
+  it.each<[string, string, object]>([
+    ["a diagram the engine has none of", "diagram", { getDiagramXml: async () => undefined }],
+    ["statistics of a version gone since", "statistics", { getElementStatistics: missing }],
+    [
+      "called processes it failed to read",
+      "calledProcesses",
+      { getCalledProcesses: () => refused(500) },
+    ],
+  ])("is kept for no one without %s", async (_what, part, gap) => {
+    const listVersions = vi.fn().mockResolvedValue([{ definition, running: 1, withIncident: 0 }])
+    const engine = engineOf("c8")
+    const read = () => buildProcessScreenData(engine, { process: "order" })
+    runtime.current = readsWith({ ...gap, listVersions })
+    expect((await read()).unread).toEqual([part])
+
+    await read()
+    expect(listVersions).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe("the instance list feed", () => {

@@ -19,10 +19,11 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { WORLD_ELEMENT } from "@miragon/pulse-engine-core/testing"
-import { clusterOf, worldRuntime } from "../cluster-incidents.test-support.js"
+import { clusterOf, searchOf, worldRuntime } from "../cluster-incidents.test-support.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
+import { buildCauseListData } from "../screens/cause-list-data.js"
 import { buildContractActivityCounts } from "./activity-counts.js"
 import { buildClusterCauseData } from "./cluster-cause.js"
 import { buildClusterHealthData } from "./cluster-health.js"
@@ -142,6 +143,21 @@ describe("a cluster's shared counts after a write tool answered on it", () => {
     dropAfterWrite(engine.backend)
     await buildContractActivityCounts(engine, ORDER)
     expect(listDefinitions).toHaveBeenCalledTimes(2)
+  })
+
+  it("count a cause's element and type anew, past what its walk read", async () => {
+    const countIncidents = vi.fn(() => Promise.resolve({ count: 1_200 }))
+    const searchIncidents: ProcessRuntime["searchIncidents"] = (_, page) => searchOf(1_200)(page)
+    const { engine } = clusterOf(() => worldRuntime({ searchIncidents, countIncidents }))
+    const cause = { activityId: "chargePayment", incidentType: "JOB_NO_RETRIES" }
+
+    await buildCauseListData(engine, { ...cause, messageSignature: "" })
+    await buildCauseListData(engine, { ...cause, messageSignature: "" })
+    expect(countIncidents).toHaveBeenCalledTimes(1)
+
+    dropAfterWrite(engine.backend)
+    await buildCauseListData(engine, { ...cause, messageSignature: "" })
+    expect(countIncidents).toHaveBeenCalledTimes(2)
   })
 })
 
