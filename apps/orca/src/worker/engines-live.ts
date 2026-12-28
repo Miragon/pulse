@@ -54,7 +54,7 @@ export class EnginesLive {
   private loopOf(connection: Connection): DefinitionsLoop {
     return new DefinitionsLoop(
       {
-        live: this.live.contextFor(connection),
+        live: this.live.contexts.of(connection),
         definitions: connection.definitions,
         environment: connection.badge.environment,
         now: () => new Date(),

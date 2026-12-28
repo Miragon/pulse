@@ -53,7 +53,7 @@ export class MigrationPlanEditors implements vscode.CustomTextEditorProvider {
     const open = this.panels.adoptMigrationPlan(connection, document, panel)
     const changes = vscode.workspace.onDidChangeTextDocument((event) => {
       if (event.document === document) {
-        void open?.session.changed()
+        void open?.hosted.session.changed()
       }
     })
     panel.onDidDispose(() => {

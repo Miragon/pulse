@@ -66,13 +66,12 @@ export class PanelBinding<Session extends Panel & Resumable & Rebinding<Session>
     }
   }
 
-  rebind(context: PanelContext): Session {
+  rebind(context: PanelContext): void {
     const next = this.current.rebound(context)
     this.end("rebound")
     this.current = next
     this.ended = false
     this.gone = undefined
-    return next
   }
 
   lose(engine: EngineBadge): void {

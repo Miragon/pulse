@@ -1,11 +1,10 @@
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { DiagramCache } from "@miragon/pulse-runtime-view/core"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
-import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
+import { type Connection, LiveContexts } from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./support/local-target.js"
 import { EnginesTreeLive, type LiveTree } from "../../src/host/explorer/engines-tree-live.js"
 import { LiveTriggers } from "../../src/host/live/live-triggers.js"
-import { LiveWiring } from "../../src/host/live/live-wiring.js"
 import { WindowAttention } from "../../src/host/live/window-attention.js"
 import { ConnectionLive } from "./support/connection-live.js"
 import { FakeRegistry } from "./support/fake-registry.js"
@@ -124,7 +123,10 @@ describe("the live engines tree", () => {
   test("reads an expanded engine every 30 s on a local engine and nothing while collapsed", async () => {
     const engine = connection("local")
     const read = vi.spyOn(engine.definitions, "read")
-    const live = new LiveWiring(new WindowAttention(), () => undefined)
+    const live = {
+      attention: new WindowAttention(),
+      contexts: new LiveContexts(() => undefined),
+    }
     const expanded = treeOf(true)
     const loops = new EnginesTreeLive(new FakeRegistry([engine]).asRegistry(), expanded.tree, live)
 

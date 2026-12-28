@@ -1,13 +1,8 @@
-import type {
-  BoardContext,
-  BoardEngine,
-  BoardNavigation,
-  OpenOptions,
-} from "@miragon/pulse-runtime-view/core"
-import type { PanelState } from "@miragon/pulse-runtime-view/protocol"
+import type { BoardNavigation, OpenOptions } from "@miragon/pulse-runtime-view/core"
+import type { HostMessage } from "@miragon/pulse-runtime-view/protocol"
 import * as vscode from "vscode"
 import { COMMAND } from "../commands/command-ids.js"
-import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
+import { type Connection, HostedBoard } from "@miragon/pulse-runtime-view/host-kit"
 import type { ConnectionRegistry } from "../connections/connection-registry.js"
 import type { PanelManager } from "../panels/panel-manager.js"
 import { BoardFiles } from "./board-files.js"
@@ -23,7 +18,7 @@ export class BoardPanels implements vscode.Disposable {
   ) {
     this.subscription = registry.onDidChange(() => {
       for (const board of this.boards.values()) {
-        board.reload()
+        board.hosted.reload()
       }
     })
   }
@@ -36,7 +31,7 @@ export class BoardPanels implements vscode.Disposable {
       return
     }
     const panel = this.panels.createWebview(BoardFiles.nameOf(file), vscode.ViewColumn.Active)
-    const board = new OpenBoard(panel, (publish) => this.contextFor(file, publish))
+    const board = new OpenBoard(panel, (show) => this.hostedBoard(file, show))
     panel.onDidDispose(() => {
       this.boards.delete(key)
       board.dispose()
@@ -45,7 +40,7 @@ export class BoardPanels implements vscode.Disposable {
   }
 
   changed(file: vscode.Uri): void {
-    this.boards.get(file.toString())?.reload()
+    this.boards.get(file.toString())?.hosted.reload()
   }
 
   dispose(): void {
@@ -55,29 +50,13 @@ export class BoardPanels implements vscode.Disposable {
     }
   }
 
-  private contextFor(file: vscode.Uri, publish: (state: PanelState) => void): BoardContext {
-    return {
+  private hostedBoard(file: vscode.Uri, show: (message: HostMessage) => void): HostedBoard {
+    const board = {
       fileName: BoardFiles.nameOf(file),
       read: () => BoardFiles.read(file),
-      engines: (names) => names.map((name) => this.engineOf(name)),
       navigation: this.navigationFor(file),
-      publish,
-      now: () => new Date(),
     }
-  }
-
-  private engineOf(name: string): BoardEngine {
-    const connection = this.registry.byName(name)
-    if (connection === undefined) {
-      return { name, configured: false }
-    }
-    return {
-      name,
-      configured: true,
-      badge: connection.badge,
-      runtime: connection.runtime,
-      definitions: connection.definitions,
-    }
+    return new HostedBoard(board, this.registry, show)
   }
 
   private navigationFor(file: vscode.Uri): BoardNavigation {

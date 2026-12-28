@@ -38,6 +38,10 @@ export interface Connection {
   readonly cli?: EngineCli
 }
 
+export interface EngineLookup {
+  byName(name: string): Connection | undefined
+}
+
 export interface EngineFactories {
   runtime(target: EngineTarget, credentials: Credentials): ProcessRuntime
   commands(target: EngineTarget, credentials: Credentials): EngineCommands | undefined

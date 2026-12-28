@@ -1,11 +1,10 @@
 import { BpmnProcessId } from "@miragon/pulse-engine-core"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { DiagramCache } from "@miragon/pulse-runtime-view/core"
-import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
+import { type Connection, LiveContexts } from "@miragon/pulse-runtime-view/host-kit"
 import type { PanelState } from "@miragon/pulse-runtime-view/protocol"
 import { afterEach, describe, expect, test, vi } from "vitest"
 import type * as vscode from "vscode"
-import { LiveWiring } from "../../src/host/live/live-wiring.js"
 import { WindowAttention } from "../../src/host/live/window-attention.js"
 import { PanelManager } from "../../src/host/panels/panel-manager.js"
 import type { PanelHost } from "../../src/host/panels/vscode-panel-effects.js"
@@ -94,7 +93,7 @@ function managed() {
   const manager = new PanelManager(
     Uri.file("/extension") as unknown as vscode.Uri,
     { registry: registry.asRegistry() } as unknown as PanelHost,
-    new LiveWiring(attention, () => undefined),
+    { attention, contexts: new LiveContexts(() => undefined) },
   )
   const close = () => {
     manager.dispose()

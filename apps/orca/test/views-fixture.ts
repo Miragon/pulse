@@ -22,6 +22,7 @@ export class ViewsFixture {
   readonly live = new OrcaLive(() => undefined)
   readonly confirmBulk = vi.fn<WriteConfirmations["confirmBulk"]>(() => Promise.resolve({}))
   readonly engine = new FakeEngine(FakeWorld.seed().state)
+  readonly listed = vi.spyOn(this.engine, "listDefinitions")
   readonly connection: Connection
   private readonly changes: (() => void)[] = []
   readonly views: CockpitViews

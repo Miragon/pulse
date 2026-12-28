@@ -5,7 +5,12 @@ export {
   type BulkConfirmation,
 } from "./connections/confirmation-policy.js"
 export { ConnectionBuilder, type ConnectionSettings } from "./connections/connection-builder.js"
-export type { Credentials, Connection, EngineFactories } from "./connections/connection.js"
+export type {
+  Credentials,
+  Connection,
+  EngineFactories,
+  EngineLookup,
+} from "./connections/connection.js"
 export {
   CredentialStore,
   type Login,
@@ -70,9 +75,17 @@ export {
 } from "./connections/write-confirmations.js"
 export { WritePolicy, type WritesSetting } from "./connections/write-policy.js"
 export type { WritesWording } from "./connections/writes-wording.js"
+export { LiveContexts } from "./live/live-contexts.js"
 export { LocalNudges, type LocalNudge } from "./live/local-nudges.js"
 export { TimerScheduler } from "./live/timer-scheduler.js"
 export { NotificationText } from "./notification-text.js"
-export { PanelBinding } from "./panels/panel-binding.js"
+export { HostedBoard, type BoardFile } from "./panels/hosted-board.js"
+export {
+  HostedPanel,
+  type PanelHosting,
+  type PanelSurface,
+  type SessionFactory,
+} from "./panels/hosted-panel.js"
+export { PageIntents, type PageIntent } from "./panels/page-intents.js"
 export { PanelOrigins } from "./panels/panel-origins.js"
 export { PanelTitle } from "./panels/panel-title.js"

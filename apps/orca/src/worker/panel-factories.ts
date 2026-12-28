@@ -6,13 +6,15 @@ import {
   EnginePanel,
   InstancePanel,
   MigrationPanel,
+  type BoundPanel,
   type DefinitionTarget,
   type LocalModel,
   type MigrationTarget,
 } from "@miragon/pulse-runtime-view/core"
+import type { SessionFactory } from "@miragon/pulse-runtime-view/host-kit"
 import type { ViewSpec } from "../protocol.js"
-import type { PanelFactory } from "./cockpit-view.js"
 
+type PanelFactory = SessionFactory<BoundPanel>
 type DefinitionSpec = Extract<ViewSpec, { view: "definition" }>
 
 export class PanelFactories {

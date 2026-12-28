@@ -127,10 +127,10 @@ A running bulk operation ([writes.md](writes.md)) is followed by a poll of its o
   table focus follows the row and moves to its neighbour when the row leaves; overlays are
   redrawn only when they changed; an open variable editor or move panel holds its panel until
   it closes or its page starts anew, whether the panel is hidden or a reload has removed its
-  engine (`PanelBinding`); a reload of the engines keeps the hold and a pause (`PanelLive.adopt`)
-  and resumes the page it keeps without a page start (`resumeKept`), and in Orca each frame holds
-  for its own page (`FrameHolds`), so a second frame's start or a closed frame ends only that
-  frame's hold; a write confirmation holds it too and names the data's age ("Data read
+  engine (`HostedPanel`); a reload of the engines keeps the hold and a pause (`PanelLive.adopt`)
+  and resumes the page it keeps without a page start (`resumeKept`), and each page of a panel
+  holds for itself (`PageHolds`; Orca shows one view in several frames), so a second frame's
+  start or a closed frame ends only that frame's hold; a write confirmation holds it too and names the data's age ("Data read
   2m 5s ago · live updates are paused").
 - No notifications or toasts from anything a background read finds.
 
@@ -150,13 +150,13 @@ A running bulk operation ([writes.md](writes.md)) is followed by a poll of its o
   rebinds cannot paint over the new session, and a closed instance panel stops checking its
   retry. A session with nothing loaded (its first load failed, or it was rebound while its
   engine was blocked) runs its full load on the next tick.
-- `packages/core/runtime-view/src/host-kit/live`, for both hosts: `TimerScheduler` and
-  `LocalNudges` (the dev loop's nudges and their 5 s).
+- `packages/core/runtime-view/src/host-kit/live`, for both hosts: `TimerScheduler`,
+  `LiveContexts` (a `LiveContext` per connection with its log) and `LocalNudges` (the dev loop's
+  nudges and their 5 s).
 - `apps/vscode/src/host/live`: `WindowAttention` (focus, activity, 15 min idle),
-  `LiveWiring` (a `LiveContext` per connection with its log), `LiveTriggers` (the events that
-  nudge; Pulse for Orca's `WorkerTriggers` hears a saved model only). `EngineLanes` keeps lanes
-  across connection reloads. `OpenPanel` creates and disposes the session with its loop, also
-  on rebind.
+  `LiveTriggers` (the events that nudge; Pulse for Orca's `WorkerTriggers` hears a saved model
+  only). `EngineLanes` keeps lanes across connection reloads. The host kit's `HostedPanel` creates and disposes the session
+  with its loop, also on rebind.
   `EnginesTreeLive` runs one `DefinitionsLoop` per engine of the tree.
 - The contract does not change: no `observedAt`, no change probe. `asOf` is the start of the
   load.
