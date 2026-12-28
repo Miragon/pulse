@@ -88,9 +88,9 @@ async function searchFor(field: HTMLInputElement, text: string): Promise<void> {
   field.focus()
   fireEvent.change(field, { target: { value: text } })
   fireEvent.keyDown(field, { key: "Enter" })
-  // Its read and TanStack's three retries after a failure, a second, two and four apart.
+  // Its read, which the test's query client never retries.
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(10_000)
+    await vi.advanceTimersByTimeAsync(10)
   })
 }
 

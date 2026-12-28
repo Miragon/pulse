@@ -1,4 +1,5 @@
 import { watch, type FSWatcher } from "node:fs"
+import { type LocalNudge, LocalNudges } from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
 import type { ViewRequest } from "../protocol.js"
 import type { EngineRegistry } from "./engine-registry.js"
@@ -6,13 +7,11 @@ import type { OrcaWorkspaces } from "./orca-workspaces.js"
 import { UserConfigWatch } from "./user-config-watch.js"
 import type { WorkerServices } from "./worker-services.js"
 
-const QUIET_AFTER_NUDGE_MS = 5000
-
 export interface TriggerParts {
   readonly registry: EngineRegistry
   readonly workspaces: OrcaWorkspaces
   readonly services: WorkerServices
-  readonly nudgeLocal: () => void
+  readonly nudged: readonly LocalNudge[]
   readonly openView: (request: ViewRequest) => void
   readonly ready: () => Promise<void>
 }
@@ -22,12 +21,14 @@ export class WorkerTriggers {
   private readonly userConfig = new UserConfigWatch(() => {
     this.reloadSoon()
   })
-  private lastNudge = Number.NEGATIVE_INFINITY
+  private readonly nudges: LocalNudges
 
   constructor(
     private readonly orca: OrcaWorkerApi,
     private readonly parts: TriggerParts,
-  ) {}
+  ) {
+    this.nudges = new LocalNudges(parts.registry, parts.nudged)
+  }
 
   register(): void {
     this.commands()
@@ -37,7 +38,7 @@ export class WorkerTriggers {
     })
     this.orca.hooks.on("editor.save.before", (event, next) => {
       if (event.path.endsWith(".bpmn")) {
-        this.nudge()
+        this.nudges.nudge()
       }
       return next(event)
     })
@@ -55,6 +56,7 @@ export class WorkerTriggers {
   }
 
   dispose(): void {
+    this.nudges.dispose()
     for (const watcher of this.watchers) {
       watcher.close()
     }
@@ -94,19 +96,6 @@ export class WorkerTriggers {
       await this.parts.ready()
       return run()
     })
-  }
-
-  private nudge(): void {
-    if (Date.now() - this.lastNudge < QUIET_AFTER_NUDGE_MS) {
-      return
-    }
-    this.lastNudge = Date.now()
-    for (const connection of this.parts.registry.all()) {
-      if (connection.badge.environment === "local") {
-        connection.definitions.forget()
-      }
-    }
-    this.parts.nudgeLocal()
   }
 
   private async followFocus(): Promise<void> {

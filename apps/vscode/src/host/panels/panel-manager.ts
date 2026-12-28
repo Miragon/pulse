@@ -14,8 +14,12 @@ import {
   type Rebinding,
 } from "@miragon/pulse-runtime-view/core"
 import * as vscode from "vscode"
-import { type Connection, PanelOrigins, PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
-import { EngineBulkRuns } from "../connections/engine-bulk-runs.js"
+import {
+  type Connection,
+  EngineBulkRuns,
+  PanelOrigins,
+  PanelTitle,
+} from "@miragon/pulse-runtime-view/host-kit"
 import type { LiveWiring } from "../live/live-wiring.js"
 import { PlanFiles } from "../plans/plan-files.js"
 import { ActivePanelFocus, type PanelFocus } from "./active-panel-focus.js"

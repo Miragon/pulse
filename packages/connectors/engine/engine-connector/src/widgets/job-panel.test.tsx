@@ -251,3 +251,63 @@ describe("the jobs' route", () => {
     )
   })
 })
+
+describe("the jobs' list without a job", () => {
+  const NONE: JobPanelData = {
+    ...page(true),
+    totalCount: 0,
+    allCount: 2,
+    failedCount: 0,
+    jobs: [],
+  }
+
+  /** The panel on its empty scope without retries, over a feed of every job the test decides. */
+  function renderEmpty(all: () => JobPanelData | Promise<JobPanelData>) {
+    const Panel = () => {
+      const [failedOnly, setFailedOnly] = useState(true)
+      return (
+        <NavProvider
+          value={(intent) => {
+            if (intent.type === "jobs") setFailedOnly(intent.failedOnly === true)
+          }}
+        >
+          <JobPanelWidget data={NONE} engine="prod" failedOnly={failedOnly} />
+        </NavProvider>
+      )
+    }
+    render(
+      <TestViewHost tools={{ [ENGINE_JOBS_DATA]: all }}>
+        <Panel />
+      </TestViewHost>,
+    )
+  }
+
+  const pickAll = () => fireEvent.click(within(scopes()).getByRole("radio", { name: /^All/ }))
+
+  it("says that the other scope's read failed, and reads it again on Try again", async () => {
+    let failing = true
+    renderEmpty(() => {
+      if (failing) throw new Error("engine timeout")
+      return page(false)
+    })
+    pickAll()
+    const alert = await screen.findByRole("alert")
+    expect(alert.textContent).toContain("Couldn't update the list")
+    expect(alert.textContent).toContain("You're seeing the previous result.")
+    failing = false
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }))
+    await waitFor(() =>
+      expect(screen.getAllByRole("row", { name: /^Job at Charge card/ })).toHaveLength(2),
+    )
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("announces the empty list, and that the other scope's page is on its way", async () => {
+    renderEmpty(() => new Promise<JobPanelData>(() => undefined))
+    expect(screen.getByText("No jobs in this selection.")).toBeTruthy()
+    const status = screen.getByText("No entries").closest("[role='status']")
+    expect(status).not.toBeNull()
+    pickAll()
+    await waitFor(() => expect(status?.textContent).toBe("Updating…"))
+  })
+})

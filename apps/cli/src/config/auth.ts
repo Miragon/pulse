@@ -7,8 +7,9 @@
  */
 
 import { configError } from "./config-error.js"
+import { nonEmpty } from "./pick.js"
 import { CONTROL } from "./syntax.js"
-import { AUTH_TYPES, type AuthType } from "./types.js"
+import { AUTH_TYPES, type AuthType, type ConfigFlags } from "./types.js"
 
 const CONTROL_HINT =
   "Remove line breaks, tabs, NUL and other control characters; Basic auth (RFC 7617) does not allow them."
@@ -46,6 +47,18 @@ export function validateUsername(username: string, label: string): string {
     throw configError(`The username (${label}) must not contain control characters`, CONTROL_HINT)
   }
   return username
+}
+
+/**
+ * `--auth-password-stdin` beside a type that takes no password: CONFIG, stdin would be read for
+ * nothing. `selected` names the type and what selected it, `instead` how the type signs in.
+ */
+export function refuseStdinPassword(flags: ConfigFlags, selected: string, instead: string): void {
+  if (nonEmpty(flags.authPassword) === undefined) return
+  throw configError(
+    `--auth-password-stdin reads a Basic auth password, but ${selected}`,
+    `Drop --auth-password-stdin: ${instead}`,
+  )
 }
 
 /** Checks a Basic auth password; `label` says where it came from. Never repeats the value. */

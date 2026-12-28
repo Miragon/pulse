@@ -9,12 +9,12 @@
           "GET /process-definition": 1,
           "GET /process-definition/statistics": 1,
           "GET /process-definition/{id}/statistics": 19,
-          "GET /process-definition/{id}/xml": 18,
+          "GET /process-definition/{id}/xml": 17,
           "GET /task": 1,
           "GET /task/count": 4
         }
       },
-      "total": 63
+      "total": 62
     },
     "engine_activity_incidents_data": {
       "requests": {

@@ -22,9 +22,6 @@ import {
 import { InstanceBar, InstanceStrips, UnknownInstance } from "./instance-head.js"
 import { useInstanceSlots } from "./instance-slots.js"
 
-/** How many times a failed read runs again by itself: TanStack's three, never for a refusal. */
-const READ_RETRIES = 3
-
 /** A refusal no retry changes: the kit's, and an instance the engine does not know. */
 const isRefusal = (error: unknown): boolean => isPermanentError(error) || isUnknownInstance(error)
 
@@ -176,8 +173,8 @@ function useOpenedTab(
 }
 
 /**
- * The screen's read of its instance: fresh for 60 s, read again by itself up to three times after
- * a failure a retry may change, never after a refusal, and again when the reader comes back.
+ * The screen's read of its instance: fresh for 60 s, retried as every view's read, never after a
+ * refusal, and read again when the reader comes back.
  */
 function useInstanceRead(engine: string, instance: string, ready: boolean) {
   const query = useToolQuery<InstanceScreenFeed>(
@@ -187,7 +184,7 @@ function useInstanceRead(engine: string, instance: string, ready: boolean) {
     {
       staleTime: READ_AGAIN_AFTER_MS,
       enabled: ready,
-      retry: (failures, error) => failures < READ_RETRIES && !isRefusal(error),
+      isRefusal,
     },
   )
   useReadOnReturn(query, ready, isRefusal)

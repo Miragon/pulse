@@ -61,6 +61,12 @@ const keptKeys = createCallerCache<WeakMap<object, object>>({
   maxCallers: CALLERS_PER_ENGINE,
 })
 
+/** A version's element counts and when their read was sent (epoch milliseconds). */
+interface VersionCounts {
+  readonly elements: readonly ElementStatisticsWithFailedJobs[]
+  readonly readAt: number
+}
+
 /**
  * The floor under a version's element counts: they read the statistics with every incident and the
  * incidents at the version's call activities whole, which loads the engine's database as the shared
@@ -69,7 +75,7 @@ const keptKeys = createCallerCache<WeakMap<object, object>>({
  * route or `engine_activity_counts`), and a Refresh within it reads nothing again. Kept under the
  * key and chooser (`keptKeys`), so the bound is theirs; a failed read is not kept.
  */
-const versionFloor = createOwnerCache<readonly ElementStatisticsWithFailedJobs[]>({
+const versionFloor = createOwnerCache<VersionCounts>({
   maxEntries: Infinity,
   maxCallers: 1,
 })
@@ -97,6 +103,11 @@ export interface ElementCountsRead {
    * another type).
    */
   readonly holders: ReadonlyMap<string, readonly string[]>
+  /**
+   * When the oldest read they stand on was sent (epoch milliseconds): a version's, or the
+   * statistics read that chose the versions; never (`Infinity`) where no version was asked.
+   */
+  readonly readAt: number
 }
 
 /** A version whose element statistics are read, and the key they are kept under. */
@@ -109,6 +120,8 @@ interface VersionRead {
 interface ChosenVersions {
   chooser: object
   reads: VersionRead[]
+  /** When the read that chose them was sent; never (`Infinity`) on a cold floor. */
+  readAt: number
 }
 
 /**
@@ -143,9 +156,13 @@ async function versionsToRead(client: Client, asked: readonly string[]): Promise
   const statistics =
     peekStatistics(client) ??
     (asked.length > COLD_FLOOR_VERSIONS ? await readStatistics(client) : undefined)
-  if (statistics !== undefined) return { chooser: statistics, reads: heldIn(statistics, asked) }
+  if (statistics !== undefined) {
+    const { readAt } = statistics
+    return { chooser: statistics, reads: heldIn(statistics, asked), readAt }
+  }
   const chooser = await coldFloors(client, "cold", () => Promise.resolve({}))
-  return { chooser, reads: asked.map((id) => ({ key: definitionKeyInId(id) ?? id, id })) }
+  const reads = asked.map((id) => ({ key: definitionKeyInId(id) ?? id, id }))
+  return { chooser, reads, readAt: Infinity }
 }
 
 /** The owner `chooser`'s counts of a key are kept under, in the key's `owners`. */
@@ -180,7 +197,8 @@ export async function readElementCounts(
 
 /**
  * The counts of `readElementCounts`, from the same reads, with the versions that hold each
- * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts).
+ * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts), and
+ * how old those reads are (`readAt`), which an answer built on them names and ages from.
  */
 export async function readElementCountsWithHolders(
   client: Client,
@@ -189,15 +207,19 @@ export async function readElementCountsWithHolders(
   const counts = new Map<string, ElementCounts>()
   const holders = new Map<string, string[]>()
   const asked = [...new Set(versionIds)]
-  if (asked.length === 0) return { counts, holders }
+  if (asked.length === 0) return { counts, holders, readAt: Infinity }
   const runtime = c7RuntimeOf(client)
-  const { chooser, reads } = await versionsToRead(client, asked)
+  const { chooser, reads, readAt: chosenAt } = await versionsToRead(client, asked)
   const perVersion = await mapLimit(reads, VERSION_READS_AT_ONCE, async ({ key, id }) => {
     const owners = await keptKeys(client, key, () => Promise.resolve(new WeakMap()))
-    const elements = await versionFloor(ownerUnder(owners, chooser), id, () =>
-      runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
-    )
-    return { id, elements }
+    const read = await versionFloor(ownerUnder(owners, chooser), id, async () => {
+      const readAt = Date.now()
+      return {
+        elements: await runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
+        readAt,
+      }
+    })
+    return { id, ...read }
   })
   for (const { id: versionId, elements } of perVersion) {
     for (const element of elements) {
@@ -218,5 +240,6 @@ export async function readElementCountsWithHolders(
       }
     }
   }
-  return { counts, holders }
+  const readAt = Math.min(chosenAt, ...perVersion.map((version) => version.readAt))
+  return { counts, holders, readAt }
 }

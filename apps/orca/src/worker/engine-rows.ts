@@ -45,6 +45,7 @@ export class EngineRows {
       return {
         rows: nodes.map((node) => ({
           bpmnProcessId: node.bpmnProcessId,
+          ...(node.tenantId === null ? {} : { tenantId: node.tenantId }),
           label: node.label,
           description:
             node.withIncident === 0

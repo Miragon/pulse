@@ -96,16 +96,21 @@ const readOf =
     return decodeToolResult<TData>(result)
   }
 
-/** Reads `tool` with `args`; the cache key is `[...key, args]`. An `isError` answer fails the query. */
+/**
+ * Reads `tool` with `args`; the cache key is `[...key, args]`. An `isError` answer fails the query,
+ * which the client's rule retries, never a refusal of the view's own (`ViewDataOptions.isRefusal`).
+ */
 export function useToolQuery<TData>(
   key: readonly unknown[],
   tool: string,
   args: object,
-  options?: ToolQueryOptions<TData>,
+  options: ToolQueryOptions<TData> & Pick<ViewDataOptions<TData>, "isRefusal"> = {},
 ): UseQueryResult<TData, Error> {
   const { callTool } = useViewHost()
+  const { isRefusal, ...query } = options
   return useQuery<TData, Error, TData>({
-    ...options,
+    ...useRetryUnless(isRefusal),
+    ...query,
     queryKey: [...key, args],
     queryFn: readOf<TData>(callTool, tool, args),
   })
@@ -217,7 +222,7 @@ export function useViewData<T>(
   const query = useToolQuery<T>(key, tool, args, {
     placeholderData: options.placeholderData,
     enabled: ready && options.enabled !== false,
-    ...useRetryUnless(options.isRefusal),
+    isRefusal: options.isRefusal,
   })
   const data = query.data ?? initialData ?? null
   const refetch = useFreshRefetch(cacheKey, query.refetch)

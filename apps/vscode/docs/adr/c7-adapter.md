@@ -501,8 +501,9 @@ run test:engines`, two cases of its own on a bulk operation, which no read law r
 - OAuth2 targets connect with the token of a person's sign-in (#929): the host kit's sign-in
   hands the adapter a renewing token source (`signedIn` credentials), its wire sends it as a
   bearer token, renews it once after a 401, and words an ended sign-in as "sign in again with Set
-  credentials". A host without a sign-in (Pulse for Orca) refuses such a target when it connects
-  (`TargetPolicy`), keeping the profile for the CLI.
+  credentials"; no text of a sign-in names the token endpoint's hold, as on the C8 adapter
+  ([c8-adapter.md](c8-adapter.md)). A host without a sign-in (Pulse for Orca) refuses such a
+  target when it connects (`TargetPolicy`), keeping the profile for the CLI.
 - Known limits: a page of root incidents or of instances without an incident
   (`withIncident: false`) drops rows of the engine's answer and fills from further
   windows, at most 10 in all (c7-core's README), so only a page where nearly every row

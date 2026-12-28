@@ -12,6 +12,7 @@ interface EngineProblem {
 
 export interface DefinitionRow {
   readonly bpmnProcessId: string
+  readonly tenantId?: string
   readonly label: string
   readonly description: string
   readonly withIncident: number

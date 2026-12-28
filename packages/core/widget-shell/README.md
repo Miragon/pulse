@@ -82,8 +82,8 @@ with `-mx-gutter`. A shell whose children are views of their own (a cockpit's ro
 shell with its bar) is `flush`. `useDetailView`'s `notice` is a `StatusStrip` for the header: a
 failed refresh in the kit's words, the engine's raw text under its Details. A refusal no retry
 changes that the kit does not know but the view does (a code its feed leads a text with) is its
-`isRefusal` (`useViewData`, `useDetailView`): never retried, and no Try again in the notice; the
-view says it in its own state. A hand-off in a table
+`isRefusal` (`useToolQuery`, `useViewData`, `useDetailView`): never retried, and no Try again in the
+notice; the view says it in its own state. A hand-off in a table
 row is `size="xs"` (`HandOffButton`, `AskAiButton`), the 24 px button the kit's row actions take,
 so the row keeps its 28 px. A chat host posts a hand-off only where it advertises MCP Apps'
 `message` capability, and otherwise offers its prompt to copy (`followUp: "copy"`). A view re-runs

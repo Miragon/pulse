@@ -1,7 +1,11 @@
 import {
+  DefinitionPanel,
+  MigrationPanel,
   StatePublisher,
   type Attention,
   type BoundPanel,
+  type LocalModel,
+  type MigrationTarget,
   type PanelContext,
 } from "@miragon/pulse-runtime-view/core"
 import type { BackLink, PanelState, WebviewIntent } from "@miragon/pulse-runtime-view/protocol"
@@ -87,6 +91,20 @@ export class CockpitView {
       return
     }
     this.collector.push(action)
+  }
+
+  retarget(target: MigrationTarget): void {
+    const { session } = this.binding
+    if (session instanceof MigrationPanel) {
+      void session.retarget(target)
+    }
+  }
+
+  compareWith(local: LocalModel): void {
+    const { session } = this.binding
+    if (session instanceof DefinitionPanel) {
+      void session.compareWith(local)
+    }
   }
 
   rebind(connection: Connection): void {

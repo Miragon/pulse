@@ -17,7 +17,7 @@
  * and an element's incidents of one type keep the keys and the floor's entries above: the
  * unfiltered list costs nothing within 30 s after the start page, nor does a cause the cockpit's
  * cause view just read. A tenant, a process with an element or a type, and a time they were raised
- * before each get a key and a scan of their own. Each scan keeps when it began, which a list that
+ * before each get a key and a scan of their own. Each scan keeps when it began, which an answer that
  * builds on it names as its time where it is the older of its reads.
  */
 
@@ -100,16 +100,16 @@ export async function scanClusterIncidents(
 /**
  * The newest open incidents of `engine`, a cluster, raised at `elementId` with the engine's type
  * word `type` (C6's filters), across its processes: one scan in the floor's 30 s for every caller,
- * walked on the caller's `runtime`, whose cache of versions the reads after it share.
+ * walked on the caller's `runtime`, whose cache of versions the reads after it share, with when the
+ * scan began.
  */
-export async function scanClusterCause(
+export function scanClusterCause(
   engine: ResolvedContractEngine,
   cause: { readonly elementId: string; readonly type: string },
   runtime: ProcessRuntime = runtimeOf(engine),
-): Promise<ClusterIncidentScan> {
+): Promise<TimedScan> {
   const filter = { elementId: ElementId(cause.elementId), type: cause.type }
-  const { scan } = await scanned(engine, filter, () => runtime)
-  return scan
+  return scanned(engine, filter, () => runtime)
 }
 
 /**

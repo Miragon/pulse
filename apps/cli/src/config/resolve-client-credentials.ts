@@ -5,11 +5,12 @@
  * host), the client id, the client secret (PULSE_CLI_OAUTH_CLIENT_SECRET > the variable named by
  * auth.clientSecretEnv > auth.clientSecret), the audience and the scopes (none unless set). The
  * endpoint, the client and its secret are required. A login's settings in the environment (the
- * issuer, the authorization endpoint, the callback port) fail, never ignored; the profile format
- * refuses them in a profile. Pure; messages never show a secret.
+ * issuer, the authorization endpoint, the callback port) and `--auth-password-stdin` fail, never
+ * ignored; the profile format refuses a login's in a profile. Pure; messages never show a secret.
  */
 
 import { compact } from "../util.js"
+import { refuseStdinPassword } from "./auth.js"
 import { configError } from "./config-error.js"
 import { validateClientId, validateOAuthUrl, validateScopes } from "./oauth.js"
 import { nonEmpty } from "./pick.js"
@@ -83,6 +84,11 @@ export function resolveClientCredentials(
   context: OAuthContext,
   selectedBy: string,
 ): ClientCredentialsConfig {
+  refuseStdinPassword(
+    context.flags,
+    `the client credentials grant is selected by ${selectedBy}`,
+    `the grant sends the client's secret (${ENV.oauthClientSecret} or the profile's), no password.`,
+  )
   refuseLoginVariables(context, selectedBy)
   const endpoint = fromEnvOrProfile(context, ENV.oauthTokenEndpoint, "tokenEndpoint")
   const clientId = fromEnvOrProfile(context, ENV.oauthClientId, "clientId")

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { spyHost } from "./tool-host.test-support.js"
-import { useViewData } from "./tool-query.js"
+import { useToolQuery, useViewData } from "./tool-query.js"
 import { useDetailView } from "./use-detail-view.js"
 
 /**
@@ -67,6 +67,19 @@ describe("useViewData with a refusal of its own", () => {
     const { result } = read()
     await waitFor(() => expect(result.current.error).toBeInstanceOf(Error))
     await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+    expect(callTool).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("useToolQuery with a refusal of its own", () => {
+  it("fails at once on it under the view's own client, as useViewData does", async () => {
+    host.withRetries()
+    callTool.mockRejectedValue(new Error(GONE))
+    const { result } = renderHook(
+      () => useToolQuery<Answer>(KEY, "test_refusal_data", ARGS, { isRefusal: isGone }),
+      { wrapper },
+    )
+    await waitFor(() => expect(result.current.error?.message).toBe(GONE), { timeout: 500 })
     expect(callTool).toHaveBeenCalledTimes(1)
   })
 })

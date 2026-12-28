@@ -55,12 +55,13 @@
  * waited on another part's read that failed reads it once itself.
  */
 
-import type {
-  DefinitionSummary,
-  Incident,
-  IncidentCount,
-  JobCount,
-  ProcessRuntime,
+import {
+  BpmnProcessId,
+  type DefinitionSummary,
+  type Incident,
+  type IncidentCount,
+  type JobCount,
+  type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import type { DefinitionRefData } from "@miragon/pulse-screens"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
@@ -82,7 +83,7 @@ import type {
   ProcessIncidentsData,
 } from "../../view-models.js"
 import type { ActivityCountsData, ActivityCountsRow } from "../activity-counts-data.js"
-import { type ClusterIncidentScan, scanClusterIncidents } from "../cluster-incident-scan.js"
+import { type ClusterIncidentScan, scanClusterFiltered } from "../cluster-incident-scan.js"
 import { unknownProcessError } from "../cockpit-process.js"
 import { unknownKeyError } from "../definition-info.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
@@ -307,6 +308,8 @@ interface Reads {
   readonly selected: DefinitionRefData
   readonly listed: { readonly asOf: Date; readonly definitions: readonly DefinitionSummary[] }
   readonly scan: ClusterIncidentScan | null
+  /** When the scan began; none where it was not read. */
+  readonly scannedAt: Date | undefined
   readonly xml: string | null
   readonly counts: ActivityCountsData | null
 }
@@ -315,10 +318,11 @@ interface Reads {
 async function readsOf(call: Call, target: ClusterProcessTarget, missed: Missed): Promise<Reads> {
   const { engine, runtime } = call
   const key = target.processDefinitionKey
-  const [screen, listed, scan] = await Promise.all([
+  const ofKey = { bpmnProcessId: BpmnProcessId(key) }
+  const [screen, listed, timed] = await Promise.all([
     screenOf(call, target),
     readEngineProcesses(engine, { runtime }),
-    enrichment(scanClusterIncidents(engine, { bpmnProcessId: key, runtime }), missed),
+    enrichment(scanClusterFiltered(engine, ofKey, { runtime }), missed),
   ])
   const { selected } = screen
   // A screen that found the process shows a version of it.
@@ -331,7 +335,8 @@ async function readsOf(call: Call, target: ClusterProcessTarget, missed: Missed)
     enrichment(diagramXmlOf(engine, selected.id, partOf(engine, runtime)), missed),
     countsOf(call, process, sharesKey, missed),
   ])
-  return { process, sharesKey, screen, selected, listed, scan, xml, counts }
+  const scan = timed?.scan ?? null
+  return { process, sharesKey, screen, selected, listed, scan, scannedAt: timed?.asOf, xml, counts }
 }
 
 /** The process as the view names it: its key, its tenant and its key's sharing, its diagram. */
@@ -387,7 +392,7 @@ export async function buildClusterProcessData(
 ): Promise<ProcessIncidentsData> {
   const call: Call = { engine, runtime: runtimeOf(engine) }
   const reads = await readsOf(call, target, { part: false })
-  const { process, screen, listed, scan, xml, counts } = reads
+  const { process, screen, listed, scan, scannedAt, xml, counts } = reads
   const elements = counts === null ? null : elementCountsOf(counts)
   const { open, scanned } = scannedOf(scan, process)
   const row = listed.definitions.find(({ latest }) => isOf(process)(latest))
@@ -412,7 +417,13 @@ export async function buildClusterProcessData(
     elements,
     siblingsWithIncidents: none ? siblingsOf(listed.definitions, process) : null,
     // The oldest read's time: each part may answer from its floor (30 s).
-    fetchedAt: oldestOf(screen.asOf, listed.asOf.toISOString(), counts?.asOf, readTimeOf(failed)),
+    fetchedAt: oldestOf(
+      screen.asOf,
+      listed.asOf.toISOString(),
+      scannedAt?.toISOString(),
+      counts?.asOf,
+      readTimeOf(failed),
+    ),
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,
   }

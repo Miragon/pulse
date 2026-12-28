@@ -9,6 +9,7 @@ import {
   SHOP_DEV,
   SHOP_TEST,
   SIGN_IN_PROBLEM,
+  TWO_TENANTS,
 } from "./panel-host.js"
 
 const TREE = { role: "tree" }
@@ -124,6 +125,16 @@ describe("the engines tree", () => {
 
     expect(shown.valueOf(TREE)).toBe("definition|shop-dev|order")
   })
+
+  test("selects a process of a tenant, also for a view that names no tenant", async () => {
+    const shown = await mounted(panelHost({ "engines.list": engineList([TWO_TENANTS]) }))
+
+    await shown.post("engines.focus", { key: "definition|shop-dev|order|south" })
+    expect(shown.valueOf(TREE)).toBe("definition|shop-dev|order|south")
+    await shown.post("engines.focus", { key: "definition|shop-dev|order" })
+
+    expect(shown.valueOf(TREE)).toBe("definition|shop-dev|order|north")
+  })
 })
 
 describe("the engines tree's actions", () => {
@@ -146,6 +157,23 @@ describe("the engines tree's actions", () => {
     expect(sent(host, "views.open")).toEqual([
       { engine: "shop-dev", view: "definition", bpmnProcessId: "order" },
     ])
+  })
+
+  test("opens the process of the tenant whose row is opened", async () => {
+    const host = panelHost({
+      "engines.list": engineList([TWO_TENANTS]),
+      "views.open": { path: "/work/shop/.pulse/order.pulse-view" },
+    })
+    const shown = await mounted(host)
+
+    await shown.activateItem(TREE, "definition|shop-dev|order|north")
+    await shown.activateItem(TREE, "definition|shop-dev|order|south")
+
+    expect(sent(host, "views.open")).toEqual([
+      { engine: "shop-dev", view: "definition", bpmnProcessId: "order", tenantId: "north" },
+      { engine: "shop-dev", view: "definition", bpmnProcessId: "order", tenantId: "south" },
+    ])
+    expectClean(shown)
   })
 
   test("switches the active engine from the select", async () => {

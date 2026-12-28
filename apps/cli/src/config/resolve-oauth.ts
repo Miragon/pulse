@@ -7,6 +7,7 @@
  */
 
 import { compact } from "../util.js"
+import { refuseStdinPassword } from "./auth.js"
 import { configError } from "./config-error.js"
 import {
   parseRedirectPort,
@@ -239,15 +240,6 @@ function missingError(missing: readonly string[], selectedBy: string, context: O
   )
 }
 
-/** `--auth-password-stdin` with OAuth: stdin would be read for nothing. */
-function refuseStdinPassword(context: OAuthContext, selectedBy: string): void {
-  if (present(context.flags.authPassword) === undefined) return
-  throw configError(
-    `--auth-password-stdin reads a Basic auth password, but OAuth is selected by ${selectedBy}`,
-    "Drop --auth-password-stdin: OAuth logs in with `pulse auth login` and needs no password.",
-  )
-}
-
 /** The endpoint group and the client id, or one CONFIG error naming everything missing. */
 function required(context: OAuthContext, selectedBy: string) {
   const group = endpointGroup(context)
@@ -277,7 +269,11 @@ function loginOf(selected: SelectedProfile): LoginKey | undefined {
 
 /** The resolved OAuth settings; `selectedBy` names what selected OAuth (`--auth oauth`). */
 export function resolveOAuth(context: OAuthContext, selectedBy: string): OAuthConfig {
-  refuseStdinPassword(context, selectedBy)
+  refuseStdinPassword(
+    context.flags,
+    `OAuth is selected by ${selectedBy}`,
+    "OAuth logs in with `pulse auth login` and needs no password.",
+  )
   const { group, clientId } = required(context, selectedBy)
   const secret = validSecret(context)
   const audience = validAudience(context)

@@ -283,46 +283,46 @@ export function JobPanelWidget({
         {null}
       </HostModelContext>
 
-      {jobs.length === 0 ? (
-        <TableEmptyState>{t("jobPanel.noJobs")}</TableEmptyState>
-      ) : (
-        <>
-          {/* Jobs without retries come first: the feed sorts by retries. The
-              rows are the inline head of the list (PagedRows, #396). */}
-          <PagedRows paged={paged}>
-            <ListTable
-              ariaLabel={t("cockpit.section.jobs")}
-              columns={columns}
-              copyHint={t("jobPanel.copyHint")}
-            >
-              {jobs.map((job) => (
-                <Fragment key={job.id}>
-                  <JobRow
-                    job={job}
-                    label={labelOf(job)}
-                    retry={retry}
-                    engineId={engine}
-                    showProcess={!data.filters.processDefinitionKey}
-                    showRetries={!listsWithoutRetries}
-                    handOffs={handOffs.rows}
-                    explain={handOffs.explain}
-                    // Its instance shows the failure: the job has no view of its own.
-                    onOpen={(row) =>
-                      go({ type: "instance-detail", processInstanceId: row.processInstanceId })
-                    }
-                  />
-                  <JobRetryError
-                    error={retry.error(job.id)}
-                    said={retry.errorSaid(job.id)}
-                    columns={columns.length}
-                  />
-                </Fragment>
-              ))}
-            </ListTable>
-          </PagedRows>
-          <JobsFooter paged={paged} data={data} />
-        </>
-      )}
+      {/* Jobs without retries come first: the feed sorts by retries. The
+          rows are the inline head of the list (PagedRows, #396). */}
+      <PagedRows paged={paged}>
+        {jobs.length === 0 ? (
+          <TableEmptyState>{t("jobPanel.noJobs")}</TableEmptyState>
+        ) : (
+          <ListTable
+            ariaLabel={t("cockpit.section.jobs")}
+            columns={columns}
+            copyHint={t("jobPanel.copyHint")}
+          >
+            {jobs.map((job) => (
+              <Fragment key={job.id}>
+                <JobRow
+                  job={job}
+                  label={labelOf(job)}
+                  retry={retry}
+                  engineId={engine}
+                  showProcess={!data.filters.processDefinitionKey}
+                  showRetries={!listsWithoutRetries}
+                  handOffs={handOffs.rows}
+                  explain={handOffs.explain}
+                  // Its instance shows the failure: the job has no view of its own.
+                  onOpen={(row) =>
+                    go({ type: "instance-detail", processInstanceId: row.processInstanceId })
+                  }
+                />
+                <JobRetryError
+                  error={retry.error(job.id)}
+                  said={retry.errorSaid(job.id)}
+                  columns={columns.length}
+                />
+              </Fragment>
+            ))}
+          </ListTable>
+        )}
+      </PagedRows>
+      {/* Also under an empty list: a failed read of the other scope keeps the previous (empty)
+          rows on screen, and its error and retry live in the footer. */}
+      <JobsFooter paged={paged} data={data} />
     </WidgetShell>
   )
 }

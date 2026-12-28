@@ -12,9 +12,9 @@ import { scopesFor } from "./ci-scopes.mjs"
  * (S5), `engine_change_variable` (S9) and `engine_cancel_process_instance` (S8), whose laws the
  * MCP server's suites run through the
  * module's plugin, on a cluster (c8-runtime.engine.test.ts, the camunda8 scope) and on Camunda 7
- * (c7-runtime.engine.test.ts, the mcp-engines scope). The import walk of
- * ci-scopes.camunda8.test.mjs reads shipped code by its entry alone, so each tool, its input and
- * what it runs on either dialect is named here, and a change to it starts both legs.
+ * (c7-runtime.engine.test.ts, the mcp-engines scope). ci-scopes.imports.test.mjs reads nothing
+ * behind tools/index.ts, which registers the tools, so each tool, its input and what it runs on
+ * either dialect is named here, and a change to it starts both legs.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")

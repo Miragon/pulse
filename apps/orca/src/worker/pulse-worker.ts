@@ -120,10 +120,7 @@ export class PulseWorker {
       registry: this.registry,
       workspaces: this.workspaces,
       services: this.services,
-      nudgeLocal: () => {
-        this.views.nudgeLocal()
-        this.enginesLive.nudgeLocal()
-      },
+      nudged: [this.views, this.enginesLive],
       openView: (request) => {
         this.openView(request)
       },

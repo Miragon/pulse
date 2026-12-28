@@ -79,7 +79,7 @@ describe("scanClusterFiltered", () => {
     const whole = await scanClusterIncidents(engine)
     const ofProcess = await scanClusterIncidents(engine, { bpmnProcessId: "pulse-order" })
     const cause = { elementId: "chargePayment", type: "JOB_NO_RETRIES" }
-    const ofCause = await scanClusterCause(engine, cause)
+    const { scan: ofCause } = await scanClusterCause(engine, cause)
     expect(search).toHaveBeenCalledTimes(3)
 
     const process = { bpmnProcessId: BpmnProcessId("pulse-order") }

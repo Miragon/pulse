@@ -12,11 +12,11 @@ import { scopesFor } from "./ci-scopes.mjs"
  * `engine_process_stats` and `engine_activity_counts`, which the MCP server's Camunda 7 suite
  * (process-numbers.test-support.ts, the mcp-engines scope) and its Camunda 8 suite
  * (c8-activity-counts.test-support.ts, c8-process-stats.test-support.ts, the camunda8 scope) hold
- * to a real engine. Each leg runs for the files whose functions the checked builds call, those the
- * import walk of ci-scopes.camunda8.test.mjs does not reach since it reads shipped code by its
- * entry: Camunda 7's reads of the running instances, the jobs without retries and the end events,
- * and the date reading and bounded map of c7-core a cluster's build calls. The rest of c7-core
- * leaves the Camunda 8 legs off.
+ * to a real engine. Each leg runs for the files whose functions the checked builds call, those
+ * ci-scopes.imports.test.mjs does not reach: Camunda 7's reads of the running instances, the jobs
+ * without retries and the end events, since it reads for the Camunda 8 legs alone, and the date
+ * reading and bounded map of c7-core a cluster's build calls, since it reads a package by its
+ * entry. The rest of c7-core leaves the Camunda 8 legs off.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")

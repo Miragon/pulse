@@ -239,7 +239,7 @@ export class MigrationPanel implements BoundPanel {
 
   private keptRequest(): MigrationRequest {
     const loaded = this.session.current()
-    if (loaded === undefined) {
+    if (loaded?.source.id !== this.request.sourceDefinitionId) {
       return this.request
     }
     return {

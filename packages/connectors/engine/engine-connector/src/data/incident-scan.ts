@@ -151,37 +151,51 @@ interface RawRootIncident {
   incidentMessage?: string | null
 }
 
+/** A root incident the engine answered with its id and its instance. */
+type RootIncident = RawRootIncident & { id: string; processInstanceId: string }
+
 /**
  * ENRICHMENT, a page's copies (a call activity's copy of a called instance's incident, which holds
  * no message of its own): each root incident once, by its id, since the engine filters incidents by
- * one id only (at most {@link ROOT_CAUSE_READS}, {@link PARALLEL} at a time), and its element's name
- * from its diagram. Keyed by the copy's id; a copy whose root is unread is left out, so its message
- * shows "—", never a guess.
+ * one id only (at most {@link ROOT_CAUSE_READS}, {@link PARALLEL} at a time). Keyed by the copy's
+ * id; a copy whose root is unread is left out, so its message shows "—", never a guess; a failed
+ * read misses a part of the build over `client` (`optional`).
  */
-export async function fetchRootCauses(
+export async function fetchRootIncidents(
   client: Client,
   rows: ReadonlyArray<{ id?: string | null; rootCauseIncidentId?: string | null }>,
-): Promise<Map<string, IncidentRootCause>> {
+): Promise<Map<string, RootIncident>> {
   const copies = rows.flatMap((row) => {
     const rootId = rootIdOfCopy(row)
     return row.id && rootId !== undefined ? [{ id: row.id, rootId }] : []
   })
   const rootIds = [...new Set(copies.map((copy) => copy.rootId))].slice(0, ROOT_CAUSE_READS)
-  if (rootIds.length === 0) return new Map()
   const read = await mapLimit(rootIds, PARALLEL, (id) =>
-    optional(getIncident({ client, path: { id } }) as Promise<RawRootIncident>),
+    optional(getIncident({ client, path: { id } }) as Promise<RawRootIncident>, client),
   )
-  const roots = read.filter(
-    (root): root is RawRootIncident & { id: string; processInstanceId: string } =>
-      !!root?.id && !!root.processInstanceId,
+  const roots = read.filter((root): root is RootIncident => !!root?.id && !!root.processInstanceId)
+  const byRoot = new Map(roots.map((root) => [root.id, root]))
+  return new Map(
+    copies.flatMap((copy) => {
+      const root = byRoot.get(copy.rootId)
+      return root ? [[copy.id, root] as const] : []
+    }),
   )
+}
+
+/** The root incidents of a page's copies (`fetchRootIncidents`), each element's name its diagram's. */
+export async function fetchRootCauses(
+  client: Client,
+  rows: Parameters<typeof fetchRootIncidents>[1],
+): Promise<Map<string, IncidentRootCause>> {
+  const roots = [...(await fetchRootIncidents(client, rows))]
   const names = await fetchNamesByDefinition(
     client,
-    roots.map((root) => root.processDefinitionId),
+    roots.map(([, root]) => root.processDefinitionId),
   )
-  const byRoot = new Map(
-    roots.map((root): [string, IncidentRootCause] => [
-      root.id,
+  return new Map(
+    roots.map(([copyId, root]): [string, IncidentRootCause] => [
+      copyId,
       {
         incidentId: root.id,
         message: root.incidentMessage || null,
@@ -190,12 +204,6 @@ export async function fetchRootCauses(
         processInstanceId: root.processInstanceId,
       },
     ]),
-  )
-  return new Map(
-    copies.flatMap((copy) => {
-      const root = byRoot.get(copy.rootId)
-      return root ? [[copy.id, root] as const] : []
-    }),
   )
 }
 

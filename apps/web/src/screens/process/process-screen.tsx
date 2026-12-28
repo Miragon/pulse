@@ -27,9 +27,6 @@ import { useProcessIncidents } from "./process-incidents.js"
 import { ProcessBar, ProcessStrips, UnknownProcess } from "./process-head.js"
 import { processArgsOf, type ScreenProcess } from "./screen-process.js"
 
-/** How many times a failed read runs again by itself: TanStack's three, never for a refusal. */
-const READ_RETRIES = 3
-
 /** A refusal no retry changes: the kit's, and a process the engine has no version of. */
 const isRefusal = (error: unknown): boolean => isPermanentError(error) || isUnknownProcess(error)
 
@@ -323,9 +320,8 @@ function keptAcrossVersions({ variables }: InstanceListFilterData): InstanceList
 }
 
 /**
- * The screen's read of its process: fresh for 60 s, read again by itself up to three times after a
- * failure a retry may change, never after a refusal (the reader's return reads it again, with the
- * list over it: `useProcessScreen`).
+ * The screen's read of its process: fresh for 60 s, retried as every view's read, never after a
+ * refusal (the reader's return reads it again, with the list over it: `useProcessScreen`).
  */
 function useProcessRead(
   engine: string,
@@ -342,7 +338,7 @@ function useProcessRead(
       enabled: ready,
       // Another version of the process reads under the version before: the bar keeps its place.
       placeholderData: (previous) => previous,
-      retry: (failures, error) => failures < READ_RETRIES && !isRefusal(error),
+      isRefusal,
     },
   )
 }

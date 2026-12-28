@@ -1,13 +1,9 @@
-import {
-  BulkRuns,
-  type LocalSources,
-  type MigrationTarget,
-  type PanelContext,
-} from "@miragon/pulse-runtime-view/core"
+import type { LocalSources, MigrationTarget, PanelContext } from "@miragon/pulse-runtime-view/core"
 import { MessageGuards, type PanelState } from "@miragon/pulse-runtime-view/protocol"
 import {
   type Connection,
   type WriteAudit,
+  EngineBulkRuns,
   PanelOrigins,
 } from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
@@ -43,7 +39,7 @@ export class CockpitViews {
   private readonly requests = new Map<string, ViewRequest>()
   private readonly migrations = new Map<string, MigrationTarget>()
   private readonly origins = new PanelOrigins((key) => this.views.has(key))
-  private readonly bulkRuns = new Map<string, BulkRuns>()
+  private readonly bulkRuns = new EngineBulkRuns()
   readonly surfaces: SurfaceWatch
 
   constructor(private readonly deps: ViewsDependencies) {
@@ -68,12 +64,17 @@ export class CockpitViews {
     const key = ViewHandles.keyOf(request)
     this.requests.set(key, request)
     this.origins.remember(key, origin)
+    if (request.view === "model") {
+      void this.compareAgain(key, request.modelPath)
+    }
     return this.deps.openFile(request)
   }
 
   async openMigration(engine: string, target: MigrationTarget, origin: string): Promise<string> {
     const request: ViewRequest = { engine, view: "migration", bpmnProcessId: target.bpmnProcessId }
-    this.migrations.set(ViewHandles.keyOf(request), target)
+    const key = ViewHandles.keyOf(request)
+    this.migrations.set(key, target)
+    this.views.get(key)?.retarget(target)
     return this.open(request, origin)
   }
 
@@ -81,7 +82,7 @@ export class CockpitViews {
     const origin = this.origins.of(key)
     const request = origin === undefined ? undefined : this.requests.get(origin)
     if (request !== undefined) {
-      void this.deps.openFile(request)
+      this.logged(request.view, this.deps.openFile(request))
     }
   }
 
@@ -137,9 +138,11 @@ export class CockpitViews {
     if (spec === undefined) {
       return undefined
     }
-    return "bpmnProcessId" in spec
-      ? `definition|${spec.engine}|${spec.bpmnProcessId}`
-      : `engine|${spec.engine}`
+    if (!("bpmnProcessId" in spec)) {
+      return `engine|${spec.engine}`
+    }
+    const tenant = spec.view === "definition" && spec.tenantId ? `|${spec.tenantId}` : ""
+    return `definition|${spec.engine}|${spec.bpmnProcessId}${tenant}`
   }
 
   dispose(): void {
@@ -157,6 +160,19 @@ export class CockpitViews {
     }
   }
 
+  private logged(view: string, opening: Promise<string>): void {
+    void opening.catch((error: unknown) => {
+      this.deps.orca.log(`open ${view} failed: ${String(error)}`)
+    })
+  }
+
+  private async compareAgain(key: string, modelPath: string): Promise<void> {
+    const local = await PanelFactories.localModel(modelPath)
+    if (local !== undefined) {
+      this.views.get(key)?.compareWith(local)
+    }
+  }
+
   private async created(
     key: string,
     handle: ViewHandle,
@@ -165,6 +181,10 @@ export class CockpitViews {
     const panel = await PanelFactories.of(handle, this.migrations.get(key))
     if (typeof panel === "string") {
       return panel
+    }
+    const opened = this.views.get(key)
+    if (opened !== undefined) {
+      return opened
     }
     this.requests.set(key, handle)
     const view = new CockpitView(
@@ -195,7 +215,7 @@ export class CockpitViews {
       ...(connection.cli === undefined ? {} : { cli: connection.cli }),
       sources: this.deps.sources,
       live: this.deps.live.contextFor(connection),
-      bulkRuns: this.bulkRunsOf(connection),
+      bulkRuns: this.bulkRuns.of(connection.target),
     }
   }
 
@@ -206,12 +226,10 @@ export class CockpitViews {
   private navigation(): ViewNavigation {
     return {
       open: (engine: string, spec: ViewSpec, origin: string) => {
-        void this.open({ engine, ...spec }, origin).catch((error: unknown) => {
-          this.deps.orca.log(`open ${spec.view} failed: ${String(error)}`)
-        })
+        this.logged(spec.view, this.open({ engine, ...spec }, origin))
       },
       openMigration: (engine: string, target: MigrationTarget, origin: string) => {
-        void this.openMigration(engine, target, origin)
+        this.logged("migration", this.openMigration(engine, target, origin))
       },
       goBack: (key: string) => {
         this.goBack(key)
@@ -220,13 +238,6 @@ export class CockpitViews {
         this.frameAction(key, action)
       },
     }
-  }
-
-  private bulkRunsOf(connection: Connection): BulkRuns {
-    const key = `${connection.target.endpoint}|${connection.target.name}`
-    const known = this.bulkRuns.get(key) ?? new BulkRuns()
-    this.bulkRuns.set(key, known)
-    return known
   }
 
   private backOf(key: string) {
