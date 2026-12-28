@@ -75,12 +75,13 @@ describe("a panel an editor host opens", () => {
     expect(remote.session.nudged).toBe(0)
   })
 
-  test("tells its session how closely it is watched, or what the host knows better", () => {
+  test("tells its session how closely it is watched", () => {
     const fixture = HostedFixture.stubbed()
     fixture.attention = "background"
 
     fixture.hosted.attend()
-    fixture.hosted.attend("watched")
+    fixture.attention = "watched"
+    fixture.hosted.attend()
 
     expect(fixture.hosted.session.attended).toEqual(["background", "watched"])
   })

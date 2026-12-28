@@ -30,7 +30,7 @@ describe("watching an open surface", () => {
     vi.advanceTimersByTime(100_000)
 
     expect(await first).toEqual({ again: true })
-    expect(watch.isVisible("frame")).toBe(true)
+    expect(watch.isHidden("frame")).toBe(false)
     expect(events.seen).toEqual(["frame visible"])
   })
 
@@ -42,6 +42,8 @@ describe("watching an open surface", () => {
 
     expect(await older).toEqual({ again: false })
     expect(events.seen).toEqual(["frame visible", "frame hidden"])
+    expect(watch.isHidden("frame")).toBe(true)
+    expect(watch.isHidden("one that never said")).toBe(false)
   })
 
   test("an aborted request closes the surface after a grace period", () => {
@@ -56,7 +58,7 @@ describe("watching an open surface", () => {
     vi.advanceTimersByTime(1000)
 
     expect(events.seen).toEqual(["frame visible", "frame closed"])
-    expect(watch.isVisible("frame")).toBe(false)
+    expect(watch.isHidden("frame")).toBe(false)
   })
 
   test("a reload within the grace period keeps the surface open", () => {

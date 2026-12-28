@@ -25,6 +25,12 @@ function readsOf(fixture: ViewsFixture): number {
   return fixture.listed.mock.calls.length
 }
 
+async function readsWithin(fixture: ViewsFixture, milliseconds: number): Promise<number> {
+  const before = readsOf(fixture)
+  await vi.advanceTimersByTimeAsync(milliseconds)
+  return readsOf(fixture) - before
+}
+
 describe("the lifecycle of cockpit views", () => {
   test("a migration opens with the target it was started for", async () => {
     const fixture = new ViewsFixture()
@@ -168,22 +174,49 @@ describe("the lifecycle of cockpit views", () => {
     fixture.views.dispose()
   })
 
-  test("a hidden tab reads nothing after a change of the engines that keeps its connection", async () => {
+  test("a hidden tab reads nothing once the visible tab of its view closed", async () => {
     vi.useFakeTimers()
     const fixture = await attached()
     await fixture.views.attach("twin", ENGINE_HANDLE)
     const twin = new AbortController()
     void fixture.views.surfaces.watch("frame", false, new AbortController().signal)
     void fixture.views.surfaces.watch("twin", true, twin.signal)
+
     twin.abort()
     await vi.advanceTimersByTimeAsync(6_000)
 
-    fixture.changeEngines()
-    const before = readsOf(fixture)
-    await vi.advanceTimersByTimeAsync(5 * 60_000)
-
     expect(fixture.closed).toEqual(["twin"])
-    expect(readsOf(fixture)).toBe(before)
+    expect(await readsWithin(fixture, 5 * 60_000)).toBe(0)
+    fixture.changeEngines()
+    expect(await readsWithin(fixture, 5 * 60_000)).toBe(0)
+    fixture.views.dispose()
+  })
+
+  test("a visible tab goes on reading once a hidden tab of its view closed", async () => {
+    vi.useFakeTimers()
+    const fixture = await attached()
+    await fixture.views.attach("twin", ENGINE_HANDLE)
+    const twin = new AbortController()
+    void fixture.views.surfaces.watch("frame", true, new AbortController().signal)
+    void fixture.views.surfaces.watch("twin", false, twin.signal)
+
+    twin.abort()
+    await vi.advanceTimersByTimeAsync(6_000)
+
+    expect(await readsWithin(fixture, 60_000)).toBeGreaterThan(1)
+    fixture.views.dispose()
+  })
+
+  test("a hidden tab reads nothing after its page started anew", async () => {
+    vi.useFakeTimers()
+    const fixture = await attached()
+    void fixture.views.surfaces.watch("frame", false, new AbortController().signal)
+
+    await fixture.views.attach("frame", ENGINE_HANDLE)
+    await fixture.views.intent("frame", { type: "ready" })
+    void fixture.views.surfaces.watch("frame", false, new AbortController().signal)
+
+    expect(await readsWithin(fixture, 5 * 60_000)).toBe(0)
     fixture.views.dispose()
   })
 
