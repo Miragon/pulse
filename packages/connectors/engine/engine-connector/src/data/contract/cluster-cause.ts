@@ -7,10 +7,10 @@
  * incident and none counts at a call activity above it (D2).
  *
  * - Its rows are the cluster's scan of the element's incidents of the type (`scanClusterCause`, C6's
- *   filters), newest first, the newest 1,000 at most, on the floor of 30 s per engine every caller
- *   shares (owner decision Q9); those of the message signature where it names one. An incident of
- *   a version the cluster no longer answers is a row as any other (owner decision 25 of #841, as
- *   the overview's causes count it), its process by its id where no version names it.
+ *   filters), newest first, the newest 1,000 at most, with their counts on a floor every caller
+ *   shares (`floor`); those of the message signature where it names one. An incident of a version
+ *   the cluster no longer answers is a row as any other (owner decision 25 of #841, as the
+ *   overview's causes count it), its process by its id where no version names it.
  * - Its count is the scan's where the scan holds the whole cause, else the contract's count of the
  *   element's incidents of the type (`countIncidents`), a lower bound where the cluster stopped
  *   counting (`incidentCountAtLeast`); a count no greater than the cut scan's rows lags behind it
@@ -36,6 +36,7 @@ import {
   type ProcessRuntime,
 } from "@miragon/pulse-engine-core"
 import { type ScannedIncident, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
+import { enrichment, floor, type FloorReading } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
 import {
@@ -56,29 +57,19 @@ import {
 } from "../definition-info.js"
 import { ProcessTally } from "../health-processes.js"
 import { idMatcher } from "../id-search.js"
-import { screenFloor } from "../screens/screen-floor.js"
 import { pastRows } from "./cluster-activities.js"
 import { processOfVersion } from "./cluster-causes.js"
-import { enrichment, type Missed } from "./enrichment.js"
 
-/**
- * What the view reads of a cause, kept 30 s per engine from when its scan began (`readAt`) until a
- * write on the cluster (`dropOnWrite`): its scan and the counts past it.
- */
+/** What the view reads of a cause: its scan and the counts past it. */
 interface CauseRead {
   readonly scan: ClusterIncidentScan
   /** The element's incidents of the type, counted where the scan does not hold them all. */
   readonly total: IncidentCount | null
-  /** Those of the last hour, counted where the scan does not reach past the hour. */
+  /** Those of the last hour, counted where the scan does not reach past the hour; else null. */
   readonly lastHour: IncidentCount | null
-  /** When the scan began, or the read where that is older (ISO): the view's "As of". */
-  readonly readAt: string
+  /** When the scan began, or the read where that is older: the view's "As of". */
+  readonly asOf: Date
 }
-
-const causeFloor = screenFloor<CauseRead>({
-  readAt: ({ readAt }) => Date.parse(readAt),
-  dropOnWrite: true,
-})
 
 /** Whether `scan` holds every incident raised since `sinceMs`: whole, or its oldest older. */
 function reaches(scan: ClusterIncidentScan, sinceMs: number): boolean {
@@ -87,22 +78,20 @@ function reaches(scan: ClusterIncidentScan, sinceMs: number): boolean {
 }
 
 /**
- * The cause's scan and the counts past it on `runtime`, read at `nowMs`: as old as its scan, which
- * may be kept from before, its last hour the one before that.
+ * The cause's scan and the counts past it: as old as its scan, which may be kept from before, its
+ * last hour the one before that.
  */
 async function readCause(
-  engine: ResolvedContractEngine,
-  runtime: ProcessRuntime,
-  { activityId, incidentType }: ClusterDetailArgs,
-  nowMs: number,
+  { engine, runtime, sentAt }: FloorReading<ResolvedContractEngine>,
+  { activityId, incidentType }: Pick<ClusterDetailArgs, "activityId" | "incidentType">,
 ): Promise<CauseRead> {
-  const { scan, asOf } = await scanClusterCause(engine, {
+  const { scan, asOf: scannedAt } = await scanClusterCause(engine, {
     elementId: activityId,
     type: incidentType,
   })
   const filter = { elementId: ElementId(activityId), type: incidentType }
-  const readAtMs = Math.min(nowMs, asOf.getTime())
-  const sinceMs = readAtMs - HOUR_MS
+  const asOf = scannedAt < sentAt ? scannedAt : sentAt
+  const sinceMs = asOf.getTime() - HOUR_MS
   const createdAfter = IsoTimestamp(new Date(sinceMs).toISOString())
   const [total, lastHour] = await Promise.all([
     scan.truncated ? runtime.countIncidents(filter) : Promise.resolve(null),
@@ -110,8 +99,10 @@ async function readCause(
       ? Promise.resolve(null)
       : runtime.countIncidents({ ...filter, createdAfter }),
   ])
-  return { scan, total, lastHour, readAt: new Date(readAtMs).toISOString() }
+  return { scan, total, lastHour, asOf }
 }
+
+const causeFloor = floor(readCause)
 
 /** A count as the view model takes it, its lower bound flagged under `flag`. */
 function countedAs<K extends string>(
@@ -147,13 +138,13 @@ function totalOf({ read, matching, bySignature }: Members) {
 
 /** The cause's last hour, alike: the scan's where it reaches past the hour, else counted. */
 function lastHourOf({ read, matching, bySignature }: Members) {
-  const sinceMs = Date.parse(read.readAt) - HOUR_MS
-  if (reaches(read.scan, sinceMs)) {
+  if (read.lastHour === null) {
+    const sinceMs = read.asOf.getTime() - HOUR_MS
     return {
       lastHourCount: matching.filter(({ createdAt }) => Date.parse(createdAt) >= sinceMs).length,
     }
   }
-  if (read.lastHour === null || bySignature) return { lastHourCount: null }
+  if (bySignature) return { lastHourCount: null }
   const { value, flags } = countedAs(read.lastHour, "lastHourCountAtLeast")
   return { lastHourCount: value, ...flags }
 }
@@ -184,13 +175,11 @@ function searched(
 async function businessKeysOf(
   runtime: ProcessRuntime,
   ids: readonly string[],
-  missed: Missed,
 ): Promise<ReadonlyMap<string, string>> {
   const unique = [...new Set(ids)]
   if (unique.length === 0) return new Map()
   const page = await enrichment(
     runtime.searchInstances({ instanceIds: unique.map(InstanceId) }, { limit: unique.length }),
-    missed,
   )
   return new Map(
     (page?.items ?? []).flatMap(({ id, businessKey }) =>
@@ -252,53 +241,45 @@ function factsOf({ read, matching }: Members) {
 /** The names of the newest member's and the page's versions, and the page's business keys. */
 async function enrichmentsOf(
   engine: ResolvedContractEngine,
-  runtime: ProcessRuntime,
   newest: ScannedIncident | undefined,
   page: readonly ScannedIncident[],
 ) {
-  const missed: Missed = { part: false }
+  const runtime = partOf(engine)
   const versions = [newest?.definition.id, ...page.map(({ definition }) => definition.id)]
   const [names, keys] = await Promise.all([
-    namesOfVersions(engine, runtime, versions, missed),
+    namesOfVersions(engine, runtime, versions),
     businessKeysOf(
       runtime,
       page.map(({ instanceId }) => instanceId),
-      missed,
     ),
   ])
   return { names, keys }
 }
 
-/** The cockpit's cause view of `args` on the cluster `engine`, read at `now`. */
+/** The cockpit's cause view of `args` on the cluster `engine`. */
 export async function buildClusterCauseData(
   engine: ResolvedContractEngine,
   args: ClusterDetailArgs,
-  now: () => number = () => Date.now(),
 ): Promise<ClusterDetailData> {
-  const runtime = partOf(engine)
-  const nowMs = now()
+  const { activityId, incidentType } = args
   // Primary: the scan and its counts fail the call, never a view of zeros.
-  const read = await causeFloor(
-    engine,
-    { activityId: args.activityId, type: args.incidentType },
-    () => readCause(engine, runtime, args, nowMs),
-  )
+  const read = await causeFloor(engine, { activityId, incidentType })
   const members = membersOf(read, args.messageSignature)
   const listed = searched(members.matching, args.businessKeyLike)
   const page = pageOf(listed, args)
   const [newest] = members.matching
-  const { names, keys } = await enrichmentsOf(engine, runtime, newest, page)
+  const { names, keys } = await enrichmentsOf(engine, newest, page)
   return {
-    activityId: args.activityId,
-    activityName: elementNameIn(names, newest?.definition.id, args.activityId),
-    incidentType: args.incidentType,
+    activityId,
+    activityName: elementNameIn(names, newest?.definition.id, activityId),
+    incidentType,
     messageSignature: args.messageSignature ?? null,
     ...totalOf(members),
     ...lastHourOf(members),
     ...factsOf(members),
     incidents: page.map((incident) => rowOf(incident, names, keys)),
     totalMatching: listed.length,
-    fetchedAt: read.readAt,
+    fetchedAt: read.asOf.toISOString(),
     engineId: engine.engineId,
   }
 }

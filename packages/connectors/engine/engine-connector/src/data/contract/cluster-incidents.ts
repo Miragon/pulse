@@ -30,7 +30,6 @@ import {
   BpmnProcessId,
   type DefinitionRef,
   type DefinitionSummary,
-  type ProcessRuntime,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
 import { IncidentList } from "@miragon/pulse-screens/builder"
@@ -228,10 +227,10 @@ const UNJUDGED: Counted = {
 
 /**
  * The counts and cards of `list` over the scan's `rows`, the `unlisted` processes' cards too, their
- * versions named through the call's runtime, the one a scan read now names them through.
+ * versions named through the call's one runtime, as a scan read now names them.
  */
 async function countedOf(
-  { engine, runtime }: { engine: ResolvedContractEngine; runtime: ProcessRuntime },
+  engine: ResolvedContractEngine,
   list: ReturnType<typeof IncidentList.of>,
   rows: readonly ScannedIncident[],
   unlisted: Unlisted,
@@ -239,9 +238,8 @@ async function countedOf(
   const cards = cardsOf(list.processes ?? [], rows)
   const names = await namesOfVersions(
     engine,
-    partOf(engine, runtime),
+    partOf(engine),
     cards.flatMap(({ groups }) => groups.map(([newest]) => newest.definition.id)),
-    { part: false },
   )
   const processes = cards.map((card) => processOf(card, names, unlisted))
   const totals = list.totals ?? { processes: 0, incidents: 0, incidentsAtLeast: false }
@@ -262,8 +260,6 @@ export async function buildClusterIncidentsData(
 ): Promise<IncidentsDashboardData> {
   const { processDefinitionKey: key, incidentType } = filters
   refuseIncidentType(engine, incidentType)
-  // One runtime for the call's reads, so the versions the scan names are named once.
-  const runtime = partOf(engine)
   const scope = key === undefined ? {} : { bpmnProcessId: BpmnProcessId(key) }
   const [{ asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
     readEngineProcesses(engine),
@@ -294,7 +290,7 @@ export async function buildClusterIncidentsData(
     page: { items: scan.items.filter(ofKey) },
     definitions: [...countingScanned(listed, rows), ...unlisted],
   })
-  const counted = await countedOf({ engine, runtime }, list, rows, {
+  const counted = await countedOf(engine, list, rows, {
     processes: new Set(unlisted),
     versionless,
   })

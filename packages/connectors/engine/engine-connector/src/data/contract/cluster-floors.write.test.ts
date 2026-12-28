@@ -3,7 +3,7 @@
  * caller shares (its incident scan, which `engine_status` and the cockpit read, the overview's
  * health, the cockpit's jobs, a cause and an undivided container's own incidents, the jobs without
  * retries, the open user tasks and the counts per element) goes with the cluster's screen floors
- * (`dropOnWrite`), when `afterWrite` drops the cluster's backend (`dropAfterWrite`, held in
+ * when `afterWrite` drops the cluster's backend (`dropAfterWrite`, held in
  * lib/engine/served-engines.c8-writes.test.ts), so a view after a write reads anew instead of
  * replaying a read from before it for 30 s, and `engine_status` never mixes reads from before and
  * after it. The web app's verdict keeps its own floor of 30 s, as on Camunda 7. Until then each
@@ -105,12 +105,7 @@ async function searchesAround(read: (engine: ResolvedContractEngine) => Promise<
 describe("a cluster's shared counts after a write tool answered on it", () => {
   it("count its jobs without retries and its open user tasks anew, and answer again before", async () => {
     const { engine, jobs, tasks } = countingCluster()
-    const runtime = engine.backend.runtime()
-    const status = () =>
-      Promise.all([
-        countFailedJobs({ engine, runtime }, JOBS),
-        countOpenTasks({ engine, runtime }, {}),
-      ])
+    const status = () => Promise.all([countFailedJobs(engine, JOBS), countOpenTasks(engine, {})])
 
     await status()
     await status()

@@ -68,9 +68,9 @@ export async function clusterStatusForModel(
       processes: (keys) => statusProcessesOf(engine, keys),
       scan: (bpmnProcessId) =>
         scanClusterIncidents(engine, bpmnProcessId === undefined ? {} : { bpmnProcessId }),
-      countJobs: (filter) => countFailedJobs({ engine, runtime }, filter),
-      countTasks: (filter) => countOpenTasks({ engine, runtime }, filter),
-      countProcessTasks: (named) => countKeyOpenTasks({ engine, runtime }, named),
+      countJobs: (filter) => countFailedJobs(engine, filter),
+      countTasks: (filter) => countOpenTasks(engine, filter),
+      countProcessTasks: (named) => countKeyOpenTasks(engine, named),
     },
     { keys: args.processDefinitionKeyIn ?? [], thresholds, shownRows: MAX_STATUS_ROWS },
   )

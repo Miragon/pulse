@@ -9,10 +9,10 @@ import { setFlagsFromString } from "node:v8"
 import { runInNewContext } from "node:vm"
 import type { Client } from "@miragon/pulse-c7-client"
 import { beforeEach, describe, expect, it } from "vitest"
-import { enrichment } from "../../data/contract/enrichment.js"
 import { optional } from "../../data/engine-reads.js"
 import { BuildRecord } from "./build-record.js"
 import { EngineRequestError } from "./engine-error.js"
+import { enrichment } from "./floor.js"
 import { answerOf, outcomeOf, outcomeOptions, type Outcome } from "./kept-failures.js"
 import { createOwnerCache, createTurn } from "./per-engine.js"
 
@@ -201,7 +201,7 @@ describe("the age of an answer that waited its engine's turn", () => {
 describe("an answer that misses a part is kept for no one", () => {
   it.each<[string, () => Promise<unknown>]>([
     ["an enrichment of Camunda 7 failed", () => optional(down())],
-    ["an enrichment through the contract failed", () => enrichment(down(), { part: false })],
+    ["an enrichment through the contract failed", () => enrichment(down())],
     ["its engine refused a part for good", () => optional(Promise.reject(failure("http", 403)))],
     ["it did without another cache's failed read", () => counted(down).ask().catch(nothing)],
     [

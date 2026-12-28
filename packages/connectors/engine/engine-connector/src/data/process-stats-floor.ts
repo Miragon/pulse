@@ -25,6 +25,7 @@
 
 import type { Client } from "@miragon/pulse-c7-client"
 import { engineDateMillis, toEngineDate } from "@miragon/pulse-c7-core"
+import { type Reading, view } from "../lib/engine/floor.js"
 import {
   createHeldCache,
   createOwnerGate,
@@ -105,11 +106,20 @@ const c7Build = (client: Client, engineId: string): StatsBuild => ({
     withPartsWatched(client, (watched) => readProcessStats(watched, engineId, query, nowMs)),
 })
 
+/** A cluster's numbers, whose `asOf` is their oldest read's. */
+const contractStats = view(
+  (reading: Reading<ResolvedContractEngine>, asked: { query: StatsQuery; nowMs: number }) =>
+    readContractProcessStats(reading, asked.query, asked.nowMs),
+)
+
 /** A cluster's: through the engine contract, for every caller. */
 const clusterBuild = (engine: ResolvedContractEngine): StatsBuild => ({
   owner: runtimeEngineKey(engine),
   floor: clusterFloor,
-  read: (query, nowMs) => readContractProcessStats(engine, query, nowMs),
+  read: async (query, nowMs) => ({
+    value: await contractStats(engine, { query, nowMs }),
+    complete: true,
+  }),
 })
 
 const BARE_DATE = /^(\d{4})-(\d{2})-(\d{2})$/

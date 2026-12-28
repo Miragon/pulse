@@ -1,10 +1,10 @@
 /**
  * `engine_process_stats` on an engine the server reads through the engine contract, a Camunda 8
  * cluster (#767, slice B4), in the form Camunda 7's answer takes (process-stats-data.ts), read
- * through one runtime a call (`partOf`, c8-core's `C8Runtime`). What it counts follows the
- * counted versions' rules (`countedVersionsOf`, as `engine_activity_counts` on a cluster): with
- * `tenantId` the key's process in that tenant, else the key in each tenant the engine's processes
- * name it in, folded and listed in `tenants`.
+ * through the call's one runtime (c8-core's `C8Runtime`). What it counts follows the counted
+ * versions' rules (`countedVersionsOf`, as `engine_activity_counts` on a cluster): with `tenantId`
+ * the key's process in that tenant, else the key in each tenant the engine's processes name it in,
+ * folded and listed in `tenants`.
  *
  * - Now: running and instances with an incident, each version's as the cluster's statistics give
  *   them (what the process screen shows, read without the versions' open incidents,
@@ -45,9 +45,8 @@
  *
  * The versions, the list of processes and the counts are primary: an unknown key or tenant is
  * refused, a failed count fails the call. The diagram is an enrichment: where its read failed the
- * end events are missing, the open user tasks are judged as on a diagram that cannot tell, and the
- * answer is kept for no one. The floor (per configured engine for
- * every caller, owner decision Q9) and the build's turn are process-stats-floor.ts'.
+ * end events are missing and the open user tasks are judged as on a diagram that cannot tell. The
+ * floor and the build's turn are process-stats-floor.ts'.
  */
 
 import { mapLimit } from "@miragon/pulse-c7-core"
@@ -63,10 +62,9 @@ import {
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnProcessEndEventIds } from "../../lib/bpmn/bpmn-parse.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
+import { enrichment, type Reading } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
 import type { VersionRuns } from "../../lib/engine/version-runs.js"
-import type { WatchedAnswer } from "../answer-parts.js"
 import { DAY_MS } from "../engine-reads.js"
 import type {
   Count,
@@ -77,7 +75,6 @@ import type {
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
 import type { BucketRange, BucketSpan } from "../stats-buckets.js"
 import { countedVersionsOf } from "./counted-versions.js"
-import { enrichment, type Missed } from "./enrichment.js"
 import { failedJobsOfVersions, type StatsRows } from "./job-counts.js"
 import { processOpenTasks, troubledTenantsOf } from "../../lib/engine/cluster-tasks.js"
 import type { ProcessTasks } from "./process-open-tasks.js"
@@ -264,8 +261,7 @@ async function readTotals(count: CountOf, range: BucketRange, nowMs: number) {
  * diagram.
  */
 async function readCounts(
-  engine: ResolvedContractEngine,
-  runtime: ProcessRuntime,
+  { engine, runtime }: Reading<ResolvedContractEngine>,
   query: StatsQuery,
   nowMs: number,
 ) {
@@ -280,14 +276,13 @@ async function readCounts(
     readEngineProcesses(engine),
     readTotals(count, query.range, nowMs),
   ])
-  const missed: Missed = { part: false }
   const rows: StatsRows = { listed: rowsOf(listed.definitions, query), versions: counted.summaries }
-  const diagram = enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed)
+  const diagram = enrichment(diagramXmlOf(engine, counted.diagram.id, runtime))
   const [xml, started, ended, failedJobs, openTasks, incidents] = await Promise.all([
     diagram,
     perBucket(count, query.range, totals.started, startedIn),
     perBucket(count, query.range, totals.ended, endedIn),
-    failedJobsOfVersions({ engine, runtime }, rows),
+    failedJobsOfVersions(engine, rows),
     diagram.then((read) =>
       processOpenTasks(runtime, {
         key: processDefinitionKey,
@@ -298,42 +293,29 @@ async function readCounts(
     ),
     openIncidentsOf(runtime, query, rows),
   ])
-  return {
-    counted,
-    listedAt: Math.min(listed.asOf.getTime(), failedJobs.readAt ?? Infinity),
-    incidents,
-    failedJobs,
-    openTasks,
-    totals,
-    xml,
-    started,
-    ended,
-    missed,
-  }
+  return { counted, incidents, failedJobs, openTasks, totals, xml, started, ended }
 }
 
 /**
- * The numbers of `query` on `engine` at `nowMs`, each read anew but the list of processes, which
- * stands on its floor, and whether every part of them was read: the floor (process-stats-floor.ts)
- * keeps them for every caller, aged from the older of `nowMs` and the list's read (`asOf`), as
- * Camunda 7's age from their statistics.
+ * The numbers of `query` at `nowMs`, each read anew but what stands on a floor: the list of
+ * processes and the jobs without retries.
  */
 export async function readContractProcessStats(
-  engine: ResolvedContractEngine,
+  reading: Reading<ResolvedContractEngine>,
   query: StatsQuery,
   nowMs: number,
-): Promise<WatchedAnswer<ProcessStatsData>> {
+): Promise<ProcessStatsData> {
   const { processDefinitionKey: key, range, bucket, timeZone } = query
-  const read = await readCounts(engine, partOf(engine), query, nowMs)
+  const read = await readCounts(reading, query, nowMs)
   const { counted, totals, xml } = read
   const events = endEventsOf(xml, key)
   const endedAt = Object.fromEntries(events.map(({ id }) => [id, null]))
-  const value: ProcessStatsData = {
-    engine: engine.engineId,
+  return {
+    engine: reading.engine.engineId,
     processDefinitionKey: key,
     ...counted.tenants,
     processDefinitionName: counted.diagram.name ?? bpmnProcessNameOf(readBpmnNames(xml ?? ""), key),
-    asOf: iso(Math.min(nowMs, read.listedAt)),
+    asOf: iso(nowMs),
     versions: {
       count: counted.versions.length,
       latestVersion: counted.diagram.version,
@@ -369,5 +351,4 @@ export async function readContractProcessStats(
     durations: null,
     unread: UNREAD,
   }
-  return { value, complete: !read.missed.part }
 }

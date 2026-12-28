@@ -1,9 +1,8 @@
 /**
  * `engine_activity_counts` on an engine the server reads through the engine contract, a Camunda 8
  * cluster (#767, slice B2), in the form Camunda 7's answer takes (activity-counts-data.ts), read
- * through one runtime a call (`runtimeOf`, c8-core's `C8Runtime`), the caller's where it hands its
- * own (the cockpit's process, cluster-process.ts). What it counts, its versions
- * in each tenant or the one `tenantId` names, is `countedVersionsOf`'s. Per element the counts the
+ * through the call's one runtime (c8-core's `C8Runtime`). What it counts, its versions in each
+ * tenant or the one `tenantId` names, is `countedVersionsOf`'s. Per element the counts the
  * web app's process screen draws for one version, summed over the versions that run something
  * (`readVersionStatistics`, `summedPerElement`, D2), and the newest incident raised there among the
  * newest 200 of what is counted (`INCIDENT_SCAN_LIMIT`): the key's, or with `tenantId` or `version`
@@ -25,12 +24,9 @@
  * tool's primary too, as Camunda 7 counts them; the cockpit's process takes them as an enrichment
  * of its counts per element (`CountsRead.counts`), each row's null where its count failed, so a
  * failed count costs it no badge. The diagram and the newest incidents are enrichments, null where
- * their read failed, the caller's cancellation failing the call, and an answer that misses one of
- * them, its jobs without retries or its open user tasks is kept for no one. The answer stands on a
- * floor of 30 s per configured engine and arguments that every caller shares (owner decision Q9 of
- * #767: everyone reads a cluster through the server's one client), its versions' statistics, jobs
- * without retries and open user tasks read with it alone, so the tool and the cockpit's process
- * share one read of them.
+ * their read failed. The answer stands on a floor every caller shares (`floor`), its versions'
+ * statistics, jobs without retries and open user tasks read with it alone, so the tool and the
+ * cockpit's process share one read of them.
  */
 
 import type { DiagramBadge } from "@miragon/pulse-board/builder"
@@ -44,10 +40,8 @@ import {
 } from "@miragon/pulse-engine-core"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
-import { createOwnerCache } from "../../lib/engine/per-engine.js"
+import { enrichment, floor, type FloorReading } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
-import { cancellationOf } from "../../lib/engine/runtime-errors.js"
 import { boundFailureText } from "../../lib/mcp/failure-text.js"
 import { placeOnDiagram } from "../activity-diagram.js"
 import {
@@ -59,16 +53,11 @@ import {
   type IncidentNote,
 } from "../activity-counts-data.js"
 import { INCIDENT_SCAN_LIMIT } from "../engine-reads.js"
-import { SCREEN_FLOOR_MS } from "../screens/screen-floor.js"
 import { type CountedVersions, countedVersionsOf } from "./counted-versions.js"
 import { readVersionStatistics, summedPerElement } from "./element-counts.js"
 import { readElementFailedJobs } from "./element-failed-jobs.js"
 import { type ElementTasks, readElementOpenTasks } from "./element-open-tasks.js"
 import { elementScopesOf } from "./element-scopes.js"
-import { enrichment, type Missed } from "./enrichment.js"
-
-/** Answers an engine keeps; past it the least recently used one goes. */
-const COUNTS_PER_ENGINE = 32
 
 /** Why the jobs without retries or the open user tasks of an answer were not counted. */
 interface CountsFailure {
@@ -76,33 +65,10 @@ interface CountsFailure {
 }
 
 /**
- * An answer, whether every enrichment of it was read (only such an answer stays), when the oldest
- * count it took from another part of its call was sent (`sharedSince`), which it names and its
- * floor ages from where that is older than its own start, and where its rows' jobs without
- * retries or open user tasks are null, why (`countsFailure`, the first of them), which its caller
- * judges (`CountsRead.counts`).
+ * An answer and, where its rows' jobs without retries or open user tasks are null, why (the first
+ * failure of them), which each call that shares it judges (`CountsRead.counts`).
  */
-interface Answer {
-  readonly data: ActivityCountsData
-  readonly whole: boolean
-  readonly readAt: number
-  readonly countsFailure?: CountsFailure
-}
-
-/**
- * The floor under the answers: per configured engine and arguments, every caller's, gone after a
- * write on the engine (`dropOnWrite`).
- */
-const countsFloor = createOwnerCache<Answer>({
-  maxEntries: COUNTS_PER_ENGINE,
-  maxCallers: 1,
-  ttlMs: SCREEN_FLOOR_MS,
-  now: () => Date.now(),
-  keep: ({ whole }) => whole,
-  readAt: ({ readAt }) => readAt,
-  shared: true,
-  dropOnWrite: true,
-})
+type Answer = ActivityCountsData & { readonly countsFailure?: CountsFailure }
 
 /**
  * The newest open incidents of what is counted, newest first: the key's, or, where `tenantId` or
@@ -213,25 +179,12 @@ function rowOf(
   }
 }
 
-/** One read of the counts: the engine, the call's runtime, the arguments, what it missed. */
-interface Reading {
-  readonly engine: ResolvedContractEngine
-  readonly runtime: ProcessRuntime
-  readonly args: ActivityCountsArgs
-  readonly missed: Missed
-}
-
 /**
- * The counts per element `read` reads, or why it did not: the caller's cancellation fails the
- * call, any other failure is the caller's to judge (`CountsRead.counts`).
+ * The counts per element `read` reads, else why it did not, a part of the answer missing
+ * (`enrichment`) whose failure is the caller's to judge (`CountsRead.counts`).
  */
 async function settled<Counts>(read: Promise<Counts>): Promise<Counts | CountsFailure> {
-  try {
-    return await read
-  } catch (error: unknown) {
-    if (cancellationOf(error) !== undefined) throw error
-    return { error }
-  }
+  return (await enrichment(read)) ?? read.catch((error: unknown) => ({ error }))
 }
 
 /** A read's counts per element, or null where it failed. */
@@ -240,17 +193,18 @@ const readOrNull = <Counts>(
 ): Map<string, Counts> | null => (read instanceof Map ? read : null)
 
 /**
- * The diagram, then the counts of the versions held, through the call's runtime: a version's
+ * The diagram, then the counts of the versions held, through one runtime: a version's
  * statistics that read the diagram for its containers then find it read; then, in the key's
  * process of each tenant where every version is counted, else in each version, the jobs without
  * retries at the elements those statistics show an incident at and the open user tasks at those
  * that may hold one and hold a token.
  */
 async function diagramAndCounts(
-  { engine, runtime, args, missed }: Reading,
+  { engine, runtime }: FloorReading<ResolvedContractEngine>,
+  args: ActivityCountsArgs,
   counted: CountedVersions,
 ) {
-  const xml = await enrichment(diagramXmlOf(engine, counted.diagram.id, runtime), missed)
+  const xml = await enrichment(diagramXmlOf(engine, counted.diagram.id, runtime))
   const versions = await readVersionStatistics(runtime, counted.held)
   const scopes = elementScopesOf(args, counted.summaries, versions)
   const [failed, tasks] = await Promise.all([
@@ -263,19 +217,15 @@ async function diagramAndCounts(
 }
 
 async function readActivityCounts(
-  engine: ResolvedContractEngine,
+  reading: FloorReading<ResolvedContractEngine>,
   args: ActivityCountsArgs,
-  nowMs: number,
-  runtime: ProcessRuntime,
 ): Promise<Answer> {
-  const missed: Missed = { part: false }
+  const { engine, runtime, sentAt } = reading
   const counted = await countedVersionsOf(engine, runtime, args)
   const { diagram } = counted
   const [{ xml, elements, counts, failure }, incidents] = await Promise.all([
-    diagramAndCounts({ engine, runtime, args, missed }, counted),
-    counted.troubled.length > 0
-      ? enrichment(newestIncidents(runtime, args, counted), missed)
-      : null,
+    diagramAndCounts(reading, args, counted),
+    counted.troubled.length > 0 ? enrichment(newestIncidents(runtime, args, counted)) : null,
   ])
   const place = placeOnDiagram(xml)
   const latest = latestByElement(incidents ?? [])
@@ -286,13 +236,12 @@ async function readActivityCounts(
     }))
     .sort((left, right) => byLoad(left.row, right.row))
   const key = args.processDefinitionKey
-  const readAt = sharedSince(runtime)
-  const data: ActivityCountsData = {
+  return {
     engine: engine.engineId,
     processDefinitionKey: key,
     ...counted.tenants,
     processDefinitionName: diagram.name ?? bpmnProcessNameOf(readBpmnNames(xml ?? ""), key),
-    asOf: new Date(Math.min(nowMs, readAt)).toISOString(),
+    asOf: sentAt.toISOString(),
     definitionId: diagram.id,
     version: diagram.version,
     versionsCounted: counted.versions.length,
@@ -301,16 +250,15 @@ async function readActivityCounts(
       rows.map(({ statistic }) => statistic),
     ),
     activities: rows.map(({ row }) => row),
+    ...(failure === undefined ? {} : { countsFailure: failure }),
   }
-  if (failure === undefined) return { data, whole: !missed.part, readAt }
-  return { data, whole: false, readAt, countsFailure: failure }
 }
 
-/** How the counts are read: when, the runtime of the call, and how a count's failure tells. */
+/** The answers a cluster's callers share. */
+const countsFloor = floor(readActivityCounts, { holds: { answers: 32, callers: 1 } })
+
+/** How the counts are read. */
 interface CountsRead {
-  readonly nowMs?: number
-  /** The call's runtime, which its other reads share; on a miss a runtime of its own. */
-  readonly runtime?: ProcessRuntime
   /**
    * How a failed count of the jobs without retries or of the open user tasks tells: `primary`
    * (the default, the tool's, as Camunda 7 counts them) fails the call by its failure;
@@ -321,23 +269,14 @@ interface CountsRead {
   readonly counts?: "primary" | "enrichment"
 }
 
-/**
- * The counts of `args` on `engine`, kept for 30 s per configured engine and arguments, the tenant
- * among them, for every caller, read through the call's `runtime` where it names one.
- */
+/** The counts of `args` on the cluster `engine`, on their floor. */
 export async function buildContractActivityCounts(
   engine: ResolvedContractEngine,
-  args: ActivityCountsArgs,
-  { nowMs, runtime, counts = "primary" }: CountsRead = {},
+  { processDefinitionKey, tenantId, version }: ActivityCountsArgs,
+  { counts = "primary" }: CountsRead = {},
 ): Promise<ActivityCountsData> {
-  const id = JSON.stringify([
-    args.processDefinitionKey,
-    args.tenantId ?? null,
-    args.version ?? null,
-  ])
-  const answer = await countsFloor(engine.backend, id, () =>
-    readActivityCounts(engine, args, nowMs ?? Date.now(), partOf(engine, runtime)),
-  )
-  if (answer.countsFailure !== undefined && counts === "primary") throw answer.countsFailure.error
-  return answer.data
+  const asked = { processDefinitionKey, tenantId, version }
+  const { countsFailure, ...data } = await countsFloor(engine, asked)
+  if (countsFailure !== undefined && counts === "primary") throw countsFailure.error
+  return data
 }

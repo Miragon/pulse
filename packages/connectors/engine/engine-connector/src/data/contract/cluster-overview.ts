@@ -23,12 +23,11 @@
 
 import type { DefinitionSummary, JobCount, VerdictThresholds } from "@miragon/pulse-engine-core"
 import { judgeCluster, scannedIncidents } from "../../lib/engine/cluster-judgement.js"
-import { partOf } from "../../lib/engine/runtime-parts.js"
+import { enrichment } from "../../lib/engine/floor.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import type { CockpitDashboardData, DefinitionStat } from "../../view-models.js"
 import { scanClusterIncidents } from "../cluster-incident-scan.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
-import { enrichment } from "./enrichment.js"
 import { failedJobsOf, summedJobs } from "./job-counts.js"
 
 /** The totals of a cluster that lists no process to the server: none says anything. */
@@ -82,7 +81,6 @@ export async function buildClusterOverviewData(
   engine: ResolvedContractEngine,
   thresholds: VerdictThresholds,
 ): Promise<CockpitDashboardData> {
-  const runtime = partOf(engine)
   const [{ definitions }, scan] = await Promise.all([
     readEngineProcesses(engine),
     scanClusterIncidents(engine),
@@ -100,7 +98,7 @@ export async function buildClusterOverviewData(
   for (const { latest } of inScope) {
     ofKey.set(latest.bpmnProcessId, (ofKey.get(latest.bpmnProcessId) ?? 0) + 1)
   }
-  const failed = await enrichment(failedJobsOf({ engine, runtime }, inScope), { part: false })
+  const failed = await enrichment(failedJobsOf(engine, inScope))
   // Stable: the list's own order (the screens') among equals.
   const rows = inScope
     .map((process, i) =>
