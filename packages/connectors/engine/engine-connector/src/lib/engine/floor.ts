@@ -22,21 +22,24 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import type { C7Runtime } from "@miragon/pulse-c7-core/runtime"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
-import { BuildRecord, type Built, type TimeName } from "./build-record.js"
+import { BuildRecord, type Built, type TimeName, told } from "./build-record.js"
 import {
   answerOf,
-  KEEPS_NO_FAILURE,
+  createBuiltCache,
   type KeepsFailure,
   type Outcome,
-  outcomeOf,
-} from "./kept-failures.js"
-import { createBuiltCache, type OwnerGate, runtimeEngineKey } from "./per-engine.js"
+  type OwnerGate,
+  runtimeEngineKey,
+} from "./per-engine.js"
 import type { RuntimeEngine } from "./resolve-engine.js"
 import { cancellationOf } from "./runtime-errors.js"
 import { partOf } from "./runtime-parts.js"
 
-/** How long a floor keeps an answer, from the oldest read it stands on. */
-const FLOOR_MS = 30_000
+/**
+ * How long a floor keeps an answer, from the oldest read it stands on; a board and its reads
+ * (data/board-floor.ts) as long.
+ */
+export const FLOOR_MS = 30_000
 
 /** A Camunda 7 engine as a floor of its REST API reads it: anything that holds its client. */
 export interface Camunda7 {
@@ -237,19 +240,6 @@ function inTurn<T>(
   })
 }
 
-/** The answer of `read` for the build that asks, which learns its age, unless `ageless`, and its gap. */
-function told<T, V>(
-  read: Promise<Built<T>>,
-  valueOf: (value: T) => V,
-  ageless = false,
-): Promise<V> {
-  BuildRecord.current()?.asks(read, ageless)
-  const answer = read.then(({ value }) => valueOf(value))
-  // A build that failed before it waited on this read leaves its failure to nobody.
-  answer.catch(() => undefined)
-  return answer
-}
-
 /** What `read` answers, kept nowhere, the time it names that of its oldest read. */
 function viewed<T>(read: (record: BuildRecord) => Promise<T>): Promise<T> {
   const build = async (record: BuildRecord): Promise<T> => {
@@ -294,29 +284,28 @@ export function floor<T, Args = undefined, On extends Engine = RuntimeEngine>(
   read: Read<FloorReading<On>, Args, T>,
   ...[words = {}]: Words<On, Args, T>
 ): Floor<On, Args, T> {
-  const { ageless, keepsFailure = KEEPS_NO_FAILURE, serves = () => true, turn, holds } = words
+  const { ageless, serves = () => true, turn, holds } = words
   const by = words.by ?? ((args: Args): unknown => args)
   const options = {
     maxEntries: holds?.answers ?? 8,
     maxCallers: holds?.callers ?? 32,
     ttlMs: words.lasts ?? FLOOR_MS,
+    keepsFailure: words.keepsFailure,
     dropOnWrite: words.outlivesWrites !== true,
     waitsTurn: turn !== undefined,
   }
-  const perCaller = createBuiltCache<Outcome<T>>(options)
-  const perEngine = createBuiltCache<Outcome<T>>({ ...options, shared: true })
+  const perCaller = createBuiltCache<T>(options)
+  const perEngine = createBuiltCache<T>({ ...options, shared: true })
   const cacheOf = (engine: On) => ("client" in engine ? perCaller : perEngine)
 
-  const build = (engine: On, args: Args, record: BuildRecord): Promise<Outcome<T>> => {
-    const answered = async () => record.asOld<T>(await read(readingOf(engine, record), args))
-    return inTurn(turn?.(args, engine), engine, record, () => outcomeOf(answered, keepsFailure))
-  }
   /** The first answer that serves `args`: this call's own at the latest. */
   const serving = async (engine: On, args: Args): Promise<Built<Outcome<T>>> => {
     let own = false
     const held = cacheOf(engine)(runtimeEngineKey(engine), keyOf(by(args)), (record) => {
       own = true
-      return build(engine, args, record)
+      return inTurn(turn?.(args, engine), engine, record, () =>
+        read(readingOf(engine, record), args),
+      )
     })
     const built = await held.read
     if (own || "failure" in built.value || serves(built.value.answer, args)) return built

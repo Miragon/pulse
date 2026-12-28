@@ -234,8 +234,7 @@ export async function buildEngineHealthData(
   // be a tool error, never a confident "ok" verdict. The day's started and completed instances
   // are enrichment, since history level "none" is a healthy engine. Totals come from
   // statistics; the capped scan feeds the clusters and the verdict's lower bounds.
-  // The statistics are this caller's floored read (`readStatistics`), whose time `fetchedAt` names.
-  const [incidents, { rows, readAt }, day] = await Promise.all([
+  const [incidents, { rows }, day] = await Promise.all([
     scanOpenIncidents(client),
     readStatistics(client),
     readStartedAndCompleted(client, Date.now() - DAY_MS),
@@ -267,7 +266,7 @@ export async function buildEngineHealthData(
       historyRecorded: day.historyRecorded,
     },
     clusters,
-    fetchedAt: new Date(readAt).toISOString(),
+    fetchedAt: new Date(nowMs).toISOString(),
     engineId,
   }
 }

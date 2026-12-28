@@ -5,7 +5,7 @@ import { createToolRegistrar, runWithMcpRequestInfo } from "@miragon/pulse-widge
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { FakeEngine as ContractEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { contractRuntimeOf } from "../lib/engine/engine-runtime.js"
-import { createOwnerCache, engineClientKey } from "../lib/engine/per-engine.js"
+import { readsOf } from "../lib/engine/floor.test-support.js"
 import { createEngineRegistry, type EngineRegistry } from "../lib/engine/resolve-engine.js"
 import { withServedEngines } from "../lib/engine/served-engines.js"
 import { json, type RawRoute, startRawEngine } from "../lib/engine/test-support/raw-engine.js"
@@ -226,21 +226,8 @@ describe("engine_retry_incident on a writable cluster", () => {
 
   it("drops the floors of the engine it wrote to for every caller, on either dialect", async () => {
     const { registry, call } = await cluster(RETRIED)
-    const floor = createOwnerCache<number>({
-      maxEntries: 4,
-      maxCallers: 1,
-      shared: true,
-      dropOnWrite: true,
-    })
-    const c8 = registry.backends.get("c8")
-    const c7 = registry.backends.get("c7")
-    if (c8 === undefined || c7?.dialect !== "c7") throw new Error("no such engines")
-    const reads = { c8: 0, c7: 0 }
-    const counts = async () => {
-      await floor(c8, "n", () => Promise.resolve(++reads.c8))
-      await floor(engineClientKey(c7.client), "n", () => Promise.resolve(++reads.c7))
-      return { ...reads }
-    }
+    const reads = readsOf(registry)
+    const counts = async () => ({ c8: await reads("c8"), c7: await reads("c7") })
     expect(await counts()).toEqual({ c8: 1, c7: 1 })
     await call({ incidentId: KEY, engine: "c8" })
     expect(await counts()).toEqual({ c8: 2, c7: 1 })

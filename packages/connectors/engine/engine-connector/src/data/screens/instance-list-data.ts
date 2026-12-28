@@ -26,7 +26,7 @@
  * the feed always names a version.
  */
 
-import { DefinitionId, PageCursor, type ProcessRuntime } from "@miragon/pulse-engine-core"
+import { DefinitionId, PageCursor } from "@miragon/pulse-engine-core"
 import {
   VariableConditionTypes,
   type EngineInstanceListData,
@@ -135,13 +135,6 @@ export function filterOf({
   }
 }
 
-/** Whether a version or a process narrows a list. */
-export interface Listed {
-  readonly scoped: boolean
-  /** The call's runtime, through which every build of the call reads without it too. */
-  readonly called?: ProcessRuntime | undefined
-}
-
 /**
  * Refuses the list of `request` on `engine`, before anything is read and before it waits for a
  * turn, where the request holds a condition of a kind the engine refuses, or conditions a Camunda 7
@@ -152,7 +145,7 @@ export interface Listed {
 export function refuseListConditions(
   engine: RuntimeEngine,
   request: EngineInstanceListRequestData,
-  { scoped }: Listed,
+  { scoped }: { readonly scoped: boolean },
 ): void {
   if (!byVariables(request)) return
   refuseOnCamunda7(engine, request, scoped)
@@ -215,12 +208,8 @@ const variableTurns = createOwnerGate()
 const turn = (request: EngineInstanceListRequestData, engine: RuntimeEngine) =>
   "client" in engine && byVariables(request) ? variableTurns : undefined
 
-/** Asks for the page of a list; through `call`'s runtime every build of the call reads without it too. */
-type AsksPage<Request, List> = (
-  engine: RuntimeEngine,
-  request: Request,
-  call?: { readonly runtime: ProcessRuntime },
-) => Promise<List>
+/** Asks for the page of a list. */
+type AsksPage<Request, List> = (engine: RuntimeEngine, request: Request) => Promise<List>
 
 /**
  * A list, refused where the engine refuses its conditions: its first page by `first`, one read in

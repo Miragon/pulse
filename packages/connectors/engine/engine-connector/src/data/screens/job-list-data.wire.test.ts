@@ -3,7 +3,7 @@
  * screen and its feed read the contract's job search and counts over the server's own SDK wire
  * (`POST /job` in the order of the cockpit's jobs, `GET /job/count` with and without
  * `noRetriesLeft`), its first page kept 30 s per caller and arguments, and a write tool that
- * answered on the engine drops it for every caller (`dropOnWrite`), so the model that set a job's
+ * answered on the engine drops it for every caller, so the model that set a job's
  * retries reads it anew, never the row it fixed; a write the engine failed keeps it. A list at an
  * element and of an instance (#941) names the instance in every read and the element and its
  * multi-instance body apart, two searches and two counts per segment.

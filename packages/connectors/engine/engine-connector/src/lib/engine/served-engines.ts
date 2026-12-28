@@ -162,10 +162,8 @@ function engineArg(args: unknown): string | undefined {
 
 /**
  * After a write that answered or may have applied (`mayHaveApplied`), whose caller is told to check
- * the state before it writes again, on the engine it went to: the floors a write changes
- * (`dropOnWrite`: the definition statistics, the health, the engine screen's processes and the
- * incident list's first page among them; on a cluster its incident scan, its health, its jobs,
- * causes and counts too) drop that engine's entries for every caller, so the views the write
+ * the state before it writes again, on the engine it went to: every floor but those that say
+ * `outlivesWrites` (floor.ts) drops that engine's answers for every caller, so the views the write
  * invalidates count anew (`dropAfterWrite`): a Camunda 7 engine's by its client, a cluster's, which
  * every caller shares, by its backend (`runtimeEngineKey`).
  */

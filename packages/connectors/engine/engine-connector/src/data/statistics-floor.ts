@@ -1,25 +1,21 @@
 /**
  * The floor under the definition statistics (F123, owner decision 2026-11-26): ONE read of the
  * whole engine's `/process-definition/statistics` with the failed jobs and the root incidents
- * (c7-core's `readDefinitionStatistics`) per configured engine and CALLER in STATISTICS_FLOOR_MS
- * (30 s). The chat's overview and health, a process's numbers and incidents, the incidents
- * dashboard, an activity's incidents and the key of a bare definition id read the engine-wide
- * statistics, each folding these rows per call (`foldStatsByKey` over c7-core's fold), so a
- * Refresh within the floor, or a view that reads them beside another, sends no second read. A write
- * to the engine drops every caller's (`floor`), so the views a write invalidates count anew. Each
- * read holds a row per deployed version, and an engine keeps one read of each of 32 callers at most.
- * `readAt` is when the read was sent, which a view's bar names, so its freshness stays honest while
- * the rows answer again.
+ * (c7-core's `readDefinitionStatistics`) per configured engine and CALLER in 30 s. The chat's
+ * overview and health, a process's numbers and incidents, the incidents dashboard, an activity's
+ * incidents and the key of a bare definition id read the engine-wide statistics, each folding these
+ * rows per call (`foldStatsByKey` over c7-core's fold), so a Refresh within the floor, or a view
+ * that reads them beside another, sends no second read. A write to the engine drops every caller's
+ * (`floor`), so the views a write invalidates count anew. Each read holds a row per deployed
+ * version, and an engine keeps one read of each of 32 callers at most. `readAt` is when the read
+ * was sent, which the counts per element of the versions it holds are kept under
+ * (`element-counts.ts`).
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
 import { type DefinitionStatisticsRow, readDefinitionStatistics } from "@miragon/pulse-c7-core"
 import { enginePortFor } from "../lib/core-adapter/engine-port.js"
 import { type Camunda7, floor, type FloorReading } from "../lib/engine/floor.js"
-import { SCREEN_FLOOR_MS } from "./screens/screen-floor.js"
-
-/** How long one statistics read answers again for the same engine and caller. */
-export const STATISTICS_FLOOR_MS = SCREEN_FLOOR_MS
 
 /** The engine's definition statistics as one read answered them. */
 export interface StatisticsRead {

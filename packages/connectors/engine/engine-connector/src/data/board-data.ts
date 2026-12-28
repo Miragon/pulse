@@ -15,13 +15,13 @@
  * unreachable, or shows its numbers not read, and the others' tiles read on time.
  *
  * Each read of a build is kept per engine on a floor of its own (`board-floor.ts`), so the next
- * build within BOARD_FLOOR_MS reads only what this one missed, and the build's `asOf` is its own
+ * build within 30 s reads only what this one missed, and the build's `asOf` is its own
  * start, or, when earlier, the start of the oldest read it took from the floor (`BuildRecord`). A
  * read the deadline cut leaves that floor as the build ends (`leaveFloor`), whether or not the
  * call's signal aborts it: the next build asks that engine anew while the others answer from the
  * floor, and only a build that overlaps it shares it.
  *
- * A build is kept per caller and board for BOARD_FLOOR_MS, but never one that missed a read, one
+ * A build is kept per caller and board for 30 s, but never one that missed a read, one
  * whose read was still out when the build ended, one that holds an undecided reading or one that
  * took an answer an earlier build read: the next call builds over the floors of its reads and reads
  * anew what they keep for no one, a lower bound among them. A build the caller cancelled fails, so
@@ -46,7 +46,7 @@ import {
   type RefusedBoard,
 } from "../board-files.js"
 import { BuildRecord } from "../lib/engine/build-record.js"
-import { edgeView } from "../lib/engine/floor.js"
+import { edgeView, FLOOR_MS } from "../lib/engine/floor.js"
 import { createOwnerCache } from "../lib/engine/per-engine.js"
 import {
   EngineProfileRefusedError,
@@ -54,12 +54,10 @@ import {
   UnknownEngineError,
 } from "../lib/engine/resolve-engine.js"
 import type { BoardStartData } from "../view-models.board.js"
-import { BOARD_FLOOR_MS } from "./board-floor.js"
 import {
   type BoardReading,
   boardReadsOf,
   leaveFloor,
-  leaveGap,
   newReadLog,
   type ReadLog,
   refusedReads,
@@ -171,7 +169,7 @@ async function buildBoard(
   }).finally(() => leaveFloor(log))
   const board = { ...BoardJson.of(model, { failureOf, notes: entry.notes }), asOf }
   const dated = record?.asOld(board) ?? board
-  if (dated.asOf !== asOf || hasUndecidedReading(model)) await leaveGap()
+  if (dated.asOf !== asOf || hasUndecidedReading(model)) record?.misses()
   return dated
 }
 
@@ -186,11 +184,11 @@ export function buildBoardData(
 const boards = createOwnerCache<BoardStartData>({
   maxEntries: 1,
   maxCallers: BOARD_CACHE_CALLERS,
-  ttlMs: BOARD_FLOOR_MS,
+  ttlMs: FLOOR_MS,
 })
 
 /**
- * The board `entry` for this caller: a build of the last BOARD_FLOOR_MS, else one built now over
+ * The board `entry` for this caller: a build of the last 30 s, else one built now over
  * the reads of each engine kept as long (`BOARD_READS`).
  */
 export function cachedBoardData(

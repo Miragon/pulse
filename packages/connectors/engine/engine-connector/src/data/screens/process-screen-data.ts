@@ -18,12 +18,13 @@
  * app tells whether it read its list after them.
  */
 
-import { BpmnProcessId, type ProcessRuntime, type TenantVersions } from "@miragon/pulse-engine-core"
+import { BpmnProcessId, type TenantVersions } from "@miragon/pulse-engine-core"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
 import { ProcessScreen, type ProcessScreenReads, ScreenJson } from "@miragon/pulse-screens/builder"
+import { BuildRecord } from "../../lib/engine/build-record.js"
 import { buildProcessCockpitUrl } from "../../lib/engine/cockpit-url.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
-import { enrichment, floor, type FloorReading, type Reading } from "../../lib/engine/floor.js"
+import { floor, type FloorReading, type Reading } from "../../lib/engine/floor.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { processOf, type ProcessRequestData, UnknownProcessError } from "./listed-process.js"
 
@@ -104,19 +105,9 @@ async function readProcessScreen(
   )
   if (model === undefined) throw new UnknownProcessError(process, tenantId, engine.engineId)
   const screen = ScreenJson.process(model)
-  const { unread } = screen
-  if (unread.length > 0) await enrichment(Promise.reject(new Error(`Unread: ${unread.join()}`)))
+  if (screen.unread.length > 0) BuildRecord.current()?.misses()
   return { ...screen, webApp: webAppOf(engine, screen), versionsAnsweredAt }
 }
 
-/** Asks for the process screen; through `call`'s runtime every build of the call reads without it too. */
-type AsksProcessScreen = (
-  engine: RuntimeEngine,
-  request: ProcessScreenRequestData,
-  call?: { readonly runtime: ProcessRuntime },
-) => Promise<ProcessScreenFeedData>
-
 /** The process screen of a request on an engine: one read in the floor's 30 s. */
-export const buildProcessScreenData: AsksProcessScreen = floor(readProcessScreen, {
-  outlivesWrites: true,
-})
+export const buildProcessScreenData = floor(readProcessScreen, { outlivesWrites: true })

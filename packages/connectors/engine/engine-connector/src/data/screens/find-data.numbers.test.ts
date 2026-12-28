@@ -24,10 +24,10 @@ import {
 } from "@miragon/pulse-http/testing/loopback"
 import type { FindScreenData, InstanceScreenData } from "@miragon/pulse-screens"
 import { Finder } from "@miragon/pulse-screens/builder"
+import { FLOOR_MS } from "../../lib/engine/floor.js"
 import { engineModule } from "../../module.js"
 import { ENGINE_SCREEN_FIND_DATA } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 
 /** A recorded screen engine of a dialect, the profile the server reads it through, its reads. */
 interface Recorded {
@@ -150,7 +150,7 @@ describe.each([
     expect(engine.seen.length).toBe(seen)
     expect(again).toEqual(first)
 
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS + 1)
+    vi.setSystemTime(Date.now() + FLOOR_MS + 1)
     await find("ORD-1003")
     expect(engine.seen.length).toBeGreaterThan(seen)
   })
@@ -166,7 +166,7 @@ describe.each([
     expect(askedFor(engine, recorded.definitions)).toBe(1)
     expect(engine.seen.length).toBeGreaterThan(searches)
     expect(atAnyTime(byId)).toEqual(atAnyTime(expected(recorded, "findById")))
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS + 1)
+    vi.setSystemTime(Date.now() + FLOOR_MS + 1)
     await find(textOf(recorded, "find"))
     expect(askedFor(engine, recorded.definitions)).toBe(2)
   })

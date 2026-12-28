@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { z } from "zod"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { engineVerdict, rootIncidentCounts } from "@miragon/pulse-c7-core"
+import { FLOOR_MS } from "../../lib/engine/floor.js"
 import { engineModule } from "../../module.js"
 import { ENGINE_SCREEN_PROCESSES_DATA, ENGINE_SCREEN_VERDICT_DATA } from "../../tool-names.js"
 import {
@@ -17,7 +18,6 @@ import {
   startFakeEngine,
 } from "../../tools/test-support/fake-engine.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 import type { EngineVerdictData } from "./verdict-data.js"
 
 const engines: FakeEngine[] = []
@@ -168,7 +168,7 @@ describe("the verdict feed", () => {
     // A Refresh within the floor reads nothing again; past it, both read anew.
     await call(ENGINE_SCREEN_VERDICT_DATA)
     expect(paths(engine, "/incident")).toHaveLength(1)
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS + 1)
+    vi.setSystemTime(Date.now() + FLOOR_MS + 1)
     await call(ENGINE_SCREEN_VERDICT_DATA)
     expect(paths(engine, "/incident")).toHaveLength(2)
     expect(paths(engine, "/process-definition/statistics")).toHaveLength(2)
@@ -182,12 +182,12 @@ describe("the verdict feed", () => {
     // Judged 20 s later, on the processes the engine screen read.
     vi.setSystemTime(start + 20_000)
     await call(ENGINE_SCREEN_VERDICT_DATA)
-    vi.setSystemTime(start + SCREEN_FLOOR_MS - 1)
+    vi.setSystemTime(start + FLOOR_MS - 1)
     await call(ENGINE_SCREEN_VERDICT_DATA)
     expect(paths(engine, "/process-definition/statistics")).toHaveLength(1)
     expect(paths(engine, "/incident")).toHaveLength(1)
 
-    vi.setSystemTime(start + SCREEN_FLOOR_MS)
+    vi.setSystemTime(start + FLOOR_MS)
     await call(ENGINE_SCREEN_VERDICT_DATA)
     expect(paths(engine, "/process-definition/statistics")).toHaveLength(2)
   })

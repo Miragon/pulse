@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from "vitest"
 import { contractRuntimeOf } from "../lib/engine/engine-runtime.js"
-import { createOwnerCache } from "../lib/engine/per-engine.js"
+import { readsOf } from "../lib/engine/floor.test-support.js"
 import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
 import { reset, startRawEngine } from "../lib/engine/test-support/raw-engine.js"
 import { auditedWrites, auditLines, closing, served } from "./test-support/audited-writes.js"
@@ -36,19 +36,14 @@ describe("a write on a cluster that never got its token", () => {
       },
       { authenticated: true, contractRuntime: contractRuntimeOf },
     )
-    const backend = registry.backends.get("c8")
-    if (backend === undefined) throw new Error("no such cluster")
-    const floor = createOwnerCache<number>({ maxEntries: 1, maxCallers: 1, dropOnWrite: true })
-    let reads = 0
-    const count = () => floor(backend, "counts", () => Promise.resolve(++reads))
+    const reads = readsOf(registry)
 
-    await count()
+    await reads("c8")
     const answer = await served(registry)(name, args)
     expect(answer).toHaveProperty("isError", true)
     expect(JSON.stringify(answer)).not.toMatch(/may (still )?have/)
     expect(auditLines()).toEqual([expect.stringMatching(new RegExp(`^write ${name} failed `))])
     expect([endpoint.seen.length, cluster.seen.length]).toEqual([1, 0])
-    await count()
-    expect(reads).toBe(1)
+    expect(await reads("c8")).toBe(1)
   })
 })

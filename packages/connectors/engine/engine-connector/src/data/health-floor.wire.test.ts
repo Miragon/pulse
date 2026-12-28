@@ -9,6 +9,7 @@
 import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { FLOOR_MS } from "../lib/engine/floor.js"
 import { resolveEngine } from "../lib/engine/resolve-engine.js"
 import { ENGINE_FAILURE, WORLD, worldReply } from "../tools/test-support/engine-world.js"
 import {
@@ -19,7 +20,6 @@ import {
   startFakeEngine,
 } from "../tools/test-support/fake-engine.js"
 import { healthFeed, overviewFeed } from "./route-feeds.js"
-import { STATISTICS_FLOOR_MS } from "./statistics-floor.js"
 
 const NOW = Date.parse("2026-11-27T09:00:00.000Z")
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -82,14 +82,14 @@ describe("the chat's health for 30 s per engine and caller", () => {
     expect(first.fetchedAt).toBe(new Date(NOW).toISOString())
     const sent = engine.requests.length
 
-    vi.setSystemTime(NOW + STATISTICS_FLOOR_MS - 1)
+    vi.setSystemTime(NOW + FLOOR_MS - 1)
     expect(await health()).toBe(first)
     expect(engine.requests).toHaveLength(sent)
 
     // The statistics read is past its 30 s: the health builds anew on a new one.
-    vi.setSystemTime(NOW + STATISTICS_FLOOR_MS)
+    vi.setSystemTime(NOW + FLOOR_MS)
     const second = await health()
-    expect(second.fetchedAt).toBe(new Date(NOW + STATISTICS_FLOOR_MS).toISOString())
+    expect(second.fetchedAt).toBe(new Date(NOW + FLOOR_MS).toISOString())
     expect(reads("/process-definition/statistics")).toBe(2)
     expect(reads("/incident")).toBe(2)
   })

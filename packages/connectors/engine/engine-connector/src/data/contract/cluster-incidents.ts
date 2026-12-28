@@ -261,14 +261,13 @@ export async function buildClusterIncidentsData(
   const { processDefinitionKey: key, incidentType } = filters
   refuseIncidentType(engine, incidentType)
   const scope = key === undefined ? {} : { bpmnProcessId: BpmnProcessId(key) }
-  const [{ asOf, definitions }, { scan, asOf: scannedAt }] = await Promise.all([
+  const [{ asOf, definitions }, { scan }] = await Promise.all([
     readEngineProcesses(engine),
     scanClusterFiltered(engine, scope),
   ])
   const frame = {
     filters: { processDefinitionKey: key, incidentType },
-    // The older read's time: each may answer from its floor (30 s).
-    fetchedAt: new Date(Math.min(asOf.getTime(), scannedAt.getTime())).toISOString(),
+    fetchedAt: new Date().toISOString(),
     engineVendor: engine.provider.branding.displayName,
     engineId: engine.engineId,
   }

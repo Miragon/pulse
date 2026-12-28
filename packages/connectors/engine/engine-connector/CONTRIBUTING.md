@@ -40,10 +40,9 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
   runtime is c8-core's `C8Runtime` (`c8RuntimeOf`) over the module's own Camunda 8 wire
   (`src/lib/engine/c8-connection.ts`), built per call and sharing a count only among the reads of
   the tool call it was built in (`currentMcpCall`; kept past it or built outside any, it reads
-  anew), so the parts of a call that read through it read each count once; a part a call hands its
-  runtime reads through a part of its own (`partOf`), which reads once itself a shared read that
-  failed for another part, and where it took a count another part read before it began, what it
-  builds names that read's time (`sharedSince`) and its floor ages from it by itself
+  anew), so the parts of a call that read through it read each count once; each floor and view reads
+  through a part of its own (`partOf`), which reads once itself a shared read that failed for
+  another part, and is as old as a count another part read before it began
   (`src/lib/engine/build-record.ts`); its failures in their
   own words (`src/lib/engine/c8-errors.ts`); only `src/lib/engine` imports c8-core, by its main
   entry.

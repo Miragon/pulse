@@ -259,6 +259,31 @@ describe("turn", () => {
     expect(read).toHaveBeenCalledTimes(1)
   })
 
+  it("ages what it reads from no later than its turn: an older answer it took, a slow read", async () => {
+    const { engine } = clusterOver()
+    const gate = createOwnerGate()
+    const [before, slow] = [deferred(), deferred()]
+    const running = gate(engine.backend, () => before.promise)
+    const inner = floor(timed)
+    const turn = () => gate
+    const over = floor(async ({ engine }: Reading) => ({ ...(await inner(engine)) }), { turn })
+    const long = floor(() => slow.promise.then(() => 1), { turn })
+    const [first, second] = [over(engine), long(engine)]
+    at(30)
+    await inner(engine)
+    at(40)
+    before.resolve()
+    await running
+
+    expect(await first).toEqual({ asOf: instant(30) })
+    expect(keepsAt(over, engine, 59.999)).toBe(true)
+    expect(keepsAt(over, engine, 60)).toBe(false)
+    at(70)
+    slow.resolve()
+    expect(await second).toBe(1)
+    expect(long.peek(engine)).toBeUndefined()
+  })
+
   it("is a view's too: a later page waits behind a first page, and is as old as its turn", async () => {
     const { engine } = clusterOver()
     const gate = createOwnerGate()

@@ -93,6 +93,19 @@ describe("a floor keeps an answer", () => {
     expect(ofC8).toHaveBeenCalledTimes(1)
   })
 
+  it("for a cluster's other callers while it is out too, and as a peek finds it", async () => {
+    const out = deferred<number>()
+    const read = vi.fn(() => out.promise)
+    const kept = floor<number>(read)
+    const { engine } = clusterOver()
+    const both = Promise.all([as("ada", () => kept(engine)), as("bob", () => kept(engine))])
+    out.resolve(1)
+
+    expect(await both).toEqual([1, 1])
+    expect(await as("cid", () => Promise.resolve(kept.peek(engine)))).toBe(1)
+    expect(read).toHaveBeenCalledTimes(1)
+  })
+
   it("per engine, and shares a read that is out", async () => {
     const out = deferred<number>()
     const read = vi.fn(() => out.promise)
@@ -104,6 +117,22 @@ describe("a floor keeps an answer", () => {
     expect(await both).toEqual([1, 1])
     await kept(clusterOver().engine)
 
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it("for no call that asks once its read is out 30 s, unlike one that waits a turn", async () => {
+    const read = vi.fn(() => Promise.resolve(1))
+    const out = deferred<number>()
+    read.mockReturnValueOnce(out.promise)
+    const kept = floor<number>(read)
+    const { engine } = clusterOver()
+    const slow = kept(engine)
+    at(30)
+    expect(await kept(engine)).toBe(1)
+    out.resolve(2)
+
+    expect(await slow).toBe(2)
+    expect(kept.peek(engine)).toBe(1)
     expect(read).toHaveBeenCalledTimes(2)
   })
 

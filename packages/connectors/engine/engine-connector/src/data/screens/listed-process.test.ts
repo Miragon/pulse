@@ -15,11 +15,11 @@ import {
   PatchedRuntime,
   WORLD_TENANT,
 } from "@miragon/pulse-engine-core/testing"
+import { FLOOR_MS } from "../../lib/engine/floor.js"
 import { dropAfterWrite } from "../../lib/engine/per-engine.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { buildProcessInstanceListData } from "./instance-list-data.js"
 import { listedProcessOf } from "./listed-process.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"], now: Date.UTC(2026, 11, 1) })
@@ -57,7 +57,7 @@ describe("the process a list reads", () => {
 
     const first = await listedProcessOf(engine, { process: LABEL })
     const later = await listedProcessOf(engine, { process: LABEL, after: "50" })
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS - 1)
+    vi.setSystemTime(Date.now() + FLOOR_MS - 1)
     const incidents = await listedProcessOf(engine, { process: LABEL, after: "50:0" })
 
     expect(first).toStrictEqual({ bpmnProcessId: LABEL, tenantId: null })
@@ -72,7 +72,7 @@ describe("the process a list reads", () => {
     const request = { process: LABEL, tenantId: WORLD_TENANT.south }
 
     await listedProcessOf(engine, request)
-    vi.setSystemTime(Date.now() + SCREEN_FLOOR_MS + 1)
+    vi.setSystemTime(Date.now() + FLOOR_MS + 1)
     await listedProcessOf(engine, request)
     dropAfterWrite(owner)
     await listedProcessOf(engine, request)
@@ -84,14 +84,13 @@ describe("the process a list reads", () => {
     const { runtime, asked } = runtimeAsked()
     const search = vi.spyOn(runtime, "searchInstances")
     const { engine } = engineOver(runtime)
-    const list = () =>
-      buildProcessInstanceListData(engine, { process: LABEL, scope: "all" }, { runtime })
+    const list = () => buildProcessInstanceListData(engine, { process: LABEL, scope: "all" })
     await listedProcessOf(engine, { process: LABEL })
     const start = Date.now()
 
     vi.setSystemTime(start + 20_000)
     await list()
-    vi.setSystemTime(start + 20_000 + SCREEN_FLOOR_MS - 1)
+    vi.setSystemTime(start + 20_000 + FLOOR_MS - 1)
     await list()
 
     expect(search).toHaveBeenCalledTimes(1)

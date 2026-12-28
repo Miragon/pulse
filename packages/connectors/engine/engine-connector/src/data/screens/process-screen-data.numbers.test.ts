@@ -27,12 +27,12 @@ import {
 } from "@miragon/pulse-http/testing/loopback"
 import type { InstanceListData, ProcessScreenData } from "@miragon/pulse-screens"
 import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
+import { FLOOR_MS } from "../../lib/engine/floor.js"
 import { engineModule } from "../../module.js"
 import { ENGINE_SCREEN_INSTANCES_DATA, ENGINE_SCREEN_PROCESS_DATA } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import { definitionSearches, LATEST_LABEL } from "./definition-searches.test-support.js"
 import type { ProcessScreenFeedData } from "./process-screen-data.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 
 /** A recorded screen engine of a dialect and the profile the server reads it through. */
 interface Recorded {
@@ -246,7 +246,7 @@ describe.each([
 
     const first = feedPayload<ProcessScreenFeedData>(await call(ENGINE_SCREEN_PROCESS_DATA, args))
     const read = statisticsReads(engine)
-    vi.advanceTimersByTime(SCREEN_FLOOR_MS - 1)
+    vi.advanceTimersByTime(FLOOR_MS - 1)
     const again = feedPayload<ProcessScreenFeedData>(await call(ENGINE_SCREEN_PROCESS_DATA, args))
 
     expect(read).toBe(1)

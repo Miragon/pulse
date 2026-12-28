@@ -5,8 +5,12 @@ import type { Client } from "@miragon/pulse-c7-client"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { EngineRequestError } from "./engine-error.js"
-import type { Camunda7, Floor } from "./floor.js"
-import type { ResolvedContractEngine } from "./resolve-engine.js"
+import { type Camunda7, floor, type Floor, type Reading } from "./floor.js"
+import {
+  type EngineRegistry,
+  resolveRuntimeEngine,
+  type ResolvedContractEngine,
+} from "./resolve-engine.js"
 
 export const T0 = Date.UTC(2026, 11, 1)
 
@@ -57,6 +61,17 @@ export const CANCELLED = cancellation()
 export const refused = (status: number): Promise<never> => Promise.reject(failure("http", status))
 export const missing = (): Promise<never> =>
   Promise.reject(failure("http", 404, "InvalidRequestException"))
+
+/** Asks a floor of the engine `registry` names `id`, which answers how often that engine was read. */
+export function readsOf(registry: EngineRegistry): (id: string) => Promise<number> {
+  const reads = new Map<string, number>()
+  const counted = floor(({ engine: { engineId } }: Reading) => {
+    const read = (reads.get(engineId) ?? 0) + 1
+    reads.set(engineId, read)
+    return Promise.resolve(read)
+  })
+  return (id) => counted(resolveRuntimeEngine(id, registry))
+}
 
 /** Whether `floor` keeps its answer of no arguments on `engine` at `seconds` past `T0`. */
 export function keepsAt<On extends Camunda7 | ResolvedContractEngine>(

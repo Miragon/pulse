@@ -19,7 +19,8 @@ import {
   type ToolRegistrar,
 } from "@miragon/pulse-widget-shell/server"
 import { FakeEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
-import { createOwnerCache, dropAfterWrite, engineClientKey } from "./per-engine.js"
+import { readsOf } from "./floor.test-support.js"
+import { dropAfterWrite } from "./per-engine.js"
 import { clusterWriteError } from "./runtime-errors.js"
 import {
   createEngineRegistry,
@@ -145,30 +146,19 @@ describe("after a write on a cluster", () => {
     handler: () => Promise.resolve("ran"),
   })
 
-  const floorAWriteDrops = () =>
-    createOwnerCache<number>({ maxEntries: 8, maxCallers: 1, shared: true, dropOnWrite: true })
-
   it("drops the cluster's floors for every caller, and keeps them after a read and elsewhere", async () => {
     const { registry } = clusters(true)
-    const cluster = registry.backends.get("open")
-    const c7 = registry.backends.get("c7")
-    if (cluster === undefined || c7?.dialect !== "c7") throw new Error("no such engines")
-    const floor = floorAWriteDrops()
-    const reads = { cluster: 0, c7: 0 }
-    const count = () => floor(cluster, "counts", () => Promise.resolve(++reads.cluster))
-    const counted = () =>
-      floor(engineClientKey(c7.client), "counts", () => Promise.resolve(++reads.c7))
+    const reads = readsOf(registry)
+    const counts = () => Promise.all([reads("open"), reads("c7")])
     const tools = registerOn(registry, tool("any_read", true), tool("any_write", false))
     const call = (name: string) => tools.get(name)?.handler(registry, { engine: "open" })
 
-    await Promise.all([count(), counted()])
+    await counts()
     await call("any_read")
-    await Promise.all([count(), counted()])
-    expect(reads).toEqual({ cluster: 1, c7: 1 })
+    expect(await counts()).toEqual([1, 1])
 
     await call("any_write")
-    await Promise.all([count(), counted()])
-    expect(reads).toEqual({ cluster: 2, c7: 1 })
+    expect(await counts()).toEqual([2, 1])
   })
 
   /** The token request that got no answer, whose own outcome is unknown, before any write left. */
@@ -184,11 +174,7 @@ describe("after a write on a cluster", () => {
     ["keeps them after one that never got its token", false, noToken, 1],
   ])("%s, and fails as the write did", async (_, mayHaveApplied, cause, readsAfter) => {
     const { registry } = clusters(true)
-    const cluster = registry.backends.get("open")
-    if (cluster === undefined) throw new Error("no such cluster")
-    const floor = floorAWriteDrops()
-    let reads = 0
-    const count = () => floor(cluster, "counts", () => Promise.resolve(++reads))
+    const reads = readsOf(registry)
     // As a cluster's write tool throws it: c8-core's error is the cause of the tool's.
     const failure = clusterWriteError(
       new C8WriteError("unreachable", "no answer", { mayHaveApplied, cause }),
@@ -198,26 +184,24 @@ describe("after a write on a cluster", () => {
       handler: () => Promise.reject(failure as Error),
     })
 
-    await count()
+    await reads("open")
     await expect(tools.get("any_write")?.handler(registry, { engine: "open" })).rejects.toBe(
       failure,
     )
-    await count()
-    expect(reads).toBe(readsAfter)
+    expect(await reads("open")).toBe(readsAfter)
   })
 
   it("takes a call for under way from its handler's start, not from its first read", async () => {
     const { registry } = clusters(true)
     const cluster = registry.backends.get("open")
     if (cluster === undefined) throw new Error("no such cluster")
-    const floor = floorAWriteDrops()
-    let reads = 0
+    const reads = readsOf(registry)
     const meanwhile = vi.fn()
     const read = {
       ...tool("any_read", true),
       handler: async () => {
         meanwhile()
-        return String(await floor(cluster, "counts", () => Promise.resolve(++reads)))
+        return String(await reads("open"))
       },
     }
     const tools = registerOn(registry, read)

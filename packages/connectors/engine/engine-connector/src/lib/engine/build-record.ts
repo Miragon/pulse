@@ -2,17 +2,18 @@
 /// <reference types="node" />
 
 /**
- * What the answer under way stands on: the record a floor or a view (floor.ts, `createHeldCache` of
- * per-engine.ts) opens around the build it runs, on which every read inside notes itself, however
- * deep, without being handed it (asynchronous context). It tells the two facts a kept answer hangs
- * on: when its oldest read was sent, and whether a part of it is missing. On it note
+ * What the answer under way stands on: the record a floor or a view (floor.ts), or a cache beside
+ * the floors (`createHeldCache` of per-engine.ts), opens around the build it runs, on which every
+ * read inside notes itself, however deep, without being handed it (asynchronous context). It tells
+ * the two facts a kept answer hangs on: when its oldest read was sent, and whether a part of it is
+ * missing. On it note
  *
  * - every answer a floor gave the build, read now, joined, kept by a call long over or peeked at:
  *   its own age and its own gap, and every read of a floor that failed (`asks`, `took`);
  * - every read of the engine contract through the call's runtime (`partOf` of runtime-parts.ts), as
  *   it fails (`waitsOn`), and the counts another part of the call read that it may take (`shares`);
- * - every enrichment the build does without (`enrichment` of floor.ts and of
- *   data/contract/enrichment.ts, `optional` of data/engine-reads.ts), as its read fails (`waitsOn`);
+ * - every enrichment the build does without (`enrichment` of floor.ts), as its read fails
+ *   (`waitsOn`), and a part its builder names as missing that no read tells of (`misses`);
  * - every request as it leaves for an engine (`sends`, `SERVER_PLATFORM` of credentials.ts), so a
  *   read through the engine's client alone counts for the time an answer shows (`asOld`).
  *
@@ -202,10 +203,19 @@ export class BuildRecord {
     )
   }
 
+  /**
+   * The build misses a part none of its reads tells of: a board that is not final
+   * (data/board-reads.ts), a process screen that names a part it did not read
+   * (data/screens/process-screen-data.ts).
+   */
+  misses(): void {
+    this.missed = true
+  }
+
   /** The build took a floor's answer, `ageless` where it only identifies something (`asks`). */
   took({ at, whole }: Built<unknown>, ageless: boolean): void {
     if (!ageless) this.oldest = Math.min(this.oldest, at)
-    if (!whole) this.missed = true
+    if (!whole) this.misses()
   }
 
   /** The build reads through `counts`, a part of the call's runtime that may hand it older ones. */
@@ -250,7 +260,7 @@ export class BuildRecord {
     if (this.cancelledBy(error)) return
     const keptSince = keptFailures.get(error as object)
     if (keptSince !== undefined) this.oldest = Math.min(this.oldest, keptSince)
-    else if (!isMissingResource(error)) this.missed = true
+    else if (!isMissingResource(error)) this.misses()
   }
 
   /** Whether `error` is the caller's cancellation, which the build then fails with. */
@@ -292,4 +302,17 @@ export class BuildRecord {
   private whole(): boolean {
     return this.answersFailure || (!this.missed && this.out.size === 0)
   }
+}
+
+/** The answer of `read` for the build that asks, which learns its age, unless `ageless`, and its gap. */
+export function told<T, V>(
+  read: Promise<Built<T>>,
+  valueOf: (value: T) => V,
+  ageless = false,
+): Promise<V> {
+  BuildRecord.current()?.asks(read, ageless)
+  const answer = read.then(({ value }) => valueOf(value))
+  // A build that failed before it waited on this read leaves its failure to nobody.
+  answer.catch(() => undefined)
+  return answer
 }

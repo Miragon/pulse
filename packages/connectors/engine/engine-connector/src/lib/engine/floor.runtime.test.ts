@@ -1,8 +1,8 @@
 /**
- * The runtime a floor and a view read an engine through (floor.ts), and floors of both forms over
- * each other. The outermost build under way holds one runtime an engine, a cluster's builds each a
- * part of it, so what one read of the cluster the others do not read again; it goes with that
- * build, so a call that wrote reads anew after its write.
+ * The runtime a floor and a view read an engine through (floor.ts), and a floor and a cache beside
+ * the floors over each other. The outermost build under way holds one runtime an engine, a
+ * cluster's builds each a part of it, so what one read of the cluster the others do not read again;
+ * it goes with that build, so a call that wrote reads anew after its write.
  */
 
 import { setFlagsFromString } from "node:v8"
@@ -120,7 +120,7 @@ describe("the runtime the builds under way share", () => {
     expect(keepsAt(later, engine, 30)).toBe(false)
   })
 
-  it("dates an old cache's answer by the count its build took through a part taken before", async () => {
+  it("dates a cache's answer by the count its build took through a part taken before", async () => {
     const { engine, sent } = cluster()
     const cache = createOwnerCache<Date>({ maxEntries: 1, maxCallers: 1, ttlMs: 30_000 })
     const peeked = () => cache.peek(engine.backend, "a")
@@ -238,7 +238,7 @@ describe("once a build ended, though a floor keeps what it read", () => {
   })
 })
 
-describe("a floor and a cache of the constructor it replaces, one over the other", () => {
+describe("a floor and a cache beside the floors, one over the other", () => {
   /** Both forms of one that keeps what `read` answers, asked and looked at alike. */
   const FORMS = {
     floor: (read: () => Promise<unknown>) => {
@@ -246,12 +246,7 @@ describe("a floor and a cache of the constructor it replaces, one over the other
       return { ask: kept, peek: kept.peek }
     },
     cache: (read: () => Promise<unknown>) => {
-      const kept = createOwnerCache<unknown>({
-        maxEntries: 8,
-        maxCallers: 4,
-        ttlMs: 30_000,
-        dropOnWrite: true,
-      })
+      const kept = createOwnerCache<unknown>({ maxEntries: 8, maxCallers: 4, ttlMs: 30_000 })
       return {
         ask: ({ backend }: ResolvedContractEngine) => kept(backend, "a", read),
         peek: ({ backend }: ResolvedContractEngine) => kept.peek(backend, "a"),
@@ -290,23 +285,6 @@ describe("a floor and a cache of the constructor it replaces, one over the other
       await outer.ask(engine)
 
       expect(outer.peek(engine)).toBeUndefined()
-    })
-
-    it("goes with it after a write, also one that came while it was read", async () => {
-      const { engine } = clusterOver()
-      const inner = FORMS[below](() => Promise.resolve(1))
-      const outer = FORMS[above](() => inner.ask(engine))
-      await outer.ask(engine)
-      dropAfterWrite(engine.backend)
-      expect([outer.peek(engine), inner.peek(engine)]).toEqual([undefined, undefined])
-
-      const writes = FORMS[above](async () => {
-        const read = await inner.ask(engine)
-        dropAfterWrite(engine.backend)
-        return read
-      })
-      await writes.ask(engine)
-      expect([writes.peek(engine), inner.peek(engine)]).toEqual([undefined, undefined])
     })
   })
 })

@@ -72,44 +72,26 @@ the page show the same numbers (`src/tools/screens.numbers.test.ts`).
 
 ## Expensive reads
 
-Root invariant 7 says what stands on a floor. A new floor is a `screenFloor`
-(`src/data/screens/screen-floor.ts`) or a cache of `src/lib/engine/per-engine.ts`; the tests here
-hold the existing ones, review a new one.
+Root invariant 7 says what stands on a floor. One is defined once, at module level, by how it reads:
+`floor(read, words)` of `src/lib/engine/floor.ts`, whose words its header and types explain. The
+same `read` kept nowhere is a `view` (a list's later page).
 
-- A cluster's floor is `shared`, since every caller reads it through the server's one client (a
-  board's reads and the XML cache are kept per caller). Never share a Camunda 7 engine's: with
-  passthrough auth the engine decides per token what a caller may read. `screenFloor` does both.
-- A floor learns two facts from its own build (`src/lib/engine/build-record.ts`, its test): its
-  answer ages from the oldest read it stands on, another floor's answer or a count another part of
-  the call read among them, and an answer that misses a part is kept for no one, even where the
-  engine refuses that part for good. A missing resource and the one failure kept (`keepFailure`, a
-  cluster's list of processes past its cap, which would fail again) are answers, no gaps.
-- It sees a gap only where the read that failed stands on a floor or goes through `optional`, or
-  through the contract `enrichment` (`src/data/honest-numbers.test.ts`). A failure a build catches
-  any other way it states by `keep`: a cluster's counts per element, a board and the process screen
-  do, so their `keep` is not redundant. `readAt` states an age no build knows, as the time a range
-  was fixed at.
-- A view names the older of its reads in its bar, which no floor does for it
-  (`src/data/statistics-floor.wire.test.ts`, `src/data/contract/shared-count-ages.test.ts`).
-- A floor whose answer only identifies something (a diagram, the process or the tenants a key names)
-  is `ageless`: what is built on it is no older for it. A further one is a decision
-  (`src/lib/engine/ageless-floors.test.ts`).
-- A read that waits its engine's turn whole (`createTurn`, `waitsTurn`: a Camunda 7 list by variable
-  conditions) answers every call that joins it meanwhile, and its 30 s run from its turn.
-- A floor whose answer a write changes takes `dropOnWrite`. A write the engine refused drops none.
-  One with an unknown outcome drops them once, so one the engine applies later shows only when the
-  next read's 30 s ran out. Once a write tool answered, or failed with its outcome unknown, these go
-  on its engine for every caller of that replica (`src/data/floors-after-write.wire.test.ts`,
-  `src/data/contract/cluster-floors.write.test.ts`), and the calls under way then share what
-  they go on to read among themselves alone
-  (`src/lib/engine/per-engine.calls-before-writes.test.ts`):
-  - on both dialects the health, the engine screen's processes, the process a list names, the
-    answers of `engine_process_stats` and `engine_activity_counts`, the first pages of the incident,
-    job and task lists and the cause list's reads;
-  - on Camunda 7 the definition statistics and the running counts per element;
-  - on a cluster its incident scans, causes, jobs and counts, and the tenants a key names.
-- These keep their 30 s after a write: the process screen, the instance lists, the variable names,
-  the search, the web app's verdict and a board.
+- `read` gets the engine, its runtime and its arguments, each field of which is in the key: hand it
+  what it reads, never a tool's whole input.
+- A floor learns from its own build (`src/lib/engine/build-record.ts`) what no author states: its
+  answer ages from the oldest read it stands on, to which the time it shows moves back, and one that
+  misses a part is kept for no one, even where the engine refuses that part for good.
+- `enrichment(read)` is the one way to do without a read that failed: under a bare catch a gap or
+  the caller's cancellation may go unseen.
+- A write that answered, or whose outcome is unknown, drops every floor of its engine for every
+  caller of that replica; one the engine refused drops none, and one it applies later shows only
+  when the next read's 30 s ran out. The calls under way then share what they go on to read among
+  themselves alone (`src/lib/engine/per-engine.calls-before-writes.test.ts`).
+- `outlivesWrites` keeps the 30 s through a write; which floors say so, and which are `ageless`, is
+  a decision (`src/data/floors-through-a-write.wire.test.ts`,
+  `src/lib/engine/ageless-floors.test.ts`).
+- A board, its reads and the XML cache stand on `src/lib/engine/per-engine.ts` itself, each saying
+  why; build no further floor there.
 - A read that sorts or sums the engine's history (the process flow's Throughput, kept an hour) goes
   through `oneAtATime`, one per engine, since it loads the engine's database.
 

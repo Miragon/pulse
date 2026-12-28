@@ -3,7 +3,7 @@
  * screen and its feed read the contract's task search and count over the server's own SDK wire
  * (`POST /task` sorted by creation and then by id, `GET /task/count`, each with the scope's
  * filters), its first page kept 30 s per caller and arguments, and a write tool that answered on
- * the engine drops it for every caller (`dropOnWrite`), so the model that claimed a task reads its
+ * the engine drops it for every caller, so the model that claimed a task reads its
  * assignee anew; a write the engine failed keeps it.
  */
 

@@ -37,13 +37,13 @@ import {
 import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { runtimeOf } from "../../lib/engine/engine-runtime.js"
+import { FLOOR_MS } from "../../lib/engine/floor.js"
 import { type RuntimeEngine, resolveRuntimeEngine } from "../../lib/engine/resolve-engine.js"
 import { engineConfigSchema, engineModule } from "../../module.js"
 import { createConfiguredEngineRegistry } from "../../plugin.js"
 import { ENGINE_SCREEN_PROCESSES_DATA } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import type { EngineScreenFeedData } from "./engine-screen-data.js"
-import { SCREEN_FLOOR_MS } from "./screen-floor.js"
 
 /** A recorded screen engine of a dialect, the profile the server reads it through and its web app. */
 interface Recorded {
@@ -145,7 +145,7 @@ describe.each([
 
     const first = feedPayload<EngineScreenFeedData>(await call())
     const seen = engine.seen.length
-    vi.advanceTimersByTime(SCREEN_FLOOR_MS - 1)
+    vi.advanceTimersByTime(FLOOR_MS - 1)
     const again = feedPayload<EngineScreenFeedData>(await call())
 
     expect(engine.seen).toHaveLength(seen)

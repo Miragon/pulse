@@ -351,10 +351,8 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
       `${CONNECTOR}/src/data/statistics-floor.ts`,
       `${CONNECTOR}/src/data/started-completed.ts`,
       `${CONNECTOR}/src/data/history-recorded.ts`,
-      `${CONNECTOR}/src/data/answer-parts.ts`,
       `${CONNECTOR}/src/data/screens/verdict-data.ts`,
       `${CONNECTOR}/src/data/screens/engine-screen-data.ts`,
-      `${CONNECTOR}/src/data/screens/screen-floor.ts`,
       // The screens it holds to C7_STATUS_SCREENS: their feeds (the screens package: below).
       `${CONNECTOR}/src/data/screens/process-screen-data.ts`,
       `${CONNECTOR}/src/data/screens/instance-screen-data.ts`,

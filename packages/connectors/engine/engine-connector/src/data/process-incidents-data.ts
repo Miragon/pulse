@@ -119,8 +119,7 @@ export async function buildProcessIncidentsData(
   options: ProcessIncidentsOptions,
 ): Promise<C7ProcessIncidentsData> {
   const key = options.processDefinitionKey
-  const nowMs = Date.now()
-  const [process, { rows: statistics, readAt }] = await Promise.all([
+  const [process, { rows: statistics }] = await Promise.all([
     // Primary: an unknown key or tenant is a not-found error, never a view of zeros.
     readCockpitProcess(client, key, options.tenantId),
     readStatistics(client),
@@ -160,8 +159,7 @@ export async function buildProcessIncidentsData(
     latestIncident: latestEngineDate(roots.map((r) => r.incidentTimestamp)),
     activities,
     siblingsWithIncidents,
-    // The older read's time: the statistics may answer from this caller's floor (30 s).
-    fetchedAt: new Date(Math.min(nowMs, readAt)).toISOString(),
+    fetchedAt: new Date().toISOString(),
     engineVendor: options.provider.branding.displayName,
   }
 }

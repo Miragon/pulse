@@ -1,6 +1,6 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { callerCacheKey } from "@miragon/pulse-widget-shell/server"
-import { BuildRecord, type Built } from "./build-record.js"
+import { BuildRecord, type Built, told } from "./build-record.js"
 import { intervalBefore, noteDrop } from "./calls-before-writes.js"
 import type { ResolvedContractEngine } from "./resolve-engine.js"
 import { cancellationOf } from "./runtime-errors.js"
@@ -35,10 +35,11 @@ function isCancelled(error: unknown): boolean {
   return cancellationOf(error) !== undefined
 }
 
-interface CallerCacheOptions {
+/** How any cache keeps: its bounds, its TTL and what stays. */
+interface CacheOptions<T> {
   /**
-   * Entries per owner and CALLER (per engine client for a caller cache); past it the caller's least
-   * recently used one goes, so one caller's reads never evict another's.
+   * Entries per owner and CALLER; past it the caller's least recently used one goes, so one
+   * caller's reads never evict another's.
    */
   maxEntries: number
   /**
@@ -60,28 +61,18 @@ interface CallerCacheOptions {
   ttlMs?: number
   /** The clock the TTL reads (tests pass their own). */
   now?: () => number
-}
-
-/** Answers `id` from the cache, or from `read` (which reaches the engine through `client`). */
-export interface CallerCache<T> {
-  (client: Client, id: string, read: () => Promise<T>): Promise<T>
-  /** This caller's kept answer of `id` while it answers, without reading (`HeldCache.peek`). */
-  readonly peek: (client: Client, id: string) => T | undefined
-}
-
-export interface OwnerCacheOptions<T> extends CallerCacheOptions {
   /**
-   * Whether a value that answered stays for the TTL; default: every one its build read whole
-   * (`BuildRecord`), and never one it did not. A value it refuses answers the calls that shared its
-   * read and goes then.
+   * Whether a value its build read whole stays; default: every one. A value it refuses answers the
+   * calls that shared its read and goes then, and leaves no gap in what is built on it: a board's
+   * count that is only a lower bound (data/board-floor.ts).
    */
   keep?: (value: T) => boolean
-  /**
-   * When a read the value holds was sent that its build's record cannot know: the time a range is
-   * fixed at, a read of the engine apart from any floor. The TTL runs from it where it is older than
-   * the oldest read the record knows. Default: none.
-   */
-  readAt?: (value: T) => number
+  /** A failure it keeps as an answer; default: none (`Outcome`). */
+  keepsFailure?: KeepsFailure
+}
+
+/** What a floor (floor.ts) says besides, by its words. */
+interface FloorCacheOptions<T> extends CacheOptions<T> {
   /**
    * Whether a write to its owner's engine drops every caller's entries of that owner
    * (`dropAfterWrite`), so the next read after it reads anew: a write that answered or may have
@@ -91,18 +82,10 @@ export interface OwnerCacheOptions<T> extends CallerCacheOptions {
   /**
    * Whether a read still out answers every call that asks meanwhile, however long it is out: for one
    * that waits its engine's turn, which a call repeated meanwhile would queue for again. Once it
-   * answered it ages as any other, from its turn where it took one (`createTurn`), so one that reads
-   * longer than the TTL is not kept. Default: no, a read out longer than the TTL answers no further
-   * call.
+   * answered it ages as any other, from its turn, so one that reads longer than the TTL is not
+   * kept. Default: no, a read out longer than the TTL answers no further call.
    */
   waitsTurn?: boolean
-  /**
-   * Whether an answer only identifies something (a definition's diagram, the process a key names):
-   * what is built on it is no older for it, and a build that does without it where it fails misses a
-   * part only if it says so (`optional`, `enrichment`). Its own TTL runs as any other's. A further
-   * such floor is a decision (`ageless-floors.test.ts`). Default: no.
-   */
-  ageless?: boolean
   /**
    * Whether every caller shares the owner's entries, as one caller that keeps the owner's whole
    * bound (`maxEntries` × `maxCallers`): for an engine every caller reads through the server's one
@@ -110,6 +93,36 @@ export interface OwnerCacheOptions<T> extends CallerCacheOptions {
    * same answer again. Default: no, each caller keeps its own.
    */
   shared?: boolean
+}
+
+/** What a cache beside the floors says besides (`createHeldCache`). */
+interface HeldCacheOptions<T> extends CacheOptions<T> {
+  /**
+   * Whether an answer only identifies something (a definition's diagram): what is built on it is no
+   * older for it, and a build that does without it where it fails misses a part only if it says so
+   * (`enrichment` of floor.ts). Its own TTL runs as any other's. A further such cache is a decision
+   * (`ageless-floors.test.ts`). Default: no.
+   */
+  ageless?: boolean
+}
+
+/**
+ * What a read gave its cache: its answer, or a failure the cache keeps as one (owner decision Q1 of
+ * #941). A Camunda 8 cluster's list of processes past its cap of 10,000 rows fails again on every
+ * read until the cluster holds fewer, each read sending its 20 pages of statistics anew, so a call
+ * within the list's 30 s fails with it and sends nothing. A kept failure holds its caller's place as
+ * an answer does, ages from the oldest read it stands on and goes as one goes. Any other (a
+ * network's, a 5xx, a 401) is not kept, so the next call reads anew.
+ */
+export type Outcome<T> = { readonly answer: T } | { readonly failure: unknown }
+
+/** Whether a cache keeps a read's failure. */
+export type KeepsFailure = (error: unknown) => boolean
+
+/** The answer of `outcome`, or the failure it kept, thrown. */
+export function answerOf<T>(outcome: Outcome<T>): T {
+  if ("failure" in outcome) throw outcome.failure
+  return outcome.answer
 }
 
 /** Answers `id` of `owner` from the cache, or from `read`. */
@@ -120,13 +133,13 @@ export interface OwnerCache<T> {
 }
 
 interface Entry<T> {
-  read: Promise<Built<T>>
+  read: Promise<Built<Outcome<T>>>
   at: number
 }
 
 /** An entry whose read answered and stays, with its answer. */
 interface Kept<T> extends Entry<T> {
-  readonly built: Built<T>
+  readonly built: Built<Outcome<T>>
 }
 
 /**
@@ -183,7 +196,7 @@ function trim(map: Map<unknown, unknown>, max: number): void {
   }
 }
 
-/** One read of a held cache (`createHeldCache`): its answer, and how to take it off the cache. */
+/** One read of a cache: its answer, and how to take it off the cache. */
 export interface HeldRead<T> {
   readonly read: Promise<T>
   /**
@@ -192,7 +205,7 @@ export interface HeldRead<T> {
    * nowhere, while the calls that share it still wait on it. For a read its caller gave up on while
    * it is out (a board's deadline cut it).
    */
-  release(): void
+  readonly release: () => void
 }
 
 /** Answers `id` of `owner` from the cache, or from `read`, with the handle that releases it. */
@@ -220,9 +233,9 @@ const releaseOf =
 function joined<T>(
   hit: Entry<T>,
   release: () => void,
-  again: () => HeldRead<Built<T>>,
-): HeldRead<Built<T>> {
-  let retried: HeldRead<Built<T>> | undefined
+  again: () => HeldRead<Built<Outcome<T>>>,
+): HeldRead<Built<Outcome<T>>> {
+  let retried: HeldRead<Built<Outcome<T>>> | undefined
   return {
     read: hit.read.catch((error: unknown) => {
       if (!isCancelled(error)) throw error
@@ -328,24 +341,63 @@ function keepAnswer<T>(
 /** A read as a cache runs it, on the record of its own build. */
 type RecordedRead<T> = (record: BuildRecord) => Promise<T>
 
-/** What a cache keeps: each answer as its build's record knows it (`BuildRecord`). */
-export interface BuiltCache<T> {
-  (owner: object, id: string, read: RecordedRead<T>): HeldRead<Built<T>>
-  readonly peek: (owner: object, id: string) => Built<T> | undefined
+/**
+ * The outcome of `read`, the time its answer names that of its oldest read; a failure `keepsFailure`
+ * refuses fails it. A kept one is all its build answers, and no gap of a build that does without it
+ * (`BuildRecord.answersWith`).
+ */
+async function outcomeOf<T>(
+  read: RecordedRead<T>,
+  record: BuildRecord,
+  keepsFailure: KeepsFailure | undefined,
+): Promise<Outcome<T>> {
+  try {
+    return { answer: record.asOld(await read(record)) }
+  } catch (error: unknown) {
+    if (keepsFailure?.(error) !== true) throw error
+    record.answersWith(error)
+    return { failure: error }
+  }
 }
 
-/** The reads a floor (floor.ts) and `createHeldCache` keep, before a build that asks notes them. */
+/** What a cache keeps: each outcome as its build's record knows it (`BuildRecord`). */
+interface BuiltCache<T> {
+  (owner: object, id: string, read: RecordedRead<T>): HeldRead<Built<Outcome<T>>>
+  readonly peek: (owner: object, id: string) => Built<Outcome<T>> | undefined
+}
+
+/**
+ * Reads kept per owner (an engine client's interceptors, a cluster's backend, a board, whatever the
+ * reads belong to) and per CALLER: under passthrough auth the engine decides per token what a caller
+ * may read (with `shared`, every caller as one, for an engine that answers every caller alike).
+ * Each caller's entries have a bound of their own (`maxEntries`), and an owner keeps its
+ * `maxCallers` most recently active callers, so one caller's reads never evict another's.
+ * Concurrent calls share one read; a failed read is not kept but where `keepsFailure` keeps it, and
+ * neither is a value `keep` refuses, nor a read its call released while it was out
+ * (`HeldRead.release`), and a caller whose reads were none of them kept takes no caller's place. A
+ * shared read runs on the signal of the call that started it: when THAT call is cancelled, the read
+ * is dropped and a joiner reads again through its own view, so only its own cancellation fails it.
+ * With `dropOnWrite`, a write to the owner's engine drops the owner's entries of every caller
+ * (`dropAfterWrite`): a read in flight then answers its callers and is kept no longer, and the calls
+ * under way share their later reads among themselves alone.
+ *
+ * Every read runs on a record of its own (`BuildRecord`), from which the cache learns two facts no
+ * author states: an answer's TTL runs from the oldest read it stands on, another cache's answer
+ * among them, and an answer that misses a part is kept for no one. Where such a read asks a cache in
+ * its turn, that one's answer tells it its own age and gap, so both hold however deep reads build on
+ * reads.
+ */
 export function createBuiltCache<T>({
   maxEntries,
   maxCallers,
   ttlMs = Infinity,
   now = () => Date.now(),
   keep = () => true,
-  readAt = () => Infinity,
+  keepsFailure,
   dropOnWrite = false,
   waitsTurn = false,
   shared = false,
-}: OwnerCacheOptions<T>): BuiltCache<T> {
+}: FloorCacheOptions<T>): BuiltCache<T> {
   const entriesNow = entriesPerCall<T>(dropOnWrite)
   const bounds = { entries: maxEntries, max: maxCallers }
   const answers = (entry: Entry<T> | undefined): entry is Entry<T> =>
@@ -353,12 +405,7 @@ export function createBuiltCache<T>({
   const expiry: Expiry<T> = { ttlMs, now, answers }
   // The calls that name no caller share "" already, which keeps the owner's whole bound.
   const callerOf = shared ? () => "" : callerCacheKey
-  // Async, so even a synchronous failure reaches the callers as a rejection.
-  const buildOf = async (read: RecordedRead<T>): Promise<Built<T>> => {
-    const built = await BuildRecord.around(async (record) => record.asOld(await read(record)), now)
-    return { ...built, at: Math.min(built.at, readAt(built.value)) }
-  }
-  const held = (owner: object, id: string, read: RecordedRead<T>): HeldRead<Built<T>> => {
+  const held = (owner: object, id: string, read: RecordedRead<T>): HeldRead<Built<Outcome<T>>> => {
     const caller = callerOf()
     const entries = entriesNow(owner)
     const kept = entries.kept.get(caller)?.get(id)
@@ -375,20 +422,24 @@ export function createBuiltCache<T>({
     if (answers(out)) {
       return joined(out, releaseOf(entries.out, slot, out), () => held(owner, id, read))
     }
-    const entry: Entry<T> = { at: waitsTurn ? Infinity : now(), read: buildOf(read) }
+    const entry: Entry<T> = {
+      at: waitsTurn ? Infinity : now(),
+      read: BuildRecord.around((record) => outcomeOf(read, record, keepsFailure), now),
+    }
     entries.out.set(slot, entry)
     const release = releaseOf(entries.out, slot, entry)
     entry.read.then((built) => {
       const answer: Kept<T> = { read: entry.read, at: built.at, built }
       const stands = entries.out.get(slot) === entry && !entries.dropped && answers(answer)
       release()
-      if (!stands || !built.whole || !keep(built.value)) return
+      if (!stands || !built.whole) return
+      if ("answer" in built.value && !keep(built.value.answer)) return
       dropExpired(entries, expiry)
       keepAnswer(entries.kept, { caller, id, kept: answer }, bounds)
     }, release)
     return { read: entry.read, release }
   }
-  const peek = (owner: object, id: string): Built<T> | undefined => {
+  const peek = (owner: object, id: string): Built<Outcome<T>> | undefined => {
     const kept = entriesNow(owner).kept.get(callerOf())?.get(id)
     return answers(kept) ? kept.built : undefined
   }
@@ -396,75 +447,36 @@ export function createBuiltCache<T>({
 }
 
 /**
- * Reads kept per owner (an engine client's interceptors, a board, whatever the reads belong to)
- * and per CALLER: under passthrough auth the engine decides per token what a caller may read (with
- * `shared`, every caller as one, for an engine that answers every caller alike).
- * Each caller's entries have a bound of their own (`maxEntries`), and an owner keeps its
- * `maxCallers` most recently active callers, so one caller's reads never evict another's.
- * Concurrent calls share one read; a failed read is not kept, and neither is a value `keep`
- * refuses, nor a read its call released while it was out (`HeldRead.release`), and a caller whose
- * reads were none of them kept takes no caller's place. A shared read runs on the signal of the
- * call that started it: when THAT call is cancelled, the read is dropped and a joiner reads again
- * through its own view, so only its own cancellation fails it. With `dropOnWrite`, a write to the
- * owner's engine drops the owner's entries of every caller (`dropAfterWrite`): a read in flight
- * then answers its callers and is kept no longer, and the calls under way share their later reads
- * among themselves alone.
- *
- * Every read runs on a record of its own (`BuildRecord`), from which the cache learns two facts no
- * author states: an answer's TTL runs from the oldest read it stands on, another cache's answer
- * among them, and an answer that misses a part is kept for no one. Where such a read asks a cache in
- * its turn, that one's answer tells it its own age and gap, so both hold however deep reads build on
- * reads. `readAt` and `keep` state what a record cannot know: the older time counts, and an answer
- * stays where both keep it.
+ * Reads kept beside the floors (floor.ts), which keep theirs through a write on an engine: a board's
+ * and a definition's diagram, each saying there why it is no `floor`. A build that asks one learns
+ * its answer's age and gap as a floor's.
  */
-export function createHeldCache<T>(options: OwnerCacheOptions<T>): HeldCache<T> {
-  const { ageless = false } = options
+export function createHeldCache<T>({
+  ageless = false,
+  ...options
+}: HeldCacheOptions<T>): HeldCache<T> {
   const cached = createBuiltCache(options)
   const held = (owner: object, id: string, read: () => Promise<T>): HeldRead<T> => {
-    const built = cached(owner, id, read)
-    BuildRecord.current()?.asks(built.read, ageless)
-    const answer = built.read.then(({ value }) => value)
-    // A build that failed before it waited on this read leaves its failure to nobody.
-    answer.catch(() => undefined)
-    return {
-      read: answer,
-      release: () => {
-        built.release()
-      },
-    }
+    const { read: built, release } = cached(owner, id, read)
+    return { read: told(built, answerOf, ageless), release }
   }
   const peek = (owner: object, id: string): T | undefined => {
     const built = cached.peek(owner, id)
-    if (built === undefined) return undefined
+    if (built === undefined || "failure" in built.value) return undefined
     BuildRecord.current()?.took(built, ageless)
-    return built.value
+    return built.value.answer
   }
   return Object.assign(held, { peek })
 }
 
 /** Reads kept per owner and per caller (`createHeldCache`, without the handle). */
-export function createOwnerCache<T>(options: OwnerCacheOptions<T>): OwnerCache<T> {
+export function createOwnerCache<T>(options: HeldCacheOptions<T>): OwnerCache<T> {
   const held = createHeldCache(options)
   return Object.assign(
     (owner: object, id: string, read: () => Promise<T>) => held(owner, id, read).read,
-    {
-      peek: held.peek,
-    },
+    { peek: held.peek },
   )
 }
-
-/** Reads kept per engine client and per caller (`createOwnerCache`, the client its owner). */
-export function createCallerCache<T>(options: OwnerCacheOptions<T>): CallerCache<T> {
-  const cached = createOwnerCache<T>(options)
-  return Object.assign(
-    (client: Client, id: string, read: () => Promise<T>) =>
-      cached(engineClientKey(client), id, read),
-    { peek: (client: Client, id: string) => cached.peek(engineClientKey(client), id) },
-  )
-}
-
-/** A turn on the engine behind `client` for `read` (`createGate`). */
-type Gate = <T>(client: Client, read: () => Promise<T>) => Promise<T>
 
 /**
  * A turn on the configured engine `owner` stands for (`runtimeEngineKey`: a Camunda 7 engine's
@@ -494,28 +506,12 @@ export function createOwnerGate(): OwnerGate {
   }
 }
 
-/** A gate of its own over Camunda 7 engines (`createOwnerGate`), each keyed on its client. */
-export function createGate(): Gate {
-  const gate = createOwnerGate()
-  return (client, read) => gate(engineClientKey(client), read)
-}
+/** The gate of `oneAtATime`, on each Camunda 7 engine's client. */
+const singleReads = createOwnerGate()
 
 /**
- * A gate of its own (`createGate`) for whole reads of a cache made with `waitsTurn`, each of which
- * sends nothing before its turn: the read begins as its turn comes, so its answer is as old as its
- * reading and no older for its wait.
+ * The turn of a single read that sorts or sums the engine's history: the process flow's Throughput
+ * statistics and a process's numbers' median and P90 ranks.
  */
-export function createTurn(): Gate {
-  const gate = createGate()
-  return (client, read) =>
-    gate(client, () => {
-      BuildRecord.current()?.begins()
-      return read()
-    })
-}
-
-/**
- * The gate of the single reads that sort or sum the engine's history (`createGate`): the process
- * flow's Throughput statistics and a process's numbers' median and P90 ranks.
- */
-export const oneAtATime: Gate = createGate()
+export const oneAtATime = <T>(client: Client, read: () => Promise<T>): Promise<T> =>
+  singleReads(engineClientKey(client), read)

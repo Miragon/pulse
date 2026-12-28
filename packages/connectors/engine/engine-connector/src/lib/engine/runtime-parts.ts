@@ -52,24 +52,12 @@ function callRuntimeOf(engine: Resolved): ProcessRuntime {
 }
 
 /**
- * The runtime a part of a call reads `engine` through: a cluster's part of its own
- * (`clusterPartOf`) of `runtime` where the call hands it one, else of the one the builds under way
- * share (`callRuntimeOf`), each of its reads told to the build that asks for it (`watched`). The
- * part shares what the call read and reads once itself a read another part sent that failed, as it
- * would through a runtime of its own. Any other runtime the call hands on is as it is.
+ * The runtime a part of a call reads `engine` through: of the one the builds under way share
+ * (`callRuntimeOf`), on a cluster a part of its own (`clusterPartOf`), each of its reads told to the
+ * build that asks for it (`watched`). The part shares what the call read and reads once itself a
+ * read another part sent that failed, as it would through a runtime of its own.
  */
-export function partOf(engine: Resolved, runtime?: ProcessRuntime): ProcessRuntime {
-  const call = runtime ?? callRuntimeOf(engine)
-  if (call instanceof C8Runtime) return clusterPartOf(call)
-  return runtime ?? watched(call)
-}
-
-/**
- * When the oldest count `runtime` took from another part of its call was sent, a cluster's part
- * (`C8Runtime.sharedSince`); never (`Infinity`) where it took none. What the part built names that
- * time where it is older than its own start, and its floor ages from it (this package's CLAUDE.md:
- * a view names the older of its reads), never from its own later start.
- */
-export function sharedSince(runtime: ProcessRuntime): number {
-  return runtime instanceof C8Runtime ? runtime.sharedSince() : Infinity
+export function partOf(engine: Resolved): ProcessRuntime {
+  const call = callRuntimeOf(engine)
+  return call instanceof C8Runtime ? clusterPartOf(call) : watched(call)
 }

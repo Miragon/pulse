@@ -6,14 +6,14 @@
  * board's floor per engine, caller, read and arguments (`board-floor.ts`) when the build keeps them,
  * the diagram's XML through the one XML cache (`diagramXmlOf`, kept for good per engine and caller).
  * The builder turns a failed read, or one its deadline per engine cut, into a number left out: each
- * failure is a gap of the build, so one that missed a read is never kept (`board-data.ts`), and the
- * log holds the reads still out, so the ones the deadline cut leave the floor as the build ends
- * (`leaveFloor`).
+ * failure is a gap of the build (`orMissed`), so one that missed a read is never kept
+ * (`board-data.ts`), and the log holds the reads still out, so the ones the deadline cut leave the
+ * floor as the build ends (`leaveFloor`).
  */
 
 import type { BoardReads } from "@miragon/pulse-board/builder"
+import { BuildRecord } from "../lib/engine/build-record.js"
 import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
-import { enrichment } from "../lib/engine/floor.js"
 import type { HeldRead } from "../lib/engine/per-engine.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
 import { partOf } from "../lib/engine/runtime-parts.js"
@@ -25,20 +25,15 @@ export type ReadLog = Set<HeldRead<unknown>>
 /** A log of a build that has read nothing yet. */
 export const newReadLog = (): ReadLog => new Set()
 
-/** Leaves the build under way a gap its record cannot tell by itself, so it is kept for no one. */
-export async function leaveGap(): Promise<void> {
-  await enrichment(Promise.reject(new Error("The board is not final.")))
-}
-
 /**
  * `read` for the builder, whose failure leaves the build a gap whatever failed: a diagram, whose
  * cache tells of none, a resource gone since and the failure a floor keeps leave a number out too.
  */
-async function told<T>(read: Promise<T>): Promise<T> {
+async function orMissed<T>(read: Promise<T>): Promise<T> {
   try {
     return await read
   } catch (error) {
-    await leaveGap()
+    BuildRecord.current()?.misses()
     throw error
   }
 }
@@ -47,7 +42,7 @@ async function told<T>(read: Promise<T>): Promise<T> {
 async function logged<T>(log: ReadLog, held: HeldRead<T>): Promise<T> {
   log.add(held)
   try {
-    return await told(held.read)
+    return await orMissed(held.read)
   } finally {
     log.delete(held)
   }
@@ -80,13 +75,15 @@ export function boardReadsOf(
   const read =
     <Args extends readonly unknown[], T>({ kept, now }: BoardRead<Args, T>) =>
     async (...args: Args): Promise<T> =>
-      reading === "now" ? told(now(runtime, ...args)) : logged(log, kept(engine, runtime, ...args))
+      reading === "now"
+        ? orMissed(now(runtime, ...args))
+        : logged(log, kept(engine, runtime, ...args))
   return {
     describeEngine: read(BOARD_READS.describeEngine),
     listDefinitions: read(BOARD_READS.listDefinitions),
     countInstances: read(BOARD_READS.countInstances),
     searchInstances: read(BOARD_READS.searchInstances),
-    getDiagramXml: async (id) => (await told(diagramXmlOf(engine, id, diagrams))) ?? undefined,
+    getDiagramXml: async (id) => (await orMissed(diagramXmlOf(engine, id, diagrams))) ?? undefined,
     getElementStatistics: read(BOARD_READS.getElementStatistics),
     searchIncidents: read(BOARD_READS.searchIncidents),
   }
