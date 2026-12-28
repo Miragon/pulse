@@ -1,9 +1,9 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import { bpmnActivityIds } from "../lib/bpmn/bpmn-parse.js"
+import { enrichment } from "../lib/engine/floor.js"
 import type { DefinitionInfo } from "./definition-info.js"
 import { fetchDefinitionXml } from "./definition-info.js"
-import { optional } from "./engine-reads.js"
 
 export interface DiagramPlacement {
   /** Its name in the drawn diagram; null when the diagram does not name it or is unreadable. */
@@ -14,7 +14,7 @@ export interface DiagramPlacement {
 
 /** The drawn version's XML: enrichment, so an unreadable diagram names nothing, never fails the view. */
 export function readDiagramXml(client: Client, diagram: DefinitionInfo): Promise<string | null> {
-  return diagram.id ? optional(fetchDefinitionXml(client, diagram.id)) : Promise.resolve(null)
+  return diagram.id ? enrichment(fetchDefinitionXml(client, diagram.id)) : Promise.resolve(null)
 }
 
 /** Where the latest diagram puts each element the counts name: its name, and whether it is drawn. */

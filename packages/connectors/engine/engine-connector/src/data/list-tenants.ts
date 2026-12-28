@@ -9,6 +9,7 @@
  */
 
 import type { Client } from "@miragon/pulse-c7-client"
+import { enrichment } from "../lib/engine/floor.js"
 import type { ListTenant } from "../view-models.js"
 import { readCockpitProcess } from "./cockpit-process.js"
 import {
@@ -20,7 +21,6 @@ import {
   fetchLatestDefinition,
   nameUnnamedDefinitions,
 } from "./definition-info.js"
-import { optional } from "./engine-reads.js"
 import type { RawInstance } from "./instance-list-reads.js"
 
 /** A tenant as a payload names it: only where there is one. */
@@ -117,7 +117,7 @@ function versionsOf(
   rows: readonly RawInstance[],
 ): Promise<ReadonlyMap<string, DefinitionById> | null> {
   if (rows.length === 0) return Promise.resolve(null)
-  return optional(
+  return enrichment(
     fetchDefinitionsById(
       client,
       rows.map((row) => row.definitionId),

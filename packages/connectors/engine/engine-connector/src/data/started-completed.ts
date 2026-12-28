@@ -1,7 +1,8 @@
 import type { Client } from "@miragon/pulse-c7-client"
 import { toEngineDate } from "@miragon/pulse-c7-core"
 import { getHistoricProcessInstancesCount } from "@miragon/pulse-c7-client/sdk"
-import { countOf, optional } from "./engine-reads.js"
+import { enrichment } from "../lib/engine/floor.js"
+import { countOf } from "./engine-reads.js"
 import { recordsHistory } from "./history-recorded.js"
 
 /** The instances the history counts as started and as completed in a window. */
@@ -18,7 +19,7 @@ function countHistoric(
   client: Client,
   query: { startedAfter: string } | { finishedAfter: string },
 ): Promise<number | null> {
-  return optional(getHistoricProcessInstancesCount({ client, query }).then(countOf), client)
+  return enrichment(getHistoricProcessInstancesCount({ client, query }).then(countOf))
 }
 
 /**

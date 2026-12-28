@@ -247,7 +247,7 @@ describe("engine_process_stats' floor", () => {
     expect(engine.requests.length).toBeGreaterThan(reads)
   })
 
-  it("shares a build waiting its turn however long it waits, its 30 s from its asOf", async () => {
+  it("shares a build waiting its turn however long it waits, its 30 s from its turn", async () => {
     const world = statsWorld()
     let builds = 0
     let repeat: Promise<ProcessStatsData> | undefined
@@ -267,6 +267,14 @@ describe("engine_process_stats' floor", () => {
     // The repeat shared the second build while it waited: two ranges, two builds.
     expect(await repeat).toEqual(second)
     expect(builds).toBe(2)
+    // Its reads were sent as its turn came, 31 s after its call, whose now it still names.
+    expect(second.asOf).toBe(at(0))
+    vi.setSystemTime(NOW + 60_999)
+    await stats({ ...ARGS, from: "2026-11-22" })
+    expect(builds).toBe(2)
+    vi.setSystemTime(NOW + 61_000)
+    await stats({ ...ARGS, from: "2026-11-22" })
+    expect(builds).toBe(3)
   })
 
   it("leaves the single reads of oneAtATime free while a build holds its turn", async () => {

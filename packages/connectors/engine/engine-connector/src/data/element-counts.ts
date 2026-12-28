@@ -2,7 +2,7 @@ import type { Client } from "@miragon/pulse-c7-client"
 import { mapLimit } from "@miragon/pulse-c7-core"
 import type { ElementStatisticsWithFailedJobs } from "@miragon/pulse-c7-core/runtime"
 import { DefinitionId } from "@miragon/pulse-engine-core"
-import { type Camunda7, floor, type FloorReading } from "../lib/engine/floor.js"
+import { type Camunda7, floor, type FloorReading, type Reading } from "../lib/engine/floor.js"
 import { foldStatsByKey } from "./definition-info.js"
 import { peekStatistics, readStatistics, type StatisticsRead } from "./statistics-floor.js"
 
@@ -34,12 +34,6 @@ const coldFloors = floor(
   { ageless: true },
 )
 
-/** A version's element counts and when their read was sent (epoch milliseconds). */
-interface VersionCounts {
-  readonly elements: readonly ElementStatisticsWithFailedJobs[]
-  readonly readAt: number
-}
-
 /**
  * The floor under a version's element counts: they read the statistics with every incident and the
  * incidents at the version's call activities whole, which loads the engine's database as the shared
@@ -56,13 +50,11 @@ interface VersionCounts {
  * does not list, the cold floor's at most COLD_FLOOR_VERSIONS a call.
  */
 const versionFloor = floor(
-  async (
-    { runtime, sentAt }: FloorReading<Camunda7>,
+  (
+    { runtime }: Reading<Camunda7>,
     { id }: { readonly id: string; readonly chosenAt: number },
-  ): Promise<VersionCounts> => ({
-    elements: await runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
-    readAt: sentAt.getTime(),
-  }),
+  ): Promise<readonly ElementStatisticsWithFailedJobs[]> =>
+    runtime.getElementStatisticsWithFailedJobs(DefinitionId(id)),
   { holds: { answers: Infinity, callers: 16 } },
 )
 
@@ -89,19 +81,12 @@ export interface ElementCountsRead {
    * another type).
    */
   readonly holders: ReadonlyMap<string, readonly string[]>
-  /**
-   * When the oldest read they stand on was sent (epoch milliseconds): a version's, or the
-   * statistics read that chose the versions; never (`Infinity`) where no version was asked.
-   */
-  readonly readAt: number
 }
 
 /** The versions a call reads, and when they were chosen: their counts are kept under it. */
 interface ChosenVersions {
   readonly ids: readonly string[]
   readonly chosenAt: number
-  /** When the statistics read that chose them was sent; never (`Infinity`) on a cold floor. */
-  readonly readAt: number
 }
 
 /**
@@ -131,10 +116,9 @@ async function versionsToRead(client: Client, asked: readonly string[]): Promise
     peekStatistics(client) ??
     (asked.length > COLD_FLOOR_VERSIONS ? await readStatistics(client) : undefined)
   if (statistics !== undefined) {
-    const { readAt } = statistics
-    return { ids: heldIn(statistics, asked), chosenAt: readAt, readAt }
+    return { ids: heldIn(statistics, asked), chosenAt: statistics.readAt }
   }
-  return { ids: asked, ...(await coldFloors({ client })), readAt: Infinity }
+  return { ids: asked, ...(await coldFloors({ client })) }
 }
 
 /**
@@ -160,8 +144,7 @@ export async function readElementCounts(
 
 /**
  * The counts of `readElementCounts`, from the same reads, with the versions that hold each
- * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts), and
- * how old those reads are (`readAt`), which an answer built on them names and ages from.
+ * element's tokens (`holders`), which the open user tasks' rule asks (activity-open-tasks.ts).
  */
 export async function readElementCountsWithHolders(
   client: Client,
@@ -170,11 +153,11 @@ export async function readElementCountsWithHolders(
   const counts = new Map<string, ElementCounts>()
   const holders = new Map<string, string[]>()
   const asked = [...new Set(versionIds)]
-  if (asked.length === 0) return { counts, holders, readAt: Infinity }
-  const { ids, chosenAt, readAt: statisticsAt } = await versionsToRead(client, asked)
+  if (asked.length === 0) return { counts, holders }
+  const { ids, chosenAt } = await versionsToRead(client, asked)
   const perVersion = await mapLimit(ids, VERSION_READS_AT_ONCE, async (id) => ({
     id,
-    ...(await versionFloor({ client }, { id, chosenAt })),
+    elements: await versionFloor({ client }, { id, chosenAt }),
   }))
   for (const { id: versionId, elements } of perVersion) {
     for (const element of elements) {
@@ -195,6 +178,5 @@ export async function readElementCountsWithHolders(
       }
     }
   }
-  const readAt = Math.min(statisticsAt, ...perVersion.map((version) => version.readAt))
-  return { counts, holders, readAt }
+  return { counts, holders }
 }

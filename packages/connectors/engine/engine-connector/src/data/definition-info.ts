@@ -17,7 +17,7 @@ import { fetchDefinitionXml } from "../lib/bpmn/definition-xml.js"
 import { diagramXmlOf } from "../lib/engine/diagram-xml.js"
 import { enrichment } from "../lib/engine/floor.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
-import { optional, rowsOf } from "./engine-reads.js"
+import { rowsOf } from "./engine-reads.js"
 import { readStatistics } from "./statistics-floor.js"
 
 export { fetchDefinitionXml }
@@ -175,9 +175,7 @@ export const NAMED_DEFINITIONS_LIMIT = 8
 export type NamesByDefinition = ReadonlyMap<string, BpmnModelNames>
 
 /**
- * ENRICHMENT: a failed (or XML-less) read leaves its id out, so its names are null; a failed one,
- * a read another call started and this one joined included, misses a part of the build over
- * `client` (`optional`).
+ * ENRICHMENT: a failed (or XML-less) read leaves its id out, so its names are null.
  */
 export async function fetchNamesByDefinition(
   client: Client,
@@ -189,7 +187,7 @@ export async function fetchNamesByDefinition(
   )
   const read = await Promise.all(
     ids.map(async (id) => {
-      const xml = await optional(fetchDefinitionXml(client, id), client)
+      const xml = await enrichment(fetchDefinitionXml(client, id))
       return xml ? ([id, readBpmnNames(xml)] as const) : null
     }),
   )
@@ -277,7 +275,7 @@ export interface DefinitionById extends DefinitionInfo {
   tenantId: string | null
 }
 
-/** ONE read for the whole set; propagates, so enrichment callers wrap it in `optional(...)`. */
+/** ONE read for the whole set; propagates, so enrichment callers wrap it in `enrichment(...)`. */
 export async function fetchDefinitionsById(
   client: Client,
   definitionIds: Iterable<string | null | undefined>,

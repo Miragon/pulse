@@ -9,7 +9,6 @@ import { setFlagsFromString } from "node:v8"
 import { runInNewContext } from "node:vm"
 import type { Client } from "@miragon/pulse-c7-client"
 import { beforeEach, describe, expect, it } from "vitest"
-import { optional } from "../../data/engine-reads.js"
 import { BuildRecord } from "./build-record.js"
 import { EngineRequestError } from "./engine-error.js"
 import { enrichment } from "./floor.js"
@@ -200,13 +199,12 @@ describe("the age of an answer that waited its engine's turn", () => {
 
 describe("an answer that misses a part is kept for no one", () => {
   it.each<[string, () => Promise<unknown>]>([
-    ["an enrichment of Camunda 7 failed", () => optional(down())],
-    ["an enrichment through the contract failed", () => enrichment(down())],
-    ["its engine refused a part for good", () => optional(Promise.reject(failure("http", 403)))],
+    ["an enrichment failed", () => enrichment(down())],
+    ["its engine refused a part for good", () => enrichment(Promise.reject(failure("http", 403)))],
     ["it did without another cache's failed read", () => counted(down).ask().catch(nothing)],
     [
       "it did without the failed read of one that only identifies something, as an enrichment",
-      () => optional(counted(down, { ageless: true }).ask()),
+      () => enrichment(counted(down, { ageless: true }).ask()),
     ],
   ])("where %s", async (_why, build) => {
     const cache = counted(build)
@@ -219,7 +217,7 @@ describe("an answer that misses a part is kept for no one", () => {
     ["another cache's answer it asked for", {}],
     ["one that only identifies something", { ageless: true }],
   ])("where %s misses one", async (_what, options) => {
-    const inner = counted(() => optional(down()), options)
+    const inner = counted(() => enrichment(down()), options)
     const outer = counted(() => inner.ask())
     await outer.ask()
 
@@ -228,7 +226,7 @@ describe("an answer that misses a part is kept for no one", () => {
 
   it("where another cache's read which was out as the build asked for it misses one", async () => {
     const out = deferred<number>()
-    const inner = counted(() => optional(out.promise))
+    const inner = counted(() => enrichment(out.promise))
     const outer = counted(() => inner.ask())
     const first = inner.ask()
     const joining = outer.ask()
@@ -242,7 +240,7 @@ describe("an answer that misses a part is kept for no one", () => {
   it("where a part was still out as the build answered", async () => {
     const out = deferred<number>()
     const cache = counted(() => {
-      void optional(out.promise)
+      void enrichment(out.promise)
       return Promise.resolve("without it")
     })
     await cache.ask()
@@ -253,7 +251,7 @@ describe("an answer that misses a part is kept for no one", () => {
 
   it("reads the part again on the next call and then keeps the answer", async () => {
     let fails = true
-    const cache = counted(() => optional(fails ? down() : Promise.resolve(1)))
+    const cache = counted(() => enrichment(fails ? down() : Promise.resolve(1)))
     await cache.ask()
     fails = false
 
@@ -262,8 +260,8 @@ describe("an answer that misses a part is kept for no one", () => {
   })
 
   it("keeps the whole one of two builds under way at once", async () => {
-    const whole = counted(() => optional(tick().then(() => 1)))
-    const partial = counted(() => optional(tick().then(down)))
+    const whole = counted(() => enrichment(tick().then(() => 1)))
+    const partial = counted(() => enrichment(tick().then(down)))
     await Promise.all([whole.ask(), partial.ask()])
 
     expect(await readsAgainAt(whole, 0)).toBe(false)
@@ -274,7 +272,7 @@ describe("an answer that misses a part is kept for no one", () => {
 describe("an answer misses no part", () => {
   it("where the engine answered that a resource is missing", async () => {
     const missing = () => Promise.reject(failure("http", 404, "InvalidRequestException"))
-    const cache = counted(() => optional(missing()))
+    const cache = counted(() => enrichment(missing()))
     await cache.ask()
 
     expect(await readsAgainAt(cache, 0)).toBe(false)
@@ -313,7 +311,7 @@ describe("a failure a floor keeps is an answer", () => {
 
   it("kept, though the build left another read out as it failed", async () => {
     const floor = keepingFailures(() =>
-      Promise.all([pastTheCap(), optional(deferred<number>().promise), optional(down())]),
+      Promise.all([pastTheCap(), enrichment(deferred<number>().promise), enrichment(down())]),
     )
     await expect(floor.ask()).rejects.toThrow(PastTheCap)
     await expect(floor.ask()).rejects.toThrow(PastTheCap)
@@ -323,7 +321,7 @@ describe("a failure a floor keeps is an answer", () => {
 
   it.each<[string, (read: Promise<unknown>) => Promise<unknown>]>([
     ["itself", (read) => read.catch(nothing)],
-    ["as an enrichment", (read) => optional(read)],
+    ["as an enrichment", (read) => enrichment(read)],
   ])("no part missing from a build that does without it %s, as old as it", async (_how, does) => {
     const floor = keepingFailures(pastTheCap)
     await expect(floor.ask()).rejects.toThrow(PastTheCap)
@@ -338,7 +336,7 @@ describe("a failure a floor keeps is an answer", () => {
 
 describe("a build whose caller was cancelled", () => {
   it.each<[string, (read: () => Promise<unknown>) => Promise<unknown>]>([
-    ["an enrichment", (read) => optional(read())],
+    ["an enrichment", (read) => enrichment(read())],
     ["another cache's read", (read) => counted(read).ask().catch(nothing)],
     [
       "the read of one that only identifies something",

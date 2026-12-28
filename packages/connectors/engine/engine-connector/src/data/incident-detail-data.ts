@@ -23,6 +23,7 @@ import {
 } from "@miragon/pulse-c7-client/sdk"
 
 import { buildInstanceCockpitUrl } from "../lib/engine/cockpit-url.js"
+import { enrichment } from "../lib/engine/floor.js"
 import type { EngineProvider } from "../engine-provider.js"
 import { bpmnProcessNameOf, readBpmnNames } from "@miragon/pulse-widget-shell/server"
 import {
@@ -33,7 +34,7 @@ import {
   processDefinitionKeyFromId,
   processNameIn,
 } from "./definition-info.js"
-import { optional, rowsOf } from "./engine-reads.js"
+import { rowsOf } from "./engine-reads.js"
 
 interface BuildOptions {
   baseUrl: string
@@ -133,7 +134,7 @@ function fetchDefinitionMeta(
   processDefinitionId: string,
 ): Promise<RawDefinition | null> {
   if (!processDefinitionId) return Promise.resolve(null)
-  return optional(
+  return enrichment(
     getProcessDefinition({ client, path: { id: processDefinitionId } }) as Promise<RawDefinition>,
   )
 }
@@ -236,7 +237,7 @@ function fetchIncidentContext(client: Client, incident: IncidentRecord): Promise
       ? (readProcessInstanceVariables(client, processInstanceId) as Promise<unknown>)
       : Promise.resolve({}),
     processDefinitionId
-      ? optional(
+      ? enrichment(
           fetchDefinitionXml(client, processDefinitionId).then((xml) => ({
             bpmn20Xml: xml ?? undefined,
           })),

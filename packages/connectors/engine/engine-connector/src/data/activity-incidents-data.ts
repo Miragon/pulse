@@ -41,6 +41,7 @@ import type { ActivityIncidentsData } from "../view-models.js"
 import type { ActivityIncidentsPageArgs } from "../feed-contracts.js"
 import type { EngineProvider } from "../engine-provider.js"
 import { c7RuntimeOf } from "../lib/engine/engine-runtime.js"
+import { enrichment } from "../lib/engine/floor.js"
 import {
   type CockpitProcess,
   incidentVersionsOf,
@@ -49,7 +50,6 @@ import {
   statsOfProcess,
 } from "./cockpit-process.js"
 import { fetchDefinitionXml, type KeyStats } from "./definition-info.js"
-import { optional } from "./engine-reads.js"
 import {
   fetchBusinessKeys,
   toIncidentInstance,
@@ -169,7 +169,7 @@ export async function buildActivityIncidentsData(
   const activity = { process, activityId: options.activityId, stats }
   const [bpmnXml, page] = await Promise.all([
     // Enrichment: an unread diagram names no element.
-    optional(fetchDefinitionXml(client, process.latest.id)),
+    enrichment(fetchDefinitionXml(client, process.latest.id)),
     rootsPage(client, options, activity),
   ])
   const rows = page.items.map(rowOf)
@@ -178,7 +178,7 @@ export async function buildActivityIncidentsData(
   const [totalCount, businessKeys] = await Promise.all([
     totalOf(client, activity, { after: options.after, page }),
     // Enrichment: a failed read names the rows by their short ids.
-    optional(
+    enrichment(
       fetchBusinessKeys(
         client,
         rows.map((r) => r.processInstanceId),
