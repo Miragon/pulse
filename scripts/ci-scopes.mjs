@@ -110,7 +110,7 @@ export const PATH_RULES = [
   // The Claude artifact's agent file and README: the MCP server's plugin test reads the tools the
   // agent file names, and lint:github holds the release tag the README marks (a generic
   // extra-file of release-please); docs-refs reads both in its always-on job.
-  { pattern: /^templates\/claude-artifact\/(?:CLAUDE|README)\.md$/, scopes: ["typescript"] },
+  { pattern: /^templates\/claude-artifact\/(?:AGENTS|README)\.md$/, scopes: ["typescript"] },
   // The Claude artifact's page as the template ships it: the MCP server's plugin test (the
   // TypeScript job) reads that it links no font host; the template's own job builds and tests it.
   { pattern: /^templates\/claude-artifact\/src\/page\.html$/, scopes: ["template", "typescript"] },

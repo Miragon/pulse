@@ -53,8 +53,8 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
 ## Adding a tool or widget
 
 The steps for a tool, a feed and a cockpit route, and the rules its reads, texts and widgets keep to,
-are in this package's [CLAUDE.md](CLAUDE.md); the architecture invariants they stand on are in the
-[root's](../../../../CLAUDE.md).
+are in this package's [AGENTS.md](AGENTS.md); the architecture invariants they stand on are in the
+[root's](../../../../AGENTS.md).
 
 ## Layout
 

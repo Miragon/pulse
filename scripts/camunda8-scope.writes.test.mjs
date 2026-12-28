@@ -58,7 +58,7 @@ describe("what the hand-written texts say a Camunda 8 cluster writes", () => {
         .sort()
         .join(", ")
     for (const [file, speaker] of [
-      ["CLAUDE.md", "server"],
+      ["AGENTS.md", "server"],
       ["docs/mcp/camunda8.md", "server"],
       ["docs/mcp/operations.md", "server"],
       ["docs/mcp/reference.md", "server"],
@@ -99,14 +99,14 @@ describe("what the hand-written texts say a Camunda 8 cluster writes", () => {
         "- `packages/connectors/c8/`: the Camunda 8 family: `c8-core` (`C8Runtime`, `C8Failures` over a\n" +
           "  transport port, `C8Commands` with the retry of an incident) and the editor hosts' private\n" +
           "  `c8-adapter`, which retries an incident where a profile writes and reads the rest",
-        "CLAUDE.md",
+        "AGENTS.md",
       ],
       // The C8 adapter answers all three on an editors' page too, though no panel cancels.
       [
         "Pulse for VS Code is the VS Code host of the runtime view, the C7 adapter\n" +
           "(`packages/connectors/c7/c7-adapter`) and the C8 adapter (`packages/connectors/c8/c8-adapter`),\n" +
           'which writes one thing, the retry of an incident where a profile says `"readOnly": false`.',
-        "apps/vscode/CLAUDE.md",
+        "apps/vscode/AGENTS.md",
       ],
       [
         "```mermaid\nflowchart TB\n  c8[c8-adapter: reads, retries]\n```",

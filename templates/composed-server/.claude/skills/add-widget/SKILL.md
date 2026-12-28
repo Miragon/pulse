@@ -357,7 +357,7 @@ copied notes module.
 
 `server.registerTool` and `server.registerResource` work just the same; the two
 ext-apps helpers add only the flat `ui/resourceUri` and the MIME type. A module
-that imports them declares ext-apps as a ranged peer (`CLAUDE.md`, rule 5), and a
+that imports them declares ext-apps as a ranged peer (`AGENTS.md`, rule 5), and a
 server that installs it from npm pins it in `dependencies` of
 `server/package.json`: `"@modelcontextprotocol/ext-apps"` at the version
 `server/node_modules/@miragon/pulse-widget-shell/package.json` lists.

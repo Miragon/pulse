@@ -87,7 +87,7 @@ module.exports = {
       name: "not-in-allowed",
       severity: "error",
       comment:
-        "No entry of `allowed` in apps/orca/.dependency-cruiser.cjs permits this import. Move the code to the part that may make it (table 'Where code goes' in apps/orca/CLAUDE.md): the worker uses the runtime view's ports, core, protocol and host kit, the main entry of @miragon/pulse-engine-core (never ./testing), the main entry of @miragon/pulse-board, orca/worker (never the panel runtime orca) and Node built-ins, and only its composition root the engine adapters and the model adapter; the panel uses orca (never orca/worker) and the protocol's types; the editor bridge the protocol's types; the plugin's protocol the runtime view's protocol types.",
+        "No entry of `allowed` in apps/orca/.dependency-cruiser.cjs permits this import. Move the code to the part that may make it (table 'Where code goes' in apps/orca/AGENTS.md): the worker uses the runtime view's ports, core, protocol and host kit, the main entry of @miragon/pulse-engine-core (never ./testing), the main entry of @miragon/pulse-board, orca/worker (never the panel runtime orca) and Node built-ins, and only its composition root the engine adapters and the model adapter; the panel uses orca (never orca/worker) and the protocol's types; the editor bridge the protocol's types; the plugin's protocol the runtime view's protocol types.",
       from: {},
       to: { path: "^$" },
     },

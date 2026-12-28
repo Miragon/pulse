@@ -159,7 +159,7 @@ describe("template-pins", () => {
     )
   })
 
-  // CLAUDE.md, Contracts: a module that imports an SDK package widget-shell brings along peers it
+  // AGENTS.md, Contracts: a module that imports an SDK package widget-shell brings along peers it
   // in a range, so the starter's one copy (widget-shell's exact pin) satisfies it.
   it("admits a caret peer of an SDK package the workspace pins but never peers", () => {
     for (const range of ["^2.1.2", "^2.1.0", "^2.0.0", "2.1.2"]) {

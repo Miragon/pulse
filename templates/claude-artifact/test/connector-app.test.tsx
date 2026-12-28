@@ -43,7 +43,7 @@ const EXAMPLE = recordingOf("connector")
 const fixture: Fixture = EXAMPLE ?? { asOf: "", timeZone: "UTC", page: "", calls: [] }
 const TOOLS = VARIANT_TOOLS.connector
 
-/** The calls a load makes of each connector at most (CLAUDE.md, "Your own connector"). */
+/** The calls a load makes of each connector at most (AGENTS.md, "Your own connector"). */
 const CALLS_PER_CONNECTOR = 3
 
 const en = (key: ConnectorMessageKey) => translateConnector("en", key)

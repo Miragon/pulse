@@ -9,7 +9,7 @@ export const ICON_STROKE = 2.5
 /**
  * Stroke set on the icon itself so it holds outside a `LucideProvider` too, at every size.
  * `dense` is the 12 px icon beside dense text and on 20 px badges, the named deviation of the
- * density section (packages/core/ui/CLAUDE.md): only in the files a brand gate's `allowDense`
+ * density section (packages/core/ui/AGENTS.md): only in the files a brand gate's `allowDense`
  * lists. Decorative by default; `label` only for a standalone icon that carries meaning.
  */
 export function Icon({

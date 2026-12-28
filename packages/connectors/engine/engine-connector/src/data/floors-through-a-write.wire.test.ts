@@ -4,7 +4,7 @@
  * after a write tool answered, and nothing is sent. A floor that names no word goes with a write, so
  * one that forgets the word fails here, and one that says it unasked in
  * lib/engine/ageless-floors.test.ts. Which floors do is a decision
- * (this package's CLAUDE.md, Expensive reads); what the engine says it is, the engine screen's other
+ * (this package's AGENTS.md, Expensive reads); what the engine says it is, the engine screen's other
  * part, is edge-views.test.ts's. What is read after the write over such a floor is as old as it, so
  * it names a time before the write.
  */

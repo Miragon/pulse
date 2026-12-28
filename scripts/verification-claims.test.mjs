@@ -7,7 +7,7 @@ import { REPO_ROOT } from "./source-scan.mjs"
 import { readWorkspace } from "./workspace-packages.mjs"
 
 /**
- * CLAUDE.md's Verification says what `pnpm test` renders (F113, #697): it once said "no widget
+ * AGENTS.md's Verification says what `pnpm test` renders (F113, #697): it once said "no widget
  * rendering" while the happy-dom suites rendered the chat's cockpit and Chromium the webview. The
  * suites are read from the workspace's packages: a test file whose `@vitest-environment` is a DOM
  * (not `node`), a vitest config that runs a browser project in Chromium, a test that launches
@@ -86,14 +86,14 @@ function renderingOf(root, dir) {
 }
 
 /**
- * The `pnpm test` bullet of CLAUDE.md's Verification section, its lines joined.
+ * The `pnpm test` bullet of AGENTS.md's Verification section, its lines joined.
  * @param {string} claudeMd
  */
 function pnpmTestBullet(claudeMd) {
   const section = claudeMd.split(/^## /m).find((part) => part.startsWith("Verification"))
-  if (section === undefined) throw new Error("CLAUDE.md has no Verification section")
+  if (section === undefined) throw new Error("AGENTS.md has no Verification section")
   const bullet = section.split(/^- /m).find((part) => part.startsWith("**`pnpm test`**"))
-  if (bullet === undefined) throw new Error("CLAUDE.md's Verification has no `pnpm test` bullet")
+  if (bullet === undefined) throw new Error("AGENTS.md's Verification has no `pnpm test` bullet")
   return bullet.replace(/\s+/g, " ")
 }
 
@@ -133,9 +133,9 @@ function bulletFindings(bullet, rendering, words) {
 
 const workspace = readWorkspace(REPO_ROOT)
 const rendering = new Map(workspace.map(({ dir }) => [dir, renderingOf(REPO_ROOT, dir)]))
-const bullet = pnpmTestBullet(fs.readFileSync(path.join(REPO_ROOT, "CLAUDE.md"), "utf8"))
+const bullet = pnpmTestBullet(fs.readFileSync(path.join(REPO_ROOT, "AGENTS.md"), "utf8"))
 
-describe("CLAUDE.md's Verification says what pnpm test renders", () => {
+describe("AGENTS.md's Verification says what pnpm test renders", () => {
   it("finds the suites that render: happy-dom, the webview's browser project, Playwright pages", () => {
     assert.ok(rendering.get("packages/core/ui")?.environments.has("happy-dom"))
     assert.equal(rendering.get("packages/core/runtime-view")?.chromium, true)
@@ -167,7 +167,7 @@ describe("the guard's reading, with planted bullets", () => {
   ])
   const words = { a: "the kit", b: "the webview" }
 
-  it("fails a bullet that renders nothing, as CLAUDE.md said before #697", () => {
+  it("fails a bullet that renders nothing, as AGENTS.md said before #697", () => {
     const before =
       "**`pnpm test`**: Vitest, the wire contracts and goldens, the editors' architecture tests, " +
       "the coverage floors, then the repo guards in `scripts/*.test.mjs`; **no widget rendering**."
