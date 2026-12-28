@@ -68,7 +68,7 @@ module.exports = {
       name: "not-in-allowed",
       severity: "error",
       comment:
-        "No entry of `allowed` in apps/vscode/.dependency-cruiser.cjs permits this import. Move the code to the layer that may make it (table 'Where code goes' in apps/vscode/CLAUDE.md). The host uses its own modules, the runtime view (@miragon/pulse-runtime-view) through the entries of its ports, core, protocol and host kit, the main entry of @miragon/pulse-engine-core (never ./testing), the main entry of @miragon/pulse-board, vscode, modeler-shell and Node built-ins, and only its composition root the engine adapters (@miragon/pulse-<family>-adapter) and the model adapter (@miragon/pulse-runtime-view/model).",
+        "No entry of `allowed` in apps/vscode/.dependency-cruiser.cjs permits this import. Move the code to the layer that may make it (table 'Where code goes' in apps/vscode/AGENTS.md). The host uses its own modules, the runtime view (@miragon/pulse-runtime-view) through the entries of its ports, core, protocol and host kit, the main entry of @miragon/pulse-engine-core (never ./testing), the main entry of @miragon/pulse-board, vscode, modeler-shell and Node built-ins, and only its composition root the engine adapters (@miragon/pulse-<family>-adapter) and the model adapter (@miragon/pulse-runtime-view/model).",
       from: {},
       to: { path: "^$" },
     },

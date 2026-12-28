@@ -19,7 +19,7 @@ pattern. For patterns the notes module doesn't cover (toolsets, paged
 lists), the published engine module ships its sources under
 `server/node_modules/@miragon/pulse-engine-connector/src/`
 (a gitignored symlink: search that package directory, not the repo root; see
-`CLAUDE.md` → Reference code).
+`AGENTS.md` → Reference code).
 
 **A module is for your other systems, not for the engine.** The engine
 module already registers the generic engine operations as tools
@@ -261,7 +261,7 @@ Then boot it for real: `pnpm dev`, check the boot log (your module's env-var
 typo coverage and boot warnings show up here, and a warning names each write
 a module without toolsets leaves open), and call your tools in the MCP
 Inspector `pnpm dev` starts (open the URL it prints), or headless with its CLI
-(`CLAUDE.md` → Verification). Also verify
+(`AGENTS.md` → Verification). Also verify
 the selection path: `MCP_ACTIVE_MODULES=<name> pnpm dev` must expose exactly
 your module's tools (the shell's value beats `.env`). If you declared `toolsets`, that is its read-only floor
 without OAuth and its `authenticatedDefault` with it (the boot log's
@@ -286,13 +286,13 @@ own module stands, take the example out in one change:
    team notes; say what yours does.
 6. Delete `server/test/example-notes.test.ts`, the one test that names the
    example.
-7. The smoke checks that name `notes_show_notes` (`CLAUDE.md` → Commands and
+7. The smoke checks that name `notes_show_notes` (`AGENTS.md` → Commands and
    Verification, the `setup-server` skill's Step 1, the README's Quickstart)
    take a show tool of yours, and the README's Configuration names your
    module where it names notes (the toolset prose and the variable table).
 8. Every module list that still names `notes` names your module: the README's
    Quickstart (`MCP_ACTIVE_MODULES=engine,notes`),
-   `CLAUDE.md` (`engine:operations,notes` and the comment on
+   `AGENTS.md` (`engine:operations,notes` and the comment on
    `cp .env.example .env`) and the `setup-server` skill (Steps 1, 2, 3 and 5,
    Troubleshooting). Copied as it stands, such a value fails the boot.
    `git grep -n notes` shows what is left, including the comment in

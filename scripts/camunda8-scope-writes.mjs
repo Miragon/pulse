@@ -6,7 +6,7 @@
  * sentences about what a cluster writes by hand, most of them naming the retry alone after the
  * variable change and the cancel came, and no gate had flagged one. The read checks beside this one
  * (camunda8-scope.mjs) hold what a cluster shows; this one reads the same texts (the tracked
- * Markdown, root CLAUDE.md among it, the `.env.example` files, the engine module's texts and the
+ * Markdown, root AGENTS.md among it, the `.env.example` files, the engine module's texts and the
  * tools/list goldens) for the clauses that list what a cluster writes in a phrase of `WRITE_LISTS`,
  * the idiom of the hand-written docs. The module's model contexts say it in an idiom of their own
  * ("where Pulse retries …, and changes nothing else"), which no phrase here reads; its generated

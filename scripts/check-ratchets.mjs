@@ -157,7 +157,7 @@
  *                                   scripts/published-imports.test.mjs reads
  *                                   it); each file's $comment says what it
  *                                   measures
- *   scripts/agent-budget.json       the words of the root CLAUDE.md, shrink-only,
+ *   scripts/agent-budget.json       the words of the root AGENTS.md, shrink-only,
  *                                   never removed: every AI session loads the
  *                                   file whole (scripts/docs-refs.test.mjs holds
  *                                   it to the budget)
@@ -2192,7 +2192,7 @@ const BUDGET_GROWTH = {
   "char-budgets": (relPath, name, from, to) =>
     `${relPath} -> "${name}": ${from} -> ${to} model-visible characters. The surface a model reads (tools/list plus the server instructions) is shrink-only: trim descriptions, schemas or instructions, or justify the growth with a Ratchet-Exception trailer.`,
   "agent-budget": (relPath, name, from, to) =>
-    `${relPath} -> "${name}": ${from} -> ${to} words. Every AI session loads the root agent file whole, so its budget is shrink-only: move what concerns one package into its CLAUDE.md or README, drop what a gate's message says, or justify the growth with a Ratchet-Exception trailer.`,
+    `${relPath} -> "${name}": ${from} -> ${to} words. Every AI session loads the root agent file whole, so its budget is shrink-only: move what concerns one package into its AGENTS.md or README, drop what a gate's message says, or justify the growth with a Ratchet-Exception trailer.`,
   "bundle-budget": (relPath, name, from, to) =>
     `${relPath} -> "${name}": ${from} -> ${to} bytes (what the file's $comment says it measures). A shipped bundle's ceiling is shrink-only: every view resource inlines the widget bundle, every first load of the web app downloads its page, the extension ships its webview, every page without a build loads pulse-ui's and widget-shell's browser bundles, every npm install of the CLI downloads its dist. Shrink the bundle, or justify the growth with a Ratchet-Exception trailer.`,
 }

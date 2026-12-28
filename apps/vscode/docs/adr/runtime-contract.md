@@ -251,7 +251,7 @@ for any workspace, and the conformance kit does not cover them
   incident whole it counts the runtime's instances (1 of order v1, 3 on the engine), which the
   search does not list. Without an incident it counts 0: c7-core subtracts from the history's
   count only the instances with an incident the history holds (its count of the runtime's ids in
-  the scope), so the count is what the search lists at every level, never below 0 (CLAUDE.md
+  the scope), so the count is what the search lists at every level, never below 0 (AGENTS.md
   invariant 7); it subtracted the runtime's count until 2026-11-20 and counted -1 and -3 there,
   which a board's counter without an incident showed. A board at NONE shows 0 in its counters
   over the history, the runtime's count in a counter with an incident whose filter the runtime

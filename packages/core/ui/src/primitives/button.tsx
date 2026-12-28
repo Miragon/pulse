@@ -35,7 +35,7 @@ const TOOLBAR_COLLAPSE =
 // deeper blue + shadow-2 + a 1px lift; outline = the raised surface (the guide's flaeche-hoch)
 // with a line border, hover blue border and text on the hover fill. Sizes and the radius come
 // from the density roles (theme.css): 28 px controls, 24 px xs, 36 px lg, the sm radius,
-// each a named deviation of the density section in packages/core/ui/CLAUDE.md; the comfortable
+// each a named deviation of the density section in packages/core/ui/AGENTS.md; the comfortable
 // step on touch.
 // Every variant has a 1 px edge, transparent where it draws none, so a Windows contrast theme
 // (forced colours) paints it and the button keeps its outline there. Disabled is opaque and

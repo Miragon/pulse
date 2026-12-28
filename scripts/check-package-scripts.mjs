@@ -591,7 +591,7 @@ if (isMain) {
         "gates, one whose vitest.config.ts does not merge sharedConfig runs without the check " +
         "that its floors follow the measurement (scripts/vitest-wiring.mjs), and a " +
         "stryker.config.json belongs in exactly the packages MUTATED_PACKAGES lists " +
-        "(CLAUDE.md, Verification); a file only a tsconfig.<x>.json checks opens in a " +
+        "(AGENTS.md, Verification); a file only a tsconfig.<x>.json checks opens in a " +
         "nested tsconfig.json that extends that project (scripts/editor-projects.mjs); every " +
         "program sets verbatimModuleSyntax and isolatedModules (scripts/module-syntax.mjs).",
     )

@@ -8,9 +8,9 @@ import { describe, expect, it } from "vitest"
  * the webview's rows do, through widget-shell's `ListRow` (pulse-ui's `DataTableRow`, which names
  * the row and tells a screen reader that Enter opens it); it carries no drill. Its further actions
  * (a write, a hand-off, `MoreActions`) stay controls at the row's end, `xs` (24 px) so the row
- * keeps the row height (packages/core/ui/CLAUDE.md, "Density"), and open nothing.
+ * keeps the row height (packages/core/ui/AGENTS.md, "Density"), and open nothing.
  * A drill outside a table (a card's) is pulse-ui's `DrillButton`, never a `Button` dressed up with
- * a trailing arrow: one drill control, the kit's (CLAUDE.md invariant 6), `xs` like a row's
+ * a trailing arrow: one drill control, the kit's (AGENTS.md invariant 6), `xs` like a row's
  * actions but where a card names its reason.
  */
 

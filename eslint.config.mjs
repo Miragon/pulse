@@ -359,7 +359,7 @@ const CONNECTOR_SOURCE = "*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"
 // Invariant 1: the SDK's method and ext-apps' `registerAppTool`.
 const registrarGate = registrationGate(
   "/^(registerTool|registerAppTool)$/",
-  "Operations tools are registered through createToolRegistrar (@miragon/pulse-widget-shell/server) in src/tools/ (CLAUDE.md, invariant 1); a raw server.registerTool() or ext-apps' registerAppTool() (also via an import, a computed key, .call/.bind/.apply, destructuring or a string that names it) is reserved for the widget-tools files.",
+  "Operations tools are registered through createToolRegistrar (@miragon/pulse-widget-shell/server) in src/tools/ (AGENTS.md, invariant 1); a raw server.registerTool() or ext-apps' registerAppTool() (also via an import, a computed key, .call/.bind/.apply, destructuring or a string that names it) is reserved for the widget-tools files.",
 )
 
 // Invariant 3: a customer's module may bring a finished HTML view of its own; the engine
@@ -367,7 +367,7 @@ const registrarGate = registrationGate(
 // hold them. Everywhere in a connector, the widget-tools files too.
 const connectorResourceGate = registrationGate(
   "/^(registerResource|registerAppResource)$/",
-  "A connector registers no resource of its own (CLAUDE.md invariant 3): its views belong in the host bundle, which the boot serves under ui://views/<tool>.html (showToolBinding), so they stay on the kit and the view host. A finished HTML view is for a customer's module.",
+  "A connector registers no resource of its own (AGENTS.md invariant 3): its views belong in the host bundle, which the boot serves under ui://views/<tool>.html (showToolBinding), so they stay on the kit and the view host. A finished HTML view is for a customer's module.",
 )
 
 // Invariant 6: dates and times render through pulse-ui's formatters (`@miragon/pulse-ui`, or
@@ -377,23 +377,23 @@ const widgetDateGate = [
     selector:
       ":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name='DateTimeFormat']",
     message:
-      "Use formatTimestamp/formatDate/formatTime/formatClock/formatInstant from @miragon/pulse-ui (/format outside React), the single source for timestamp rendering (CLAUDE.md invariant 6).",
+      "Use formatTimestamp/formatDate/formatTime/formatClock/formatInstant from @miragon/pulse-ui (/format outside React), the single source for timestamp rendering (AGENTS.md invariant 6).",
   },
   {
     selector:
       ":matches(NewExpression, CallExpression)[callee.object.name='Intl'][callee.property.name='RelativeTimeFormat']",
     message:
-      "Use formatRelativeTime from @miragon/pulse-ui (/format outside React) instead of a hand-built Intl.RelativeTimeFormat (CLAUDE.md invariant 6).",
+      "Use formatRelativeTime from @miragon/pulse-ui (/format outside React) instead of a hand-built Intl.RelativeTimeFormat (AGENTS.md invariant 6).",
   },
   {
     selector: "CallExpression[callee.property.name='toLocaleDateString']",
     message:
-      "Use formatDate from @miragon/pulse-ui instead of Date#toLocaleDateString (CLAUDE.md invariant 6).",
+      "Use formatDate from @miragon/pulse-ui instead of Date#toLocaleDateString (AGENTS.md invariant 6).",
   },
   {
     selector: "CallExpression[callee.property.name='toLocaleTimeString']",
     message:
-      "Use formatTime from @miragon/pulse-ui instead of Date#toLocaleTimeString (CLAUDE.md invariant 6).",
+      "Use formatTime from @miragon/pulse-ui instead of Date#toLocaleTimeString (AGENTS.md invariant 6).",
   },
 ]
 
@@ -410,7 +410,7 @@ const widgetNumberGate = [
   {
     selector: "CallExpression[callee.property.name='toFixed']",
     message:
-      "Use formatNumber/formatPercent/formatPercentPoints from the pulse-ui kit instead of Number#toFixed: it ignores the view's locale (CLAUDE.md invariant 6).",
+      "Use formatNumber/formatPercent/formatPercentPoints from the pulse-ui kit instead of Number#toFixed: it ignores the view's locale (AGENTS.md invariant 6).",
   },
   {
     // Each alternative pins the node type: esquery compares String(value), so
@@ -419,12 +419,12 @@ const widgetNumberGate = [
     selector:
       "CallExpression[callee.property.name='toLocaleString']:matches([arguments.length=0], [arguments.0.type='Identifier'][arguments.0.name='undefined'], [arguments.0.type='Literal'][arguments.0.raw='null'], [arguments.0.type='ArrayExpression'][arguments.0.elements.length=0])",
     message:
-      "Use formatNumber from the pulse-ui kit instead of toLocaleString() without a locale: it formats in the browser's locale, not the view's (CLAUDE.md invariant 6).",
+      "Use formatNumber from the pulse-ui kit instead of toLocaleString() without a locale: it formats in the browser's locale, not the view's (AGENTS.md invariant 6).",
   },
   {
     selector: NUMBER_FORMAT_SELECTOR,
     message:
-      "Use formatNumber/formatCount/formatCompactCount/formatPercent/formatPercentPoints from the pulse-ui kit instead of a hand-built Intl.NumberFormat: they read the view's locale (CLAUDE.md invariant 6).",
+      "Use formatNumber/formatCount/formatCompactCount/formatPercent/formatPercentPoints from the pulse-ui kit instead of a hand-built Intl.NumberFormat: they read the view's locale (AGENTS.md invariant 6).",
   },
 ]
 // The kit's formatters themselves: the same gate minus Intl.NumberFormat.
@@ -453,7 +453,7 @@ const extAppsRuntimeGate = {
       // excluded root: gitignore semantics).
       regex: "^@modelcontextprotocol/ext-apps(?:/(?!server$).*)?$",
       message:
-        "Only widget-shell's host adapter (view-runtime.ts, ext-apps-host.tsx, view-root.tsx) imports the MCP Apps runtime of @modelcontextprotocol/ext-apps; a widget uses the view host (useViewHost) and renders under TestViewHost in tests (CLAUDE.md invariant 6).",
+        "Only widget-shell's host adapter (view-runtime.ts, ext-apps-host.tsx, view-root.tsx) imports the MCP Apps runtime of @modelcontextprotocol/ext-apps; a widget uses the view host (useViewHost) and renders under TestViewHost in tests (AGENTS.md invariant 6).",
     },
   ],
 }
@@ -468,7 +468,7 @@ const extAppsRuntimeGate = {
 // renamed) and the element (also through a namespace) are both banned in a
 // connector's widgets.
 const HAND_OFF_MESSAGE =
-  "Render a chat hand-off with widget-shell's HandOffButton (`action` from HAND_OFF_ACTIONS: one Lucide icon and one verb that names the chat per function, in every module), not AskAiButton (CI U4, CLAUDE.md invariant 6)."
+  "Render a chat hand-off with widget-shell's HandOffButton (`action` from HAND_OFF_ACTIONS: one Lucide icon and one verb that names the chat per function, in every module), not AskAiButton (CI U4, AGENTS.md invariant 6)."
 const widgetHandOffGate = [
   "ImportSpecifier[imported.name='AskAiButton']",
   "JSXOpeningElement[name.name='AskAiButton']",
@@ -520,7 +520,7 @@ const noExportTypeSideEffects = {
 // ── The editor hosts (apps/vscode, apps/orca) and the runtime view they share ──
 // Pulse for VS Code, Pulse for Orca, the runtime view (packages/core/runtime-view) and the
 // family adapters of its contract (packages/connectors/<family>/<family>-adapter) keep the stricter
-// rules the extension was built with (apps/vscode/CLAUDE.md,
+// rules the extension was built with (apps/vscode/AGENTS.md,
 // apps/vscode/docs/adr/guardrails.md): no comments (the inline rule below, never
 // switched off inline: noInlineConfig), behaviour in classes, one class per file,
 // budgets (complexity 10, 300 lines, 60 per function, 4 parameters, 20 statements),
@@ -648,7 +648,7 @@ export default tseslint.config(
       // (build + typecheck + tests) instead of the repo's typed linting.
       "templates/**",
       // Orca's plugin typings, as `orca plugin types` writes them for the Orca release the
-      // plugin is checked against (apps/orca/CLAUDE.md); never edited by hand.
+      // plugin is checked against (apps/orca/AGENTS.md); never edited by hand.
       "apps/orca/types/**",
     ],
   },
@@ -761,7 +761,7 @@ export default tseslint.config(
   },
 
   // ── Architecture pattern gates ──────────────────────────────────────────
-  // The AST-checkable slices of the CLAUDE.md invariants; the dependency
+  // The AST-checkable slices of the AGENTS.md invariants; the dependency
   // rules live in .dependency-cruiser.cjs (`pnpm lint:architecture`).
 
   // `no-restricted-syntax` is ONE rule: in flat config a later block REPLACES

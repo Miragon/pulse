@@ -124,7 +124,7 @@ describe("foldFleetLandscape", () => {
     expect(processes).toEqual([])
   })
 
-  // CLAUDE.md, "Never aggregate a RATE across engines": a figure over engines is a sum of counts.
+  // AGENTS.md, "Never aggregate a RATE across engines": a figure over engines is a sum of counts.
   it("folds only absolute counts: every figure a whole number, every total the sum of the engines'", () => {
     const figures = foldFleetLandscape(READS)
     const numbers = JSON.stringify(figures).match(/-?\d+(\.\d+)?(?=[,}\]])/g) ?? []

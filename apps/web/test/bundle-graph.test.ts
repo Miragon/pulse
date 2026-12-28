@@ -10,7 +10,7 @@ import { buildWeb, type WebBuild } from "./web-build.js"
  * a chat, the server half of widget-shell or the engine transport (the page sends its calls to its
  * own server, which talks to the engines), the screens' building blocks and the screens' format
  * they apply, never a screen's builder or the engine contract (the server builds a screen, the
- * page renders its JSON form), and one copy each of what VIEW_BUNDLE_DEDUPE names (CLAUDE.md
+ * page renders its JSON form), and one copy each of what VIEW_BUNDLE_DEDUPE names (AGENTS.md
  * invariant 4: a second copy splits the React contexts every widget reads).
  */
 

@@ -61,7 +61,7 @@ afterAll(() => {
 describe("the dependency rules", () => {
   test("say where an import outside the closed world belongs", { timeout: 60_000 }, () => {
     expect(tree.report()).toContain(
-      "error not-in-allowed: apps/vscode/src/host/not-the-root.ts → apps/vscode/node_modules/@miragon/pulse-c7-adapter/dist/index.d.ts No entry of `allowed` in apps/vscode/.dependency-cruiser.cjs permits this import. Move the code to the layer that may make it (table 'Where code goes' in apps/vscode/CLAUDE.md)",
+      "error not-in-allowed: apps/vscode/src/host/not-the-root.ts → apps/vscode/node_modules/@miragon/pulse-c7-adapter/dist/index.d.ts No entry of `allowed` in apps/vscode/.dependency-cruiser.cjs permits this import. Move the code to the layer that may make it (table 'Where code goes' in apps/vscode/AGENTS.md)",
     )
   })
 

@@ -25,7 +25,7 @@ describe("engine draws function icons with Lucide, never glyphs or emoji", () =>
 })
 
 /**
- * A named deviation from the design guide (packages/core/ui/CLAUDE.md, "Density"): 12 px icons
+ * A named deviation from the design guide (packages/core/ui/AGENTS.md, "Density"): 12 px icons
  * (`Icon dense`) beside dense text and on 20 px badges, per file with its reason. Shrink-only: a
  * listed file that draws no 12 px icon fails as an unused allowance.
  */

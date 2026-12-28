@@ -16,7 +16,7 @@
  *   release, 0.20.0) and stay green, so both fail.
  * - SHARED_LIBRARIES, the libraries a host bundle resolves once (react, react-dom, the query
  *   client, zod, lucide-react): the workspace's one exact pin outside peers, its one peer range
- *   as a peer. Two instances of these resurrect the duplicate-React-context hang (CLAUDE.md
+ *   as a peer. Two instances of these resurrect the duplicate-React-context hang (AGENTS.md
  *   invariant 4) or a second zod, and the starter would build on another toolchain than the
  *   packages it installs. The workspace must agree with itself first: two exact pins or two peer
  *   ranges of one library in the workspace fail. release-please does NOT bump these:
@@ -30,7 +30,7 @@
  *   adapter peer them), so the starter installs the line the workspace tested; Dependabot moves
  *   them together (its `mcp-sdk` group). One the workspace pins but never peers (widget-shell's
  *   own dependencies) a module that imports it peers in a caret range that admits the workspace's
- *   pin (CLAUDE.md, Contracts: a ranged peer), so it dedupes against widget-shell's copy.
+ *   pin (AGENTS.md, Contracts: a ranged peer), so it dedupes against widget-shell's copy.
  * - FORMATTER, the Prettier the starter formats with (its .prettierrc.json is the root's settings,
  *   held there by check-ratchets.mjs): the workspace's one exact pin, the root manifest's
  *   included. The workspace's Prettier formats the template's files, and the starter's

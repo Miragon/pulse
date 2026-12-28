@@ -6,14 +6,14 @@ modules build on, so every widget gets the same data-loading, refresh and view-c
 behaviour. Its UI builds
 on the design kit [`@miragon/pulse-ui`](../ui). Setup and the repository's bar:
 [CONTRIBUTING.md](../../../CONTRIBUTING.md); the architecture invariants in
-[`CLAUDE.md`](../../../CLAUDE.md) say how a view is registered, and this package's own
-[`CLAUDE.md`](CLAUDE.md) holds its rules.
+[`AGENTS.md`](../../../AGENTS.md) say how a view is registered, and this package's own
+[`AGENTS.md`](AGENTS.md) holds its rules.
 
 ## Checks
 
 `pnpm typecheck` types both halves: `tsconfig.json` (Node, no DOM) and `tsconfig.widgets.json`
 (DOM, no Node). Changes here also need `test:host` (`pnpm --filter @miragon/pulse-mcp-server test:host`)
-and a manual render check in the MCP Inspector, as the root `CLAUDE.md` describes; changes to
+and a manual render check in the MCP Inspector, as the root `AGENTS.md` describes; changes to
 `src/web` or the page root also need `test:web` (`pnpm --filter @miragon/pulse-mcp-server test:web`),
 the web app in Chromium on the real server.
 

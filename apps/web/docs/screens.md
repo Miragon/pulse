@@ -17,7 +17,7 @@ provider, in a frame of its own with screens of its own. Why each part is so is 
 foundation record (`apps/vscode/docs/adr/ui-foundation.md`, decided on 2026-11-19); this record
 says what the page does as built: its addresses, how it moves, its frame, each screen, the reads
 across engines and its session. The rules an agent follows here, each with its gate or its
-reason, are the agent file's (`apps/web/CLAUDE.md`); how the server serves the page, its session
+reason, are the agent file's (`apps/web/AGENTS.md`); how the server serves the page, its session
 and its forward, `docs/web/architecture.md`; the scenarios `test:web` runs,
 `apps/mcp-server/test-host/README.md`. A path that does not start at the repository's root is
 one of `apps/web`.
@@ -360,7 +360,7 @@ start page, once the screen's failure there stands, the failure shown beside it)
 incidents outside any process that verdict judged (`OutsideAnyProcessNotice`); a cluster's shows
 none where the server could decide none. It writes nothing.
 
-Its states follow `packages/core/widget-shell/CLAUDE.md`, a refused profile and an engine whose
+Its states follow `packages/core/widget-shell/AGENTS.md`, a refused profile and an engine whose
 dialect the server does not read among the refusals no retry changes, and a failed refresh over the
 numbers on screen a strip under the bar; a Camunda 8 cluster the screen cannot read as it is set up
 (below 8.9, without secondary storage: c8-core's words after the contract's `[misconfigured]`) in
@@ -716,7 +716,7 @@ comfortable on touch: all of it the view runtime's, which the frame shares.
 ## Consequences
 
 - This record is the one description of the page's addresses, frame and screens; the agent file
-  keeps the rules they follow, each with its gate or its reason, and the root `CLAUDE.md` the
+  keeps the rules they follow, each with its gate or its reason, and the root `AGENTS.md` the
   rules of every surface. A change to an address, the frame or what a screen shows updates this
   record in the same commit and replaces the text it supersedes; Git keeps the history.
 - The incident screen of D10's point 11 (#671, decided on 2026-12-08) stands over every engine at

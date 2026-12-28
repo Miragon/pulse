@@ -10,7 +10,7 @@ import { type JsonSchema, requiredOf } from "./schema-args.js"
 
 /**
  * The server serves a Camunda 8 engine where a mark names its dialect, nowhere else (each tool's,
- * feed's and route's mark, packages/connectors/engine/engine-connector/CLAUDE.md; the refusal,
+ * feed's and route's mark, packages/connectors/engine/engine-connector/AGENTS.md; the refusal,
  * invariant 2): the real boot over a camunda8 profile of the client credentials grant, the full
  * surface (admin, deployments allowed), a loopback cluster and token endpoint that count every
  * request. Every tool and feed of the admin golden is classified here, so a new tool fails until it

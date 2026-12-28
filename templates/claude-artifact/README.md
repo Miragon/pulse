@@ -11,7 +11,7 @@ activity and open tasks, the numbers of the cockpit's process detail in three ca
 variant reads a Camunda 8 cluster ([On a Camunda 8 cluster](#on-a-camunda-8-cluster)): the web
 app's process screen of `pulse-order`, in two calls. A third charts a read-only tool of an MCP
 server of your own ([Your own connector](#your-own-connector)): a support desk's tickets per day,
-in one call. `CLAUDE.md` holds the rules for an AI agent
+in one call. `AGENTS.md` holds the rules for an AI agent
 working on a copy, and the Claude Code plugin `pulse-artifact` starts Claude on one
 ([Claude artifacts](https://miragon.github.io/pulse/mcp/claude-artifacts)).
 
@@ -356,4 +356,4 @@ each connector's variables and `MCP_SERVERS`, `test/live-dev-connectors.test.ts`
 value is found in a line and an answer, and `test/text-answers.test.ts` reads an answer in text
 alone, or a top-level array, as the page's reads do. How a section reads, the
 gate, the Refresh, the recorder and the runtime's caller are widget-shell's, held by its own
-tests. `CLAUDE.md` names the rules a test cannot hold.
+tests. `AGENTS.md` names the rules a test cannot hold.
