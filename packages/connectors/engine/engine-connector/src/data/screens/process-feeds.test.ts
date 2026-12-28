@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { z } from "zod"
 import type { ProcessRuntime } from "@miragon/pulse-engine-core"
+import { HttpFailure } from "@miragon/pulse-http"
 import { ENGINE_SCREEN_INSTANCES_DATA } from "../../tool-names.js"
 import { SCREEN_FEEDS } from "../screen-feeds.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
@@ -9,8 +10,8 @@ import { buildProcessScreenData } from "./process-screen-data.js"
 import { buildVariableNamesData } from "./variable-names-data.js"
 
 /**
- * The process screen's feeds over a runtime a test hands in: a process without a version, the
- * condition kinds an engine refuses, a version's variable names and what the instance list's input
+ * The process screen's feeds over a runtime a test hands in: a process without a version, a screen
+ * whose caller left while another call waits on it, the condition kinds an engine refuses, a version's variable names and what the instance list's input
  * takes of a condition. The numbers over each
  * dialect's recorded answers are process-screen-data.numbers.test.ts.
  */
@@ -43,6 +44,54 @@ describe("the process screen feed", () => {
       },
     )
   })
+})
+
+describe("the process screen's shared read", () => {
+  const DIAGRAM =
+    '<definitions><process id="order"><callActivity id="ship"/></process></definitions>'
+  const definition = { id: "order:1", bpmnProcessId: "order", tenantId: null, version: 1 }
+  const CANCELLED = new HttpFailure("cancelled", {
+    method: "GET",
+    target: "https://c8.example/v2",
+    mayHaveApplied: false,
+  })
+
+  /** A caller's reads of the process's one version, with `part` over them. */
+  const readsWith = (part: object) =>
+    ({
+      listVersions: () => Promise.resolve([{ definition, running: 1, withIncident: 0 }]),
+      getDiagramXml: () => Promise.resolve(DIAGRAM),
+      getElementStatistics: () => Promise.resolve([]),
+      getCalledProcesses: () => Promise.resolve([]),
+      ...part,
+    }) as unknown as ProcessRuntime
+
+  it.each(["getElementStatistics", "getCalledProcesses"])(
+    "fails with its caller's cancellation at %s, and one that joined it reads every part itself",
+    async (read) => {
+      const engine = engineOf("c8")
+      const screenOver = (part: object) =>
+        buildProcessScreenData(engine, { process: "order" }, { runtime: readsWith(part) })
+      let leave = () => {}
+      const asked = vi.fn(
+        () =>
+          new Promise((_, reject) => {
+            leave = () => {
+              reject(CANCELLED)
+            }
+          }),
+      )
+      const gone = screenOver({ [read]: asked })
+      await vi.waitFor(() => {
+        expect(asked).toHaveBeenCalled()
+      })
+      const joined = screenOver({})
+      leave()
+
+      await expect(gone).rejects.toBe(CANCELLED)
+      expect((await joined).unread).toEqual([])
+    },
+  )
 })
 
 describe("the instance list feed", () => {

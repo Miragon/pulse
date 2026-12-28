@@ -134,6 +134,20 @@ describe("a cluster's shared counts after a write tool answered on it", () => {
     await buildContractActivityCounts(engine, ORDER)
     expect(jobs.mock.calls.length).toBe(2 * counted)
   })
+
+  it("name the tenants of a process's key anew", async () => {
+    const world = worldRuntime()
+    const listDefinitions = vi.fn(() => world.listDefinitions())
+    const { engine } = clusterOf(() => worldRuntime({ listDefinitions }))
+
+    await buildContractActivityCounts(engine, ORDER)
+    await buildContractActivityCounts(engine, { ...ORDER, version: 1 })
+    expect(listDefinitions).toHaveBeenCalledTimes(1)
+
+    dropAfterWrite(engine.backend)
+    await buildContractActivityCounts(engine, ORDER)
+    expect(listDefinitions).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe("a cluster's shared reads after a write tool answered on it", () => {

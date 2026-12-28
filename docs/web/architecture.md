@@ -100,8 +100,8 @@ a version's variable names when the condition dialog does. The reads that load a
 (an engine's processes with their counts, a version's element statistics, an instance list's first
 page with its counts, the variable names, a search, its engine's history gap apart for every text,
 an engine's newest open incidents and a cause's count,
-the verdict's incident scan beside its engine's processes, whose read it shares, on the processes page once they show) stand on a floor of
-30 s per signed-in user and arguments at the server, so a Refresh within it shows the same read.
+the verdict's incident scan beside its engine's processes, whose read it shares, on the processes page once they show) stand on a floor at the server,
+30 s from an answer's oldest read, per signed-in user and arguments: a Refresh within shows it again.
 The start page, the search and the incidents read every engine at once (an engine's incidents it
 alone), one call per engine at a time, the start page a verdict after its engine's processes, the incidents one after a Camunda 7
 engine's causes name incidents outside any process (`apps/web/src/engine-lanes.ts`): an engine

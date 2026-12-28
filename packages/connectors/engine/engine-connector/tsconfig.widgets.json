@@ -3,7 +3,9 @@
   "compilerOptions": {
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    // Browser-only: keep the base's Node globals out of widget code.
+    // Browser-only: keep the base's Node globals out of widget code. A widget test that boots the
+    // server brings them in (src/lib/engine/build-record.ts), so tsconfig.widgets-types.json, whose
+    // graph is the shipped widgets alone, is the one that refuses them there.
     "types": [],
     "noEmit": true,
     "composite": false,

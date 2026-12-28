@@ -20,6 +20,7 @@
 import { BpmnProcessId, type ProcessRuntime, type TenantVersions } from "@miragon/pulse-engine-core"
 import type { ProcessScreenData } from "@miragon/pulse-screens"
 import { ProcessScreen, type ProcessScreenReads, ScreenJson } from "@miragon/pulse-screens/builder"
+import { BuildRecord } from "../../lib/engine/build-record.js"
 import { buildProcessCockpitUrl } from "../../lib/engine/cockpit-url.js"
 import { diagramXmlOf } from "../../lib/engine/diagram-xml.js"
 import { partOf } from "../../lib/engine/runtime-parts.js"
@@ -47,6 +48,16 @@ export interface ProcessScreenRequestData extends ProcessRequestData {
 }
 
 /**
+ * `read`, which the builder does without where it fails: the floor's build learns of it here, its
+ * caller's cancellation too, which fails the screen rather than leave a part of it unread for a call
+ * that joined it (`BuildRecord.waitsOn`).
+ */
+function asEnrichment<T>(read: Promise<T>): Promise<T> {
+  BuildRecord.current()?.waitsOn(read)
+  return read
+}
+
+/**
  * The reads the builder takes of `engine`: the versions of the process already read, its runtime's
  * other reads, the diagram through the one XML cache (per engine and caller), on a miss through the
  * same runtime, whose element statistics and called processes read it too (so a cluster's screen
@@ -59,8 +70,8 @@ function readsOf(
 ): ProcessScreenReads {
   return {
     listVersions: () => Promise.resolve(versions),
-    getElementStatistics: (id) => runtime.getElementStatistics(id),
-    getCalledProcesses: (version) => runtime.getCalledProcesses(version),
+    getElementStatistics: (id) => asEnrichment(runtime.getElementStatistics(id)),
+    getCalledProcesses: (version) => asEnrichment(runtime.getCalledProcesses(version)),
     getDiagramXml: async (id) => (await diagramXmlOf(engine, id, runtime)) ?? undefined,
   }
 }

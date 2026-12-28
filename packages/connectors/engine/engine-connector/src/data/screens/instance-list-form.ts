@@ -19,7 +19,8 @@
  * (`HistoryGaps.narrowed`), and only on Camunda 7: a Camunda 8 cluster lists and counts from one
  * store. The gap only adds to the list, so a read of it that failed leaves it out, never a guess;
  * it stands on a floor of its own of 30 s per caller, engine and version or process, which a
- * failed read never holds. A process's gap is read once its list named the tenant it reads.
+ * failed read never holds and which goes with the statistics it was judged by. A process's gap is
+ * read once its list named the tenant it reads.
  */
 
 import { type DefinitionStatisticsRow, tenantQuery } from "@miragon/pulse-c7-core"

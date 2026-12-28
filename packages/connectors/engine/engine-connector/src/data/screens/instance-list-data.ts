@@ -11,18 +11,18 @@
  * it guards the engine for every path that lists (the feed, `engine_get_screen`), one rule each
  * (#980): it is refused (`REFUSED_CONDITION`) before anything is read without a version or a
  * process to narrow it, and past `C7_VARIABLE_CONDITIONS_MOST` conditions; it reads one at a time
- * per engine (`variableTurn`), whoever asks; and its counts stop at c7-core's `VARIABLE_COUNT_MOST`
- * as lower bounds (the server's runtime, `engine-runtime.ts`). The search
- * and the history counts load the engine's database, so the first page stands on the floor of 30 s
- * per caller and arguments (`screen-floor.ts`), which a Refresh repeats; a later page is read each
- * time, since its cursor belongs to the first page read before it (on Camunda 7 an offset every
- * first page names alike), and a later page kept from an older read would leave a gap after a newer
- * first page. The model's `engine_get_screen` (`screen` `instances`, `instance-list-form.ts`) reads
- * a version's list here on the same floor, and without a version the whole engine's
- * (`buildEngineInstanceListData`, `InstanceList.readEngine`) or a process's across its versions in
- * its tenant (`buildProcessInstanceListData`, `InstanceList.readProcess`, the process its key names
- * where no tenant is asked, `listed-process.ts`), each row naming its version, each on a floor of
- * its own; the feed always names a version.
+ * per engine (`variableTurn`), whoever asks, its 30 s on the floor running from its turn; and its
+ * counts stop at c7-core's `VARIABLE_COUNT_MOST` as lower bounds (the server's runtime,
+ * `engine-runtime.ts`). The search and the history counts load the engine's database, so the first
+ * page stands on the floor of 30 s per caller and arguments (`screen-floor.ts`), which a Refresh
+ * repeats; a later page is read each time, since its cursor belongs to the first page read before it
+ * (on Camunda 7 an offset every first page names alike), and a later page kept from an older read
+ * would leave a gap after a newer first page. The model's `engine_get_screen` (`screen` `instances`,
+ * `instance-list-form.ts`) reads a version's list here on the same floor, and without a version the
+ * whole engine's (`buildEngineInstanceListData`, `InstanceList.readEngine`) or a process's across its
+ * versions in its tenant (`buildProcessInstanceListData`, `InstanceList.readProcess`, the process its
+ * key names where no tenant is asked, `listed-process.ts`), each row naming its version, each on a
+ * floor of its own; the feed always names a version.
  */
 
 import { DefinitionId, PageCursor, type ProcessRuntime } from "@miragon/pulse-engine-core"
@@ -37,7 +37,7 @@ import {
   type VariableConditionKindCode,
 } from "@miragon/pulse-screens"
 import { InstanceList, ScreenJson } from "@miragon/pulse-screens/builder"
-import { createGate } from "../../lib/engine/per-engine.js"
+import { createTurn } from "../../lib/engine/per-engine.js"
 import { C7_VARIABLE_CONDITIONS_MOST } from "../../lib/shared/variable-conditions-most.js"
 import { partOf, sharedSince } from "../../lib/engine/runtime-parts.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
@@ -111,10 +111,11 @@ function refuseOnCamunda7(
 }
 
 /**
- * The turn of a Camunda 7 engine's list by variable conditions (`createGate`): one at a time per
- * engine, whoever asks, while every other read passes.
+ * The turn of a Camunda 7 engine's list by variable conditions (`createTurn`): one at a time per
+ * engine, whoever asks, while every other read passes. The list begins as its turn comes, having
+ * sent nothing before, so its floor's 30 s run from there.
  */
-const variableTurn = createGate()
+const variableTurn = createTurn()
 
 /** The kind of `condition` an engine may refuse: an ordering, a date; none for the rest. */
 function kindOf(condition: VariableConditionData): VariableConditionKindCode | undefined {
@@ -289,15 +290,17 @@ const readAt = ({ readAt: at }: Floored<unknown>) => at
 /**
  * A Camunda 7 list by variable conditions waits for its engine's turn (`variableTurn`) inside its
  * floor, so a call repeated meanwhile shares the read that waits, however long, and never queues
- * the same reads again (`ageFromAnswer`). The whole engine's list takes no turn.
+ * the same reads again (`waitsTurn`). One that reads longer than 30 s from its turn answers those
+ * calls and is not kept. A list that takes no turn (one without such a condition, any of a cluster,
+ * the whole engine's) ages from its start.
  */
-const listFloor = screenFloor<Floored<InstanceListData>>({ readAt, ageFromAnswer: true })
+const listFloor = screenFloor<Floored<InstanceListData>>({ readAt, waitsTurn: true })
 
 const engineListFloor = screenFloor<Floored<EngineInstanceListData>>({ readAt })
 
 const processListFloor = screenFloor<Floored<ProcessInstanceListData>>({
   readAt,
-  ageFromAnswer: true,
+  waitsTurn: true,
 })
 
 /** The list of a first page off its floor, a later page read each time. */

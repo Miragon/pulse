@@ -1,4 +1,5 @@
 import type { Client } from "@miragon/pulse-c7-client"
+import { BuildRecord } from "../lib/engine/build-record.js"
 import { partMissed } from "./answer-parts.js"
 
 /** A `/…/count` reply's number; a reply without one is a REST contract breach, not a 0. */
@@ -19,11 +20,13 @@ export function rowsOf<T>(res: unknown): T[] {
 }
 
 /**
- * An ENRICHMENT read: its failure degrades to `null` (rendered "—"), never to an empty value. Read
- * over a floor's build (`client`, the view `withPartsWatched` hands it), the failure tells the
- * build its answer misses that part (`partMissed`), so no floor keeps it.
+ * An ENRICHMENT read: its failure degrades to `null` (rendered "—"), never to an empty value. The
+ * build of a floor under way learns that its answer misses that part, so no floor keeps it
+ * (`BuildRecord.waitsOn`); one read over a view of `withPartsWatched` (`client`) says it to that
+ * view too.
  */
 export function optional<T>(read: Promise<T>, client?: Client): Promise<T | null> {
+  BuildRecord.current()?.waitsOn(read)
   return read.catch((error: unknown) => {
     if (client !== undefined) partMissed(client, error)
     return null

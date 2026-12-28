@@ -45,6 +45,7 @@ import type {
 } from "@miragon/pulse-engine-core"
 import { MAX_STATUS_ROWS } from "../core-adapter/composites.js"
 import { truncateMessage } from "../mcp/failure-text.js"
+import { clusterPartOf } from "./runtime-parts.js"
 
 export type {
   ClusterIncidentScan,
@@ -119,11 +120,13 @@ export function scannedIncidents(scan: ClusterIncidentScan): ScannedIncident[] {
  * c8-core's read of the processes a status of some keys lists, beyond the contract (owner
  * decision 26 of #841): the named ones alone, else the whole cluster's, those read past its cap of
  * 10,000 rows marked `cut`; none where `runtime` is not c8-core's, whose contract has no such read.
+ * Each read goes through a part of its own of `runtime`, taken as it is sent (`clusterPartOf`).
  */
 export function clusterProcessesOf(
   runtime: ProcessRuntime,
 ): ((keys: readonly string[]) => Promise<ClusterProcesses>) | undefined {
-  return runtime instanceof C8Runtime ? (keys) => runtime.readProcesses(keys) : undefined
+  if (!(runtime instanceof C8Runtime)) return undefined
+  return (keys) => clusterPartOf(runtime).readProcesses(keys)
 }
 
 /** Whether `error` is a cluster's read that stopped at its cap of 10,000 rows, as c8-core says. */

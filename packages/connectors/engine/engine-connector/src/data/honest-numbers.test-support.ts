@@ -89,6 +89,17 @@ export async function build(builder: BuildCase, broken?: { read: string; reply: 
   return { outcome, reads: new Set(engine.requests.map(readOf)) }
 }
 
+/** What the case answers on an engine whose `read` failed its call before and answers this one. */
+export async function healedBuild(builder: BuildCase, read: string): Promise<unknown> {
+  let broken: { read: string; reply: FakeReply } | undefined = { read, reply: ENGINE_FAILURE }
+  const engine = await startFakeEngine({}, (request) => engineReply(builder, broken)(request))
+  engines.push(engine)
+  const client = clientFor(engine)
+  await builder.run(client, engine.baseUrl)
+  broken = undefined
+  return builder.run(client, engine.baseUrl)
+}
+
 // A board's numbers degrade per engine and tile instead of failing the call (this package's
 // CLAUDE.md): EVERY read of a healthy build is declared with the place its figure shows, and broken
 // in turn. The build resolves, that place is left out (the engine failed, a count or a group not

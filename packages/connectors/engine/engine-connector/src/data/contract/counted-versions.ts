@@ -3,15 +3,16 @@
  * cluster (`engine_activity_counts`, #767 B2), by the rules Camunda 7's counts follow
  * (counted-process.ts): with `tenantId` the key's process in that tenant, else its process in each
  * tenant the engine's processes name it in (read on the engine screen's floor,
- * `readEngineProcesses`), folded and listed in `tenants`; with `version` that number in each tenant
- * that has it, on the first one's diagram. Each version's running counts say which versions run
- * something, the only ones whose elements count anything, and whether one runs an instance with
- * an incident; summed, they are the key's numbers now (`engine_process_stats`, #767 B4). A status
- * of named processes names the key's tenants itself, its rows' (`countedVersionsIn`, #941 call 2),
- * so it reads no list of the whole cluster. The versions are read with what each runs alone
- * (`listVersionRuns`, #941), never with their open incidents, which none of the three counts by,
- * so a cluster searches no incident of a version for them. PRIMARY: an unknown key, a tenant
- * without it or a number the scope does not hold is refused, never a view of zeros.
+ * `readEngineProcesses`, whose age the counts do not take: `tenantsFloor`), folded and listed in
+ * `tenants`; with `version` that number in each tenant that has it, on the first one's diagram. Each
+ * version's running counts say which versions run something, the only ones whose elements count
+ * anything, and whether one runs an instance with an incident; summed, they are the key's numbers
+ * now (`engine_process_stats`, #767 B4). A status of named processes names the key's tenants itself,
+ * its rows' (`countedVersionsIn`, #941 call 2), so it reads no list of the whole cluster. The
+ * versions are read with what each runs alone (`listVersionRuns`, #941), never with their open
+ * incidents, which none of the three counts by, so a cluster searches no incident of a version for
+ * them. PRIMARY: an unknown key, a tenant without it or a number the scope does not hold is refused,
+ * never a view of zeros.
  */
 
 import { BpmnProcessId, type ProcessRuntime, TenantId } from "@miragon/pulse-engine-core"
@@ -29,6 +30,7 @@ import {
 } from "../counted-process.js"
 import type { DefinitionVersion } from "../definition-info.js"
 import { readEngineProcesses } from "../screens/engine-screen-data.js"
+import { screenFloor } from "../screens/screen-floor.js"
 
 /** The versions counted and their diagram, with what they run. */
 export interface CountedVersions {
@@ -69,6 +71,27 @@ async function versionsIn(
 }
 
 /**
+ * The tenants the engine's processes name a key in, which go with that list and with a write on the
+ * engine. They name what is counted and count nothing, so what counts there is no older for them
+ * (`ageless`), or a cluster's most expensive counts would go with a list another view read before.
+ */
+const tenantsFloor = screenFloor<readonly (TenantId | null)[]>({ dropOnWrite: true, ageless: true })
+
+/** The tenants the processes of `engine` name `key` in, read through the call's `runtime`. */
+function tenantsOf(
+  engine: ResolvedContractEngine,
+  runtime: ProcessRuntime,
+  key: string,
+): Promise<readonly (TenantId | null)[]> {
+  return tenantsFloor(engine, { key }, async () => {
+    const { definitions } = await readEngineProcesses(engine, { runtime })
+    return definitions.flatMap(({ latest }) =>
+      latest.bpmnProcessId === key ? [latest.tenantId] : [],
+    )
+  })
+}
+
+/**
  * The key's versions newest first, the processes of none before each tenant's on a version number:
  * its process's in `tenantId` where named, else in every tenant the engine's processes name it in.
  */
@@ -80,12 +103,7 @@ async function versionsOf(
   if (tenantId !== undefined) {
     return [...(await listVersionRuns(runtime, BpmnProcessId(key), TenantId(tenantId)))]
   }
-  const { definitions } = await readEngineProcesses(engine, { runtime })
-  return versionsIn(
-    runtime,
-    key,
-    definitions.flatMap(({ latest }) => (latest.bpmnProcessId === key ? [latest.tenantId] : [])),
-  )
+  return versionsIn(runtime, key, await tenantsOf(engine, runtime, key))
 }
 
 /** What the counts of `args` on `engine` count, read through the call's `runtime`. */

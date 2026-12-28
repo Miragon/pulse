@@ -34,7 +34,8 @@ const CALLERS_PER_ENGINE = 16
 /**
  * What chooses the versions while the caller's statistics floor is cold: every version asked, one
  * chooser per engine client and caller for SCREEN_FLOOR_MS (30 s) or until a write (`dropOnWrite`),
- * as the statistics read is one on a warm floor. The counts it chose are kept under it (`keptKeys`).
+ * as the statistics read is one on a warm floor. The counts it chose are kept under it (`keptKeys`)
+ * and hold their own age, so it gives them none (`ageless`).
  */
 const coldFloors = createCallerCache<object>({
   maxEntries: 1,
@@ -42,6 +43,7 @@ const coldFloors = createCallerCache<object>({
   ttlMs: SCREEN_FLOOR_MS,
   now: () => Date.now(),
   dropOnWrite: true,
+  ageless: true,
 })
 
 /**
@@ -54,11 +56,13 @@ const coldFloors = createCallerCache<object>({
  * another's. Per engine at most CALLERS_PER_ENGINE × KEYS_PER_CALLER (64) keys, each with the
  * counts its caller's current choosers chose (a replaced chooser's go with it, `WeakMap`): the
  * statistics read's only the versions it names held or does not list, the cold floor's at most
- * COLD_FLOOR_VERSIONS a call.
+ * COLD_FLOOR_VERSIONS a call. It holds the counts for good and is none itself, so it gives them no
+ * age (`ageless`).
  */
 const keptKeys = createCallerCache<WeakMap<object, object>>({
   maxEntries: KEYS_PER_CALLER,
   maxCallers: CALLERS_PER_ENGINE,
+  ageless: true,
 })
 
 /** A version's element counts and when their read was sent (epoch milliseconds). */

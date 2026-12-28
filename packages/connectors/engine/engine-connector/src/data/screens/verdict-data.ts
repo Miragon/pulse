@@ -30,9 +30,12 @@
  * ask for it once the engine screen's figures failed there, a failure the screen's feed leads with
  * its own code (`PAST_THE_CAP`, lib/engine/runtime-errors.ts).
  *
- * The verdict stands on a floor of 30 s of its own (`screen-floor.ts`), per caller on Camunda 7
- * and for every caller on a cluster, so a page's Refresh within it reads nothing again. A failed
- * read fails the feed, and the page shows the verdict's failure beside the figures it read apart.
+ * The verdict stands on a floor of its own (`screen-floor.ts`), per caller on Camunda 7 and for
+ * every caller on a cluster, so a page's Refresh within it reads nothing again. Its 30 s run from
+ * the older of its two reads, the processes' where the screen read them before, so past the screen's
+ * 30 s a Refresh reads both anew. A write on the engine drops the processes alone, so new figures
+ * may stand beside the verdict until its 30 s end. A failed read fails the feed, and the page shows
+ * the verdict's failure beside the figures it read apart.
  */
 
 import type { EngineStatus, VerdictThresholds } from "@miragon/pulse-c7-core"

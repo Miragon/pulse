@@ -84,8 +84,11 @@ function listReadsOf(engine: RuntimeEngine, runtime: ProcessRuntime): TenantRead
   }
 }
 
-/** The floor of the process a list reads, which a write on the engine drops. */
-const listedFloor = screenFloor<ProcessInTenant>({ dropOnWrite: true })
+/**
+ * The floor of the process a list reads, which a write on the engine drops. It names the process
+ * and counts nothing, so a list is no older for it (`ageless`).
+ */
+const listedFloor = screenFloor<ProcessInTenant>({ dropOnWrite: true, ageless: true })
 
 /** The process `request` names on `engine` over `runtime`, refused where it has none there. */
 async function readListedProcess(

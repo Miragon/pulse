@@ -43,7 +43,8 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
   anew), so the parts of a call that read through it read each count once; a part a call hands its
   runtime reads through a part of its own (`partOf`), which reads once itself a shared read that
   failed for another part, and where it took a count another part read before it began, what it
-  builds names that read's time and its floor ages from it (`sharedSince`); its failures in their
+  builds names that read's time (`sharedSince`) and its floor ages from it by itself
+  (`src/lib/engine/build-record.ts`); its failures in their
   own words (`src/lib/engine/c8-errors.ts`); only `src/lib/engine` imports c8-core, by its main
   entry.
 - **Engine providers** (`src/engine-provider.ts`, `src/providers/`).

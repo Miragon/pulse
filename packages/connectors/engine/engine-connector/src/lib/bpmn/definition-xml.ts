@@ -16,9 +16,11 @@ const XML_CACHE_ENTRIES = 8
  */
 const XML_CACHE_CALLERS = 16
 
+/** A definition's XML never changes, so no answer that names an element by it is older for it. */
 const xmlCache = createOwnerCache<string | null>({
   maxEntries: XML_CACHE_ENTRIES,
   maxCallers: XML_CACHE_CALLERS,
+  ageless: true,
 })
 
 /** Reads a definition's XML on its engine, or `null` when the engine has none for it. */

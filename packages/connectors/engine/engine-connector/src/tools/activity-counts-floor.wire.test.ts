@@ -139,6 +139,24 @@ describe("engine_activity_counts' floor on Camunda 7: as old as its oldest read"
     expect(engine.requests.length).toBeGreaterThan(sent)
   })
 
+  it("is no older for what chose its versions, nor for how long its caller has read the key", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW })
+    const { engine, counts } = await countsEngine()
+    const readsAt = async (ms: number, args?: Record<string, unknown>) => {
+      vi.setSystemTime(NOW + ms)
+      const sent = engine.requests.length
+      await counts(args)
+      return engine.requests.length > sent
+    }
+    // Version 1's call chose the versions of the caller's next 30 s; version 2's counts are its own.
+    expect(await readsAt(0, { ...ARGS, version: 1 })).toBe(true)
+    expect(await readsAt(20_000, { ...ARGS, version: 2 })).toBe(true)
+    expect(await readsAt(49_999, { ...ARGS, version: 2 })).toBe(false)
+
+    expect(await readsAt(50_000, { ...ARGS, version: 2 })).toBe(true)
+    expect(await readsAt(79_999, { ...ARGS, version: 2 })).toBe(false)
+  })
+
   it("names and ages from the statistics read that told which versions hold anything", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: NOW })
     const { counts, overview } = await countsEngine()

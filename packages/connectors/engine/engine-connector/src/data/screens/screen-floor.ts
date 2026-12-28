@@ -3,18 +3,20 @@
  * screen's processes with their counts (Camunda 7's definition statistics, a Camunda 8 cluster's
  * incident search per process in trouble), a process screen's element statistics, the first page of
  * an instance list (its history counts and its search; a later page's cursor belongs to the first
- * page read before it, so it is read each time), a version's variable names, a search. A caller's read of the same feed with the same arguments within 30 s gets the
- * answer read before, its `asOf` that read's, so a Refresh within the floor reads nothing again and
- * a page's many readers cost the engine one read. It keeps per configured engine and per CALLER
- * (`createOwnerCache` over `callerCacheKey`: a renewed token reads anew, under passthrough auth the
- * engine decides per token what a caller may read), as a board's build does; a Camunda 8 cluster's
- * per engine alone (`shared`, owner decision Q9 of #767), since every caller reads it through the
- * server's one client and would read the same answer again. A failed read is not kept, but one
- * `keepFailure` keeps (a cluster's list of processes past its cap, `kept-failures.ts`), and neither
- * is an answer `keep` refuses (one an enrichment is missing from). A floor made with `dropOnWrite`
- * goes for every caller after a write on its engine, as the statistics and the health do: the
- * engine screen's processes and the incident list's first page, which the model reads to check what
- * its write did (`engine_get_screen`).
+ * page read before it, so it is read each time), a version's variable names, a search. A caller's
+ * read of the same feed with the same arguments within 30 s gets the answer read before, its `asOf`
+ * that read's, so a Refresh within the floor reads nothing again and a page's many readers cost the
+ * engine one read. It keeps per configured engine and per CALLER (`createOwnerCache` over
+ * `callerCacheKey`: a renewed token reads anew, under passthrough auth the engine decides per token
+ * what a caller may read), as a board's build does; a Camunda 8 cluster's per engine alone
+ * (`shared`, owner decision Q9 of #767), since every caller reads it through the server's one client
+ * and would read the same answer again. An answer's 30 s run from the oldest read it stands on, one
+ * another floor kept among them. A failed read is not kept, but one `keepFailure` keeps (a cluster's
+ * list of processes past its cap, `kept-failures.ts`), and neither is an answer that misses a part:
+ * the floor learns both from its own build (`BuildRecord`), and `readAt` and `keep` state what the
+ * build cannot know. A floor made with `dropOnWrite` goes for every caller after a write on its
+ * engine, as the statistics and the health do: the engine screen's processes and the incident list's
+ * first page, which the model reads to check what its write did (`engine_get_screen`).
  */
 
 import {
@@ -57,13 +59,18 @@ export interface ScreenFloorOptions<T> {
    * says which writes); default: no.
    */
   readonly dropOnWrite?: boolean
-  /** When the oldest read an answer holds was sent, which it ages from; default: its own start. */
+  /**
+   * When a read an answer holds was sent that the floor cannot know by itself (`readAt` of the
+   * cache), which it ages from where that is the oldest; default: none.
+   */
   readonly readAt?: (value: T) => number
   /**
    * Whether a read still out answers every call that asks meanwhile, however long it waits its
-   * engine's turn, the floor running from its answer (`ageFromAnswer` of the cache); default: no.
+   * engine's turn (`waitsTurn` of the cache); default: no.
    */
-  readonly ageFromAnswer?: boolean
+  readonly waitsTurn?: boolean
+  /** Whether an answer only identifies something, which ages nothing (`ageless` of the cache); default: no. */
+  readonly ageless?: boolean
   /** Whether a failed read stays for the floor as an answer does; default: none. */
   readonly keepFailure?: KeepsFailure
 }
@@ -76,7 +83,8 @@ export function screenFloor<T>({
   keep = () => true,
   dropOnWrite = false,
   readAt,
-  ageFromAnswer = false,
+  waitsTurn = false,
+  ageless = false,
   keepFailure = KEEPS_NO_FAILURE,
 }: ScreenFloorOptions<T> = {}): ScreenFloor<T> {
   const options = outcomeOptions<T>({
@@ -86,7 +94,8 @@ export function screenFloor<T>({
     now: () => Date.now(),
     keep,
     dropOnWrite,
-    ageFromAnswer,
+    waitsTurn,
+    ageless,
     ...(readAt === undefined ? {} : { readAt }),
   })
   const perCaller = createOwnerCache(options)

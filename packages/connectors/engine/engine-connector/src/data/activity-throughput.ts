@@ -51,6 +51,11 @@ const OLDER_VERSIONS_COUNTED = 6
 
 type Throughput = Omit<ActivityThroughputData, "engineId">
 
+/**
+ * A caller's read of a process and window for the hour. One without its diagram, or without knowing
+ * whether the engine records history, is kept for no one (`BuildRecord`), so the next open reads
+ * that part again rather than showing elements without names until the hour ends.
+ */
 const throughputCache = createCallerCache<Throughput>({
   maxEntries: THROUGHPUT_CACHE_ENTRIES,
   maxCallers: THROUGHPUT_CACHE_CALLERS,

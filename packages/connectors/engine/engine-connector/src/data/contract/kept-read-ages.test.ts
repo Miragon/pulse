@@ -1,22 +1,26 @@
 /**
  * How old a Camunda 8 cluster's answer over a kept read is (#767): the overview's health stands on
  * the engine screen's list of processes and the cluster's scan of its newest incidents, as the
- * incidents and a process do, a cause on its own scan, each kept 30 s for every caller by a floor
- * of its own, which another view may have filled before. The answer names when the older of its
- * reads began, never its own later start, and where it stands on a floor too, that floor ages from
- * there: 30 s after that read the next call reads it anew.
+ * incidents, a process and the web app's verdict do, a cause on its own scan, each kept 30 s for
+ * every caller by a floor of its own, which another view may have filled before. The answer names
+ * when the older of its reads began, never its own later start (the verdict names no time), and
+ * where it stands on a floor too, that floor ages from there: 30 s after that read the next call
+ * reads it anew. A read that only names what is counted (the tenants of a key) makes no answer
+ * older.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ElementId, type IncidentFilter, type PageRequest } from "@miragon/pulse-engine-core"
 import { searchOf, worldRuntime } from "../cluster-incidents.test-support.js"
 import {
+  ENGINE_ACTIVITY_COUNTS,
   ENGINE_CLUSTER_DETAIL_DATA,
   ENGINE_GET_SCREEN,
   ENGINE_HEALTH_DATA,
   ENGINE_INCIDENTS_DATA,
   ENGINE_PROCESS_INCIDENTS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
+  ENGINE_SCREEN_VERDICT_DATA,
   ENGINE_STATUS,
 } from "../../tool-names.js"
 import { clusterServer } from "../../tools/test-support/cluster-server.js"
@@ -107,6 +111,24 @@ describe("a cluster's health over reads another view made", () => {
   })
 })
 
+describe("a cluster's live verdict over reads another view made", () => {
+  it("answers no longer than they do", async () => {
+    const { server, searched } = busyCluster()
+    const verdict = () => server.call(ENGINE_SCREEN_VERDICT_DATA, { engine: "c8" })
+    await server.call(ENGINE_STATUS)
+    moveTo(20)
+    await verdict()
+    searched()
+
+    vi.setSystemTime(T0 + 29_999)
+    await verdict()
+    expect(searched()).toBe(0)
+    moveTo(30)
+    await verdict()
+    expect(searched()).toBeGreaterThan(0)
+  })
+})
+
 describe("a cluster's view over the scan another view made", () => {
   const KEY = { processDefinitionKey: "pulse-order" }
 
@@ -124,6 +146,26 @@ describe("a cluster's view over the scan another view made", () => {
     moveTo(30)
     await processes()
     expect((await server.call(view, args)).fetchedAt).toBe(at(20))
+  })
+})
+
+describe("a cluster's counts per element, whose tenants the engine's processes name", () => {
+  it("stand 30 s from their own reads: that list is no part of what they count", async () => {
+    const { server, searched } = busyCluster()
+    const counts = () =>
+      server.call(ENGINE_ACTIVITY_COUNTS, { processDefinitionKey: "pulse-order" })
+    await server.call(ENGINE_SCREEN_PROCESSES_DATA, { engine: "c8" })
+    moveTo(20)
+    expect((await counts()).asOf).toBe(at(20))
+    searched()
+
+    vi.setSystemTime(T0 + 49_999)
+    expect((await counts()).asOf).toBe(at(20))
+    expect(searched()).toBe(0)
+
+    moveTo(50)
+    expect((await counts()).asOf).toBe(at(50))
+    expect(searched()).toBeGreaterThan(0)
   })
 })
 

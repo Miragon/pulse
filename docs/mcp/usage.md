@@ -138,8 +138,8 @@ tool results the assistant reads are English; it still answers you in your langu
   days** colours each element by how often the instances started in the last 30 days passed it
   (the ones still there count as running), read from the engine's history (history level `activity` or higher): instances started
   earlier count nowhere, and a shorter history time to live shortens the window, which the view then
-  says. The first open per hour reads the engine's database, so it can take seconds; the server keeps
-  the read for an hour. With two engines or more, the cross-engine overview shows each engine's health
+  says. The first open per hour reads the engine's database, which can take seconds; the server keeps
+  a read with its diagram for an hour. With two engines or more, the cross-engine overview shows each engine's health
   and job backlog and which processes run where, counted on every engine, never ranked. A number the
   engine could not confirm shows as "—" (or "≥N" when only part of it was read), never as 0, and an
   engine that does not answer is an error, not an empty view.

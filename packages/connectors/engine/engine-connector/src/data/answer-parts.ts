@@ -8,7 +8,9 @@
  * an answer whose body it refused (`countOf`, `rowsOf`) alike, so what decides is the answer's
  * parts, never which requests went out. The view shares the client's interceptors, so what the
  * module keeps per engine (`engineClientKey`) stays the client's. An engine answer that names a
- * missing resource is an answer, not a missed part (`isMissingResource`).
+ * missing resource is an answer, not a missed part (`isMissingResource`). A cache learns the same by
+ * itself from the record of its build (`BuildRecord`, lib/engine/build-record.ts), which sees every
+ * floor under the build too; what a view says here counts beside it.
  */
 
 import type { Client } from "@miragon/pulse-c7-client"

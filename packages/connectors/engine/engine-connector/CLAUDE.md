@@ -79,13 +79,23 @@ hold the existing ones, review a new one.
 - A cluster's floor is `shared`, since every caller reads it through the server's one client (a
   board's reads and the XML cache are kept per caller). Never share a Camunda 7 engine's: with
   passthrough auth the engine decides per token what a caller may read. `screenFloor` does both.
-- No floor keeps an answer that misses a part: build it over `withPartsWatched` with
-  `optional(read, client)` (`src/data/answer-parts.ts`), through the contract with `enrichment`, and
-  hand `keep` whether it is complete (`src/data/health-floor.wire.test.ts`). The one failure kept
-  (`keepFailure`) is a cluster's list of processes past its cap, which would fail again.
-- A floor built on a kept read passes `readAt`, so it ages with that read, and
-  a view names the older of its reads in its bar (`src/data/statistics-floor.wire.test.ts`,
-  `src/data/contract/shared-count-ages.test.ts`).
+- A floor learns two facts from its own build (`src/lib/engine/build-record.ts`, its test): its
+  answer ages from the oldest read it stands on, another floor's answer or a count another part of
+  the call read among them, and an answer that misses a part is kept for no one, even where the
+  engine refuses that part for good. A missing resource and the one failure kept (`keepFailure`, a
+  cluster's list of processes past its cap, which would fail again) are answers, no gaps.
+- It sees a gap only where the read that failed stands on a floor or goes through `optional`, or
+  through the contract `enrichment` (`src/data/honest-numbers.test.ts`). A failure a build catches
+  any other way it states by `keep`: a cluster's counts per element, a board and the process screen
+  do, so their `keep` is not redundant. `readAt` states an age no build knows, as the time a range
+  was fixed at.
+- A view names the older of its reads in its bar, which no floor does for it
+  (`src/data/statistics-floor.wire.test.ts`, `src/data/contract/shared-count-ages.test.ts`).
+- A floor whose answer only identifies something (a diagram, the process or the tenants a key names)
+  is `ageless`: what is built on it is no older for it. A further one is a decision
+  (`src/lib/engine/ageless-floors.test.ts`).
+- A read that waits its engine's turn whole (`createTurn`, `waitsTurn`: a Camunda 7 list by variable
+  conditions) answers every call that joins it meanwhile, and its 30 s run from its turn.
 - A floor whose answer a write changes takes `dropOnWrite`. A write the engine refused drops none.
   One with an unknown outcome drops them once, so one the engine applies later shows only when the
   next read's 30 s ran out. Once a write tool answered, or failed with its outcome unknown, these go
@@ -94,12 +104,12 @@ hold the existing ones, review a new one.
   they go on to read among themselves alone
   (`src/lib/engine/per-engine.calls-before-writes.test.ts`):
   - on both dialects the health, the engine screen's processes, the process a list names, the
-    answers of `engine_process_stats`, the first pages of the incident, job and task lists and the
-    cause list's reads;
+    answers of `engine_process_stats` and `engine_activity_counts`, the first pages of the incident,
+    job and task lists and the cause list's reads;
   - on Camunda 7 the definition statistics and the running counts per element;
-  - on a cluster its incident scans, causes, jobs and counts, `engine_activity_counts` among them.
+  - on a cluster its incident scans, causes, jobs and counts, and the tenants a key names.
 - These keep their 30 s after a write: the process screen, the instance lists, the variable names,
-  the search, the web app's verdict, a board, and on Camunda 7 `engine_activity_counts`.
+  the search, the web app's verdict and a board.
 - A read that sorts or sums the engine's history (the process flow's Throughput, kept an hour) goes
   through `oneAtATime`, one per engine, since it loads the engine's database.
 
