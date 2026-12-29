@@ -55,8 +55,8 @@ export class SurfaceWatch {
     this.surfaces.clear()
   }
 
-  isVisible(caller: string): boolean {
-    return this.surfaces.get(caller)?.visible === true
+  isHidden(caller: string): boolean {
+    return this.surfaces.get(caller)?.visible === false
   }
 
   private closeLater(caller: string): void {

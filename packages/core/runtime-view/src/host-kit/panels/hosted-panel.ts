@@ -97,8 +97,8 @@ export class HostedPanel<Session extends Panel & Resumable & Rebinding<Session>>
     this.attend()
   }
 
-  attend(attention = this.surface.attention()): void {
-    this.binding.attend(attention)
+  attend(): void {
+    this.binding.attend(this.surface.attention())
   }
 
   nudgeLocal(): void {

@@ -110,7 +110,7 @@ export class CockpitViews {
     }
     view.attach(frame)
     this.frames.set(frame, key)
-    view.hosted.attend(this.deps.live.of(true))
+    view.hosted.attend()
     return { attached: true }
   }
 
@@ -245,6 +245,8 @@ export class CockpitViews {
       view.dispose()
       this.views.delete(key)
       this.origins.forget(key)
+    } else {
+      view.hosted.attend()
     }
   }
 
@@ -266,7 +268,7 @@ export class CockpitViews {
 
   private attentionOf(key: string): Attention {
     const visible = [...this.frames].some(
-      ([frame, shown]) => shown === key && this.surfaces.isVisible(frame),
+      ([frame, shown]) => shown === key && !this.surfaces.isHidden(frame),
     )
     return this.deps.live.of(visible)
   }
