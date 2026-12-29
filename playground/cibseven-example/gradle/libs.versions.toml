@@ -4,7 +4,7 @@ kotlin = "2.5.0"
 # Spring Boot 4.2.0. CIB seven 3.0.0 is built on Spring Boot 4.1; 4.2.0 boots and
 # serves here (engine, REST and the web app under /webapp, verified by running the
 # cibseven-example app). Fallback is the 4.1.x line CIB seven builds on.
-spring-boot = "4.2.0"
+spring-boot = "4.2.1"
 spring-dependency-management = "1.1.7"
 
 # Engine SDKs
