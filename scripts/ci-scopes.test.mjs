@@ -1,11 +1,10 @@
 // @ts-check
 import assert from "node:assert/strict"
-import { existsSync, readdirSync, readFileSync } from "node:fs"
+import { existsSync, readdirSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { DEFAULT_PROJECT_FILES } from "../eslint.config.mjs"
-import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
 import {
   PATH_RULES,
   PLUGIN_APPS,
@@ -14,6 +13,7 @@ import {
   scopesFor,
   withDependents,
 } from "./ci-scopes.mjs"
+import { readWorkspace } from "./workspace-packages.mjs"
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -31,6 +31,7 @@ const PACKAGES = [
   pkg("packages/core/http", "@miragon/pulse-http"),
   pkg("packages/core/profile", "@miragon/pulse-profile"),
   pkg("packages/core/board", "@miragon/pulse-board"),
+  pkg("packages/core/screens", "@miragon/pulse-screens"),
   pkg("packages/connectors/engine/engine-connector", "@miragon/pulse-engine-connector", {
     "@miragon/pulse-board": "workspace:*",
     "@miragon/pulse-c7-client": "workspace:*",
@@ -293,15 +294,15 @@ describe("scopesFor: a package's code reaches its dependents", () => {
   })
 })
 
-describe("scopesFor: the MCP server's engine suite runs for what it runs", () => {
+describe("scopesFor: the MCP server's Camunda 7 suites run for what they run", () => {
   const CONNECTOR = "packages/connectors/engine/engine-connector"
 
-  it("turns it on for the code it runs, the world it seeds and the suite's own files", () => {
+  it("turns them on for the packages they read, whole, and for the connector's server source", () => {
     for (const file of [
       "packages/connectors/c7/c7-core/src/runtime/c7-runtime.ts",
+      "packages/connectors/c7/c7-core/src/variable-change.ts",
       "packages/connectors/c7/c7-core/src/testing/seed-world.ts",
       "packages/connectors/c7/c7-core/src/testing/board-engine.json",
-      "packages/connectors/c7/c7-core/src/port.ts",
       "packages/connectors/c7/c7-core/world/order.bpmn",
       "packages/connectors/c7/c7-core/spec/patches.json",
       "packages/connectors/c7/c7-core/src/generated/routes.json",
@@ -309,90 +310,25 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
       "packages/connectors/engine/engine-core/src/testing/conformance/laws/engine-laws.ts",
       "packages/core/http/src/http.ts",
       "packages/core/profile/src/index.ts",
-      `${CONNECTOR}/src/lib/core-adapter/c7-runtime.engine.test.ts`,
-      `${CONNECTOR}/src/lib/core-adapter/c8-runtime.engine.test.ts`,
-      `${CONNECTOR}/src/lib/core-adapter/c8-cluster.test-support.ts`,
-      `${CONNECTOR}/src/lib/core-adapter/engine-port.ts`,
-      `${CONNECTOR}/src/lib/engine/engine-connection.ts`,
-      `${CONNECTOR}/src/lib/engine/engine-runtime.ts`,
-      `${CONNECTOR}/src/engine-provider.ts`,
-      `${CONNECTOR}/src/providers/operaton.ts`,
-      // The board feed's build: its board files, its builder and reads, the XML they draw by,
-      // and the board package's format and builder.
-      `${CONNECTOR}/src/board-files.ts`,
-      `${CONNECTOR}/src/data/board-data.ts`,
-      `${CONNECTOR}/src/data/board-reads.ts`,
-      `${CONNECTOR}/src/lib/bpmn/definition-xml.ts`,
-      // The instance list's build, whose "With incident" chip the suite holds to a board's counter.
-      `${CONNECTOR}/src/data/cockpit-data.ts`,
-      `${CONNECTOR}/src/data/definition-info.ts`,
-      `${CONNECTOR}/src/data/engine-reads.ts`,
       "packages/core/board/src/builder/board-builder.ts",
       "packages/core/board/src/format/board-parser.ts",
-      `${CONNECTOR}/package.json`,
-      `${CONNECTOR}/vitest.config.ts`,
-      `${CONNECTOR}/vitest.engines.config.ts`,
-    ]) {
-      assert.ok(scopes(file).includes("mcp-engines"), file)
-    }
-  })
-
-  it("runs it for the status surfaces and screens the status world's suite holds to the recordings", () => {
-    for (const file of [
-      `${CONNECTOR}/src/tools/engines.ts`,
-      `${CONNECTOR}/src/data/feeds.ts`,
-      // The health feed's home among the cockpit routes' feeds (#767 C1).
-      `${CONNECTOR}/src/data/route-feeds.ts`,
-      `${CONNECTOR}/src/data/screen-feeds.ts`,
-      `${CONNECTOR}/src/data/health-data.ts`,
-      `${CONNECTOR}/src/data/health-floor.ts`,
-      `${CONNECTOR}/src/data/cluster-scan.ts`,
-      `${CONNECTOR}/src/data/scan-verdict.ts`,
-      `${CONNECTOR}/src/data/statistics-floor.ts`,
-      `${CONNECTOR}/src/data/started-completed.ts`,
-      `${CONNECTOR}/src/data/history-recorded.ts`,
-      `${CONNECTOR}/src/data/screens/verdict-data.ts`,
-      `${CONNECTOR}/src/data/screens/engine-screen-data.ts`,
-      // The screens it holds to C7_STATUS_SCREENS: their feeds (the screens package: below).
-      `${CONNECTOR}/src/data/screens/process-screen-data.ts`,
-      `${CONNECTOR}/src/data/screens/instance-screen-data.ts`,
-      // The model's lists as screens on the kit's world (#767): the tool, its input and forms.
-      `${CONNECTOR}/src/tools/screens.ts`,
-      `${CONNECTOR}/src/schemas/screens.ts`,
-      `${CONNECTOR}/src/data/json-forms.ts`,
-      `${CONNECTOR}/src/data/screens/instance-list-data.ts`,
-      `${CONNECTOR}/src/data/screens/instance-list-form.ts`,
-      `${CONNECTOR}/src/data/screens/listed-process.ts`,
-      `${CONNECTOR}/src/data/screens/find-data.ts`,
-      `${CONNECTOR}/src/data/screens/incident-list-data.ts`,
-      `${CONNECTOR}/src/data/screens/job-list-data.ts`,
-      `${CONNECTOR}/src/data/screens/task-list-data.ts`,
+      "packages/core/screens/src/builder/process-screen.ts",
+      "packages/core/widget-shell/src/testing/module-server.ts",
+      // The connector's files one by one: ci-scopes.engine-connector.test.mjs.
+      `${CONNECTOR}/src/data/board-data.ts`,
     ]) {
       assert.ok(existsSync(path.join(repoRoot, file)), file)
       assert.ok(scopes(file).includes("mcp-engines"), file)
     }
-    for (const file of [
-      `${CONNECTOR}/src/data/health-data.test.ts`,
-      `${CONNECTOR}/src/data/screens/variable-names-data.ts`,
-      `${CONNECTOR}/src/data/screens/process-screen-data.numbers.test.ts`,
-      `${CONNECTOR}/src/tools/engines.test.ts`,
-    ]) {
-      assert.ok(!scopes(file).includes("mcp-engines"), file)
-    }
   })
 
-  it("leaves it off for the rest of those packages and for every other package", () => {
+  it("leaves them off for the rest of those packages and for every other package", () => {
     for (const file of [
-      `${CONNECTOR}/src/tools/process-instances.ts`,
       `${CONNECTOR}/src/widgets/views.tsx`,
-      `${CONNECTOR}/src/data/boards.ts`,
-      `${CONNECTOR}/src/data/cockpit-start.ts`,
-      `${CONNECTOR}/src/lib/bpmn/bpmn-task-form.ts`,
-      `${CONNECTOR}/src/engine-profiles.ts`,
-      `${CONNECTOR}/src/engine-boards.ts`,
+      `${CONNECTOR}/src/messages/GLOSSARY.md`,
       "packages/core/board/test/builder/board-builder.test.ts",
       "packages/core/board/schema/board.schema.json",
-      `${CONNECTOR}/src/messages/GLOSSARY.md`,
+      "packages/core/screens/test/no-text.test.ts",
       "packages/connectors/c7/c7-core/package.json",
       "packages/connectors/c7/c7-core/scripts/patches.ts",
       "packages/connectors/c8/c8-core/test/c8-runtime.test.ts",
@@ -409,14 +345,14 @@ describe("scopesFor: the MCP server's engine suite runs for what it runs", () =>
     }
   })
 
-  it("adds only itself: the connector's engine port runs the MCP server's checks as before", () => {
+  it("runs both engine legs and the MCP server's checks for the connector, the CLI's too for the transport", () => {
     assert.deepEqual(scopes(`${CONNECTOR}/src/lib/core-adapter/engine-port.ts`), [
+      "camunda8",
       "mcp",
       "mcp-engines",
       "template",
       "typescript",
     ])
-    // The transport is the Camunda 8 legs' too, the CLI's among them (ci-scopes.camunda8.test.mjs).
     assert.deepEqual(scopes("packages/core/http/src/http.ts"), [
       "camunda8",
       "cli-camunda8",
@@ -582,14 +518,8 @@ describe("mergeCommitFiles", () => {
 })
 
 describe("the real workspace", () => {
-  const dirs = expandWorkspaceGlobs(
-    repoRoot,
-    workspaceGlobs(readFileSync(path.join(repoRoot, "pnpm-workspace.yaml"), "utf8")),
-  )
-  const packages = dirs.map((dir) => ({
-    dir,
-    manifest: JSON.parse(readFileSync(path.join(repoRoot, dir, "package.json"), "utf8")),
-  }))
+  const packages = readWorkspace(repoRoot)
+  const dirs = packages.map(({ dir }) => dir)
 
   it("leaves every package but the docs site to the package rules", () => {
     const shadowed = dirs.filter(
@@ -643,27 +573,6 @@ describe("the real workspace", () => {
     for (const scope of ["cli", "orca", "vscode", "vscode-package", "mcp", "template"]) {
       assert.ok(changed.has(scope), scope)
     }
-  })
-
-  it("names real paths for the MCP server's engine suite: the suite, its config, the world and the screens", () => {
-    for (const file of [
-      "packages/connectors/engine/engine-connector/src/lib/core-adapter/c7-runtime.engine.test.ts",
-      "packages/connectors/engine/engine-connector/vitest.engines.config.ts",
-      "packages/connectors/c7/c7-core/world/order.bpmn",
-      "packages/connectors/c7/c7-core/src/runtime/c7-runtime.ts",
-      "packages/connectors/engine/engine-connector/src/board-files.ts",
-      "packages/connectors/engine/engine-connector/src/data/board-data.ts",
-      "packages/connectors/engine/engine-connector/src/data/board-reads.ts",
-      "packages/connectors/engine/engine-connector/src/lib/bpmn/definition-xml.ts",
-      "packages/core/board/src/builder/board-builder.ts",
-      "packages/core/screens/src/builder/process-screen.ts",
-    ]) {
-      assert.ok(existsSync(path.join(repoRoot, file)), file)
-      assert.ok(scopesFor([file], packages).has("mcp-engines"), file)
-    }
-    assert.ok(
-      !scopesFor(["packages/core/screens/test/no-text.test.ts"], packages).has("mcp-engines"),
-    )
   })
 
   it("names every app that ships a Claude Code plugin in PLUGIN_APPS", () => {

@@ -1,28 +1,22 @@
 // @ts-check
 import assert from "node:assert/strict"
-import { existsSync, readFileSync } from "node:fs"
+import { existsSync } from "node:fs"
 import path from "node:path"
 import { describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
-import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
 import { SCOPES, scopesFor } from "./ci-scopes.mjs"
+import { readWorkspace } from "./workspace-packages.mjs"
 
 /**
  * The cli-camunda8 scope of scripts/ci-scopes.mjs starts the job cli of engines-camunda8.yml, the
  * CLI's cluster suite, for what that suite reads (#941): the CLI's bundle, its support and engine
  * config, and the packages and stack files it reads beside. A change of the CLI alone runs it and
  * leaves the conformance legs (the camunda8 scope) off; a change of what both read runs both. The
- * import walk of ci-scopes.camunda8.test.mjs holds every file the suite reads to this scope.
+ * import walk of ci-scopes.suites.test.mjs holds every file the suite reads to this scope.
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const packages = expandWorkspaceGlobs(
-  repoRoot,
-  workspaceGlobs(readFileSync(path.join(repoRoot, "pnpm-workspace.yaml"), "utf8")),
-).map((dir) => ({
-  dir,
-  manifest: JSON.parse(readFileSync(path.join(repoRoot, dir, "package.json"), "utf8")),
-}))
+const packages = readWorkspace(repoRoot)
 
 /** @param {string[]} files */
 const scopes = (...files) => [...scopesFor(files, packages)].sort()
