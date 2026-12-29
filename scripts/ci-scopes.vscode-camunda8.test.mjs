@@ -5,9 +5,9 @@ import path from "node:path"
 import { before, describe, it } from "node:test"
 import { fileURLToPath } from "node:url"
 import { parse } from "yaml"
-import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
 import { SCOPES, scopesFor } from "./ci-scopes.mjs"
 import { bundledPackages, jobScripts, scriptReads } from "./e2e-script-reads.mjs"
+import { readWorkspace } from "./workspace-packages.mjs"
 
 /**
  * The vscode-camunda8 scope of scripts/ci-scopes.mjs starts Pulse for VS Code's e2e on Camunda 8
@@ -20,13 +20,7 @@ import { bundledPackages, jobScripts, scriptReads } from "./e2e-script-reads.mjs
  */
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
-const packages = expandWorkspaceGlobs(
-  repoRoot,
-  workspaceGlobs(readFileSync(path.join(repoRoot, "pnpm-workspace.yaml"), "utf8")),
-).map((dir) => ({
-  dir,
-  manifest: JSON.parse(readFileSync(path.join(repoRoot, dir, "package.json"), "utf8")),
-}))
+const packages = readWorkspace(repoRoot)
 
 /** @param {string[]} files */
 const scopes = (...files) => [...scopesFor(files, packages)].sort()

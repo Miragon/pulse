@@ -143,10 +143,10 @@ world, seeded by c8-core's `C8JobSeed` (`src/lib/core-adapter/c8-job-world.test-
 with multi-tenancy the kit's tenant laws too, last, on the tenant world with its instances.
 Both suites compare boards by `BoardFigures` of `@miragon/pulse-board/testing`, the rule the C7
 and C8 adapters' suites compare by too. CI runs it in `Engines (Camunda 8)`
-(`.github/workflows/engines-camunda8.yml`): H2 with Basic for a pull request that concerns Camunda 8
-(the camunda8 scope of `scripts/ci-scopes.mjs`), then its tenant laws with Basic and
-multi-tenancy, Elasticsearch without security and OIDC nightly, the tenant laws with OIDC too;
-locally one leg runs at a time:
+(`.github/workflows/engines-camunda8.yml`): H2 with Basic for a pull request that changes this
+package's server source or what else a Camunda 8 suite runs (the camunda8 scope of
+`scripts/ci-scopes.mjs`), then its tenant laws with Basic and multi-tenancy, Elasticsearch without
+security and OIDC nightly, the tenant laws with OIDC too; locally one leg runs at a time:
 
 ```bash
 pnpm exec turbo run build --filter=@miragon/pulse-engine-connector...   # once

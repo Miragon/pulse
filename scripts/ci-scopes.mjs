@@ -5,11 +5,11 @@
  * a shared input or an unknown path turns on every scope.
  */
 import { execFileSync } from "node:child_process"
-import { appendFileSync, readFileSync } from "node:fs"
+import { appendFileSync } from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { expandWorkspaceGlobs, workspaceGlobs } from "./check-package-scripts.mjs"
 import { INTERFACE_PACKAGES } from "./source-scan.mjs"
+import { readWorkspace } from "./workspace-packages.mjs"
 
 /** The outputs of the `changes` job. */
 export const SCOPES = [
@@ -41,6 +41,9 @@ const PACKAGE_CODE = /(?:^|\/)(?:src|test|test-host|dev|scripts)\//
 
 /** Paths outside the packages; first match wins, no match runs everything. */
 export const PATH_RULES = [
+  // The repo guards: the TypeScript job runs them all (pnpm test:scripts), the always-on step of
+  // ci.yml some of them, and nothing else reads one (ci-scopes.script-tests.test.mjs).
+  { pattern: /^scripts\/[\w.-]+\.test\.mjs$/, scopes: ["typescript"] },
   { pattern: /^(?:\.github\/workflows\/ci\.yml$|\.github\/actions\/|scripts\/)/, scopes: SCOPES },
   // The Camunda 8 legs ci.yml calls (its job engines-camunda8), the conformance legs, the CLI's
   // and Pulse for VS Code's e2e, and lint:github checks the file (the CLI's legs.it.test.ts too).
@@ -119,6 +122,14 @@ export const PATH_RULES = [
   { pattern: /^templates\//, scopes: ["template", "typescript"] },
 ]
 
+/**
+ * engine-connector as both of its engine suites run it, through the module's plugin: its server
+ * source whole with the suites and their support, its manifest and its vitest configs. Its widgets,
+ * their words and its unit tests stay out (ci-scopes.engine-connector.test.mjs).
+ */
+const CONNECTOR_SERVER =
+  "connectors/engine/engine-connector/(?:src/(?!(?:widgets|messages)/)(?![\\w./-]*(?<!\\.engine)\\.test\\.tsx?$)[\\w./-]+\\.tsx?$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)"
+
 /** Package files that checks outside the package read too; every rule a file matches adds. */
 export const ALSO_READ_BY = [
   { pattern: /^apps\/cli\/README\.md$/, scopes: ["brand"] },
@@ -157,33 +168,12 @@ export const ALSO_READ_BY = [
     pattern: /^packages\/connectors\/c7\/c7-core\/(?:spec\/|src\/generated\/routes\.json$)/,
     scopes: ["cli", "mcp", "mcp-engines", "template", "typescript"],
   },
-  // What the MCP server's Camunda 7 engine suites run (the connector's test:engines in the Engines
-  // legs, which load its Camunda 8 suite and skip it; the Camunda 8 legs run that suite, the rule
-  // below): c7-core's src (its runtime, the port and routes it reads by, its seed, its recorded
-  // board) and the world's diagrams, the SDK, engine-core's conformance kit, the transport, the
-  // profile format, the board package (its format and builder), and the connector's engine port and
-  // connection, its runtime per dialect with the providers and the flavor table it picks one by,
-  // the board feed's build (its board files, src/data/board-*.ts and the one XML read it draws a
-  // diagram by), the instance list's build whose "With incident" chip the suite holds to a board's
-  // counter (src/data/cockpit-data.ts and the reads it builds on), the status surfaces the status
-  // world's suite holds to C7_STATUS_ENGINE (engine_status in src/tools/engines.ts; the health feed
-  // and the verdict feed, their builders, floors, the incident scan, the verdict over it, the
-  // statistics read and the day's history counts, and src/data/feeds.ts, route-feeds.ts and
-  // screen-feeds.ts, which hold and register them), the screens it holds to C7_STATUS_SCREENS (the
-  // process and the instance screen's feeds and the screens package's builders), the model's lists
-  // as screens on the kit's world (engine_get_screen in src/tools/screens.ts, its input, its forms,
-  // the instance list's, the search's, the incident list's and the job list's builders, the process
-  // a list of a key reads and the model's list form, #767 and #841 M6), a process's counts per
-  // activity the suite holds to the cockpit's (engine_activity_counts in
-  // src/tools/process-numbers.ts with its input, its build and
-  // the element counts and the counted versions it reads, #767 B2) and a process's numbers beside
-  // them (engine_process_stats, its build, its floor and its buckets, which a cluster shares since
-  // #767 B4, and the reads of the running instances, the jobs without retries and the end events
-  // its build calls), an activity's page of incidents the suite pages on the world, read through
-  // the contract's search by element since #767 C6, with the process it reads, the retry of an
-  // incident and the change of a variable whose laws it runs through the module's plugin (their
-  // tools, inputs and module, #842 S5 and S9; their runs in src/lib/core-adapter), its manifest and
-  // its vitest configs. Any other change of these packages leaves the suite off.
+  // The three rules below name what engine suites run. ci-scopes.suites.test.mjs holds each to what
+  // its suites import and read, ci-scopes.imports.test.mjs lists what that code imports beside it.
+  //
+  // What the MCP server's Camunda 7 suites run (the connector's test:engines in the Engines legs):
+  // the connector, c7-core with the world it seeds, the SDK, the contract with its conformance kit,
+  // the transport, the formats it builds by and widget-shell's recording server.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -195,82 +185,18 @@ export const ALSO_READ_BY = [
           "core/profile/src/",
           "core/board/src/",
           "core/screens/src/",
-          "connectors/engine/engine-connector/(?:src/lib/(?:core-adapter|engine)/|src/providers/|src/engine-provider\\.ts$|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/engine/engine-connector/src/(?:board-files\\.ts|data/(?:board-[\\w.-]+|cockpit-data|definition-info|engine-reads)\\.ts|lib/bpmn/definition-xml\\.ts)$",
-          "connectors/engine/engine-connector/src/(?:tools/engines|tools/screens|schemas/screens|data/(?:health-data|health-floor|cluster-scan|scan-verdict|statistics-floor|started-completed|history-recorded|feeds|route-feeds|json-forms|screen-feeds|screens/(?:verdict-data|engine-screen-data|process-screen-data|instance-screen-data|instance-list-data|instance-list-form|listed-process|find-data|incident-list-data|job-list-data|task-list-data)))\\.ts$",
-          "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/bpmn/bpmn-parse|data/(?:activity-counts-data|element-counts|counted-process|process-stats-data|process-stats-floor|stats-buckets|process-incidents-data))\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:activity-incidents-data|cockpit-process)\\.ts$",
-          "connectors/engine/engine-connector/src/(?:module|tools/retry-incident|schemas/incidents|tools/change-variable|tools/cancel-instance|schemas/process-instances)\\.ts$",
+          "core/widget-shell/src/testing/",
+          CONNECTOR_SERVER,
         ].join("|") +
         ")",
     ),
     scopes: ["mcp-engines"],
   },
-  // What the Camunda 8 legs run (the job legs of engines-camunda8.yml), read from the suites'
-  // imports: the C8 adapter's conformance suite with the support it imports or reads (the cluster's start and
-  // settings, the realm, the seed, the recorded board, the security checks, the walk of an
-  // instance's element instances in key order, the names of a page's versions by a search of their
-  // processes, the jobs search's and the user task search's filters and order, a variable past the
-  // cluster's preview), its src, manifest and vitest configs;
-  // c8-core's src and world (the runtime, the seed and the recordings, the diagrams the suites
-  // deploy);
-  // engine-core's src (the contract and its conformance kit); the transport
-  // with its OAuth client; the board and the screens packages (the numbers both suites compare);
-  // and the MCP server's Camunda 8 suite: the profile format and the module's configuration it
-  // reads a camunda8 profile by (module.ts, plugin.ts, engine-profile*.ts, engine-config-error.ts,
-  // the provider), the runtime and the call-time net (src/lib/engine), the board feed's build over
-  // ENGINE_BOARDS_DIR, the screen feeds and their builders, the model's screen tool with its input
-  // and forms and the checks of its lists (#767), the process its lists of a process read, the
-  // strict forms those checks parse and the tenant laws over the tenant world with multi-tenancy
-  // (#767 B7), a cluster's status (engine_status and the verdict feed over its incident scan and
-  // its processes, #767, judged in c8-core's src since #841 J1, the server's floors and cuts in
-  // src/data), its counts per activity with their input, their
-  // build through the contract (src/data/contract) and what it shares with Camunda 7's (the
-  // answer's form and badges, the counted versions' rules, the diagram's names, the failure text's
-  // bound; #767 B2), a process's numbers through the contract with the floor, the buckets, the
-  // answer's form and the end events' parse they share with Camunda 7's and c7-core's date reading
-  // and bounded map they call (#767 B4), the refusal's text and the routes' marks, the cockpit's
-  // offer by those marks and its routes' feeds, which refuse a cluster until a route serves one
-  // (#767 C1), the overview's and the incidents' read of a cluster (their builders in
-  // src/data/contract, the routes and the start that open them, the facts and the causes' processes
-  // they share with Camunda 7's, #767 C2), the process's read of a cluster (its mapper in
-  // src/data/contract over the process screen, the counts per element and the scan, #767 C4), an
-  // instance's and its history's read of a cluster (their mappers in src/data/contract over the
-  // web app's instance screen, #767 C5), a cause's and an activity's incidents (their mappers in
-  // src/data/contract, the cause view's arguments and its search by ids it shares with Camunda
-  // 7's, #767 C7), where a start of a cluster's incident opens (src/data/start-reroute, C7), the
-  // jobs' read of a cluster (their mapper in src/data/contract over the screens' job list and the
-  // process its key names, #841 J4, its check c8-jobs.test-support.ts, which holds the model's job
-  // list to it, #841 M6, by job-lists.test-support.ts, and at an element and of an instance, #941,
-  // by job-scopes.test-support.ts), the model's task list (its check in
-  // screen-lists.test-support.ts, the reads its numbers test replays in task-lists.test-support.ts,
-  // which the recording's cockpit reads import, #841 U6), an instance's inspection
-  // (src/data/cluster-inspect and its view, the tool and its input, the selection's rule and
-  // reasons in c7-core's src/select and src/errors, their words and the variable cut it shares with
-  // Camunda 7's, #841 M1, its check c8-inspect.test-support.ts), a cluster's jobs without retries
-  // in the overview, the status, the process and its numbers (src/data/contract/job-counts and the
-  // routes' facts that flag a lower bound, #841 J5) and per element (src/data/contract/
-  // element-failed-jobs and src/lib/engine/jobs-without-element, #841 J6), each element's open
-  // user tasks (src/data/contract/element-open-tasks and the sum it shares with Camunda 7's in
-  // src/data/activity-open-tasks, #841 U3, its checks c8-open-tasks.test-support.ts, which starts
-  // c8-core's world/job-worker-task.bpmn, and c8-open-tasks-reads.test-support.ts), a process's and
-  // the cluster's open user tasks (src/data/contract/process-open-tasks and task-counts, #841 U4,
-  // over c8-core's guard through src/lib/engine/cluster-tasks, #941, checked by
-  // c8-open-tasks.test-support.ts too), an instance's
-  // variables (src/data/cluster-variables and the value it shares with the inspection, #841 M3,
-  // its check c8-variables.test-support.ts, which starts c8-core's world/waits.bpmn), an
-  // incident's ticket draft (the tool and its input, its read of a cluster in src/data/contract
-  // and the draft it shares with Camunda 7's, #841 M4, its check
-  // c8-incident-issue.test-support.ts), the model's incident list narrowed by its filters (#841
-  // M5, its check incident-filters.test-support.ts), the retry of a cluster's incident and the
-  // change of an instance's variable and its cancel (the tools and their inputs, their runs in
-  // src/lib/core-adapter/incident-retry, variable-change and instance-cancel, the cluster's writes
-  // in src/lib/engine, the admin-only list the scope reads, #842 S5, S9 and S8, their check
-  // c8-retries.test-support.ts, scripts/ci-scopes.cluster-writes.test.mjs),
-  // widget-shell's recording server, the suite's own support, manifest and vitest configs.
-  // The module's other tools register in that suite too and read no Camunda 8 engine; the
-  // tools/list goldens hold them on one (the TypeScript job), so a change to them leaves the legs
-  // off.
+  // What the Camunda 8 legs run (the job legs of engines-camunda8.yml): the C8 adapter's
+  // conformance suite with the support it imports or reads, the connector's Camunda 8 suite with
+  // the connector, c8-core with the world they seed, the contract with its conformance kit, the
+  // transport, the formats they build by and widget-shell's recording server. Of c7-core only what
+  // a cluster's reads call: its dates, its bounded map, the selection's rule and its reasons.
   {
     pattern: new RegExp(
       "^packages/(?:" +
@@ -285,11 +211,7 @@ export const ALSO_READ_BY = [
           "core/board/src/",
           "core/screens/src/",
           "core/widget-shell/src/testing/",
-          "connectors/engine/engine-connector/(?:src/lib/engine/|package\\.json$|vitest\\.(?:engines\\.)?config\\.ts$)",
-          "connectors/engine/engine-connector/src/lib/core-adapter/(?:c8-[\\w.-]+|incident-retry|variable-change|instance-cancel|retry-tool\\.test-support|engine-image\\.test-support|compared-boards\\.test-support|screen-lists\\.test-support|job-lists\\.test-support|job-scopes\\.test-support|incident-filters\\.test-support|task-lists\\.test-support)\\.ts$",
-          "connectors/engine/engine-connector/src/(?:module|plugin|engine-profiles|engine-profile-auth|engine-profile-words|engine-config-error|engine-boards|board-files|tool-names|feed-contracts|view-models\\.dialects|providers/index|providers/camunda8|lib/shared/camunda8-scope|lib/shared/admin-only-tools|lib/bpmn/definition-xml|lib/core-adapter/composites|tools/screens|schemas/screens|tools/engines|schemas/engines|tools/incident-issue|tools/retry-incident|tools/change-variable|tools/cancel-instance|schemas/incidents|tools/process-instances|schemas/process-instances|lib/core-adapter/workflow-errors|lib/mcp/variable-truncation|tools/test-support/(?:feed-payload|screen-forms)|widget-tools/data-feeds|widget-tools/cockpit|widget-tools/cockpit-offer)\\.ts$",
-          "connectors/engine/engine-connector/src/data/(?:board-[\\w.-]+|feeds|route-feeds|routes|route-fact-flags|cockpit-start|health-processes|json-forms|screen-feeds|start-reroute|cluster-(?:incident-scan|status|status-processes|scan|detail-data|inspect|inspect-view|variables|variable-value)|id-search|screens/(?:[\\w-]+-data|instance-list-form|listed-process))\\.ts$",
-          "connectors/engine/engine-connector/src/(?:tools/process-numbers|schemas/process-numbers|lib/mcp/failure-text|lib/mcp/incident-issue-draft|lib/bpmn/bpmn-parse|lib/shared/outside-facts|data/(?:contract/[\\w-]+|activity-counts-data|activity-diagram|activity-open-tasks|counted-process|cockpit-process|definition-info|engine-reads|process-stats-data|process-stats-floor|stats-buckets))\\.ts$",
+          CONNECTOR_SERVER,
         ].join("|") +
         ")",
     ),
@@ -305,7 +227,7 @@ export const ALSO_READ_BY = [
   // from is in: src but its tests and snapshots, and tsdown.config.ts, as Pulse for VS Code's e2e
   // on a cluster takes its extension whole. Of the packages the bundle imports, c7-core (but what
   // the rule above names of it, as when this suite ran in the camunda8 scope) and the migration
-  // plan stay out, as the Camunda 7 family stays out of that e2e (scripts/ci-scopes.camunda8.test.mjs
+  // plan stay out, as the Camunda 7 family stays out of that e2e (scripts/ci-scopes.suites.test.mjs
   // walks the bundle from its entry); of them a cluster's run uses only c7-core's verdict
   // thresholds and their sentence, which the CLI's recorded numbers test holds
   // (status-world-c8.numbers.test.ts, cli). The CLI's unit tests and its Camunda 7 suites run the
@@ -450,14 +372,6 @@ export function mergeCommitFiles(git) {
     return undefined
   }
   return git(["diff", "--name-only", "HEAD^1", "HEAD"]).split("\n").filter(Boolean)
-}
-
-function readWorkspace(root) {
-  const globs = workspaceGlobs(readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8"))
-  return expandWorkspaceGlobs(root, globs).map((dir) => ({
-    dir,
-    manifest: JSON.parse(readFileSync(path.join(root, dir, "package.json"), "utf8")),
-  }))
 }
 
 const isMain = process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])
