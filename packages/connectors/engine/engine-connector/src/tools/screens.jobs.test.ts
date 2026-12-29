@@ -1,17 +1,16 @@
 /**
  * An engine's open jobs as the model's screen (#841, slice M6): `engine_get_screen` with `screen`
  * `jobs` reads a page of 50 of every open job or of those without retries (`failedOnly`), of the
- * whole engine, a version or a process in its tenant, and on every page the counts of both, as the
- * job list feed sends them; the first page stands on the feed's floor, a later page is read each
- * time with its counts. Over the kit's fake engine with its job world (a job failed with retries
- * left beside the read world's two without retries) on a Camunda 8 profile, the runtime handed in
- * as the engine contract's (the recorded wires of both dialects are the numbers tests'); a
- * version's page and a later page on a Camunda 7 profile, whose version ids the kit's world names
- * and whose cursors it hands out (an offset, which a cluster's rule refuses before it reads). Since
- * #941 a list narrows to an element (`activityId`) and an instance (`processInstanceId`), each read
- * scoped by both, the feed's `element` and `instance` on the same floor (on a Camunda 7 profile,
- * whose instance ids the kit's world names), and a later page at an element on Camunda 7 reads by
- * the cursor of the element's two lists, its own and its body's.
+ * whole engine, a version or a process in its tenant, and on every page the counts of both; the
+ * first page stands on a floor, a later page is read each time with its counts. Over the kit's fake
+ * engine with its job world (a job failed with retries left beside the read world's two without
+ * retries) on a Camunda 8 profile, the runtime handed in as the engine contract's (the recorded
+ * wires of both dialects are the numbers tests'); a version's page and a later page on a Camunda 7
+ * profile, whose version ids the kit's world names and whose cursors it hands out (an offset, which
+ * a cluster's rule refuses before it reads). Since #941 a list narrows to an element (`activityId`)
+ * and an instance (`processInstanceId`), each read scoped by both (on a Camunda 7 profile, whose
+ * instance ids the kit's world names), and a later page at an element on Camunda 7 reads by the
+ * cursor of the element's two lists, its own and its body's.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -28,7 +27,6 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { ScreenFormData } from "../data/json-forms.js"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
 import { engineModule } from "../module.js"
-import { ENGINE_SCREEN_JOBS_DATA } from "../tool-names.js"
 import { feedPayload } from "./test-support/feed-payload.js"
 import { JOB_LIST_FORM } from "./test-support/screen-forms.js"
 
@@ -121,18 +119,16 @@ describe("engine_get_screen's job list of the whole engine", () => {
     expect(data.rows.map(({ retriesLeft }) => retriesLeft)).toEqual([0, 0])
   })
 
-  it("reads its first page once in the floor's 30 s, for the model and the feed alike", async () => {
-    const { asked, call, list } = server()
+  it("reads its first page once in the floor's 30 s", async () => {
+    const { asked, list } = server()
 
     const first = await list({ failedOnly: true })
     const again = await list({ failedOnly: true })
-    const feed = feedPayload(await call(ENGINE_SCREEN_JOBS_DATA, { failedOnly: true }))
     await list({})
 
     expect(asked.searches).toHaveLength(2)
     expect(asked.counts).toHaveLength(4)
     expect(again).toEqual(first)
-    expect(feed).toEqual(first)
   })
 
   it("fails as a read fails, never a list of zeros", async () => {
@@ -205,13 +201,13 @@ describe("engine_get_screen's job list at an element and of an instance (#941)",
     expect(data.rows.map(({ elementId }) => elementId)).toEqual([CHARGE])
   })
 
-  it("reads an instance's jobs by its id, and the feed's of the same instance on the same floor", async () => {
-    const { asked, call, list } = server("c7")
+  it("reads an instance's jobs by its id, once in the floor's 30 s", async () => {
+    const { asked, list } = server("c7")
     const instanceIds = (await list({})).rows.map(({ instanceId }) => instanceId)
     const instance = instanceIds[2] ?? expect.fail("no third job")
 
     const data = await list({ processInstanceId: instance, failedOnly: true })
-    const feed = feedPayload(await call(ENGINE_SCREEN_JOBS_DATA, { instance, failedOnly: true }))
+    const again = await list({ processInstanceId: instance, failedOnly: true })
 
     expect(asked.searches.slice(1)).toStrictEqual([
       [{ instanceId: instance, withoutRetries: true }, { limit: 50 }],
@@ -219,7 +215,7 @@ describe("engine_get_screen's job list at an element and of an instance (#941)",
     expect(data.scope).toStrictEqual({ instanceId: instance })
     expect(data).toMatchObject({ segment: "withoutRetries", counts: { all: 1, withoutRetries: 0 } })
     expect(data.rows).toEqual([])
-    expect(feed).toEqual(data)
+    expect(again).toEqual(data)
   })
 
   it("narrows the whole engine to an element and an instance at once", async () => {

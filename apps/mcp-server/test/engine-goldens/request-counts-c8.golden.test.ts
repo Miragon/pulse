@@ -219,7 +219,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_incidents_data", {}],
   ["engine_instance_detail_data", { processInstanceId: INSTANCE }],
   ...JOB_CALLS,
-  // The incident list narrowed by its filters, and its feed alike (#841 M5).
+  // The incident list narrowed by its filters (#841 M5).
   ...C8_INCIDENT_FILTER_CALLS,
   ...taskCalls(cluster),
   // Open root incidents by process and cause (#671 S5), a cause's, its later page and the feed.
@@ -264,7 +264,6 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
   ["engine_screen_find_data:key", { text: INSTANCE }],
   ["engine_screen_incident_text_data", { incident: INCIDENT }],
-  ["engine_screen_incidents_data", {}],
   ["engine_screen_instance_data", { instance: INSTANCE }],
   ["engine_screen_instance_data:run", { ...ON_CAPPED, instance: RUN }],
   ["engine_screen_instances_data", LATEST_RUNNING],

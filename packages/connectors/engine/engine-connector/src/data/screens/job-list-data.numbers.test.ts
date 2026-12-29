@@ -1,6 +1,6 @@
 /**
- * The same numbers on every surface (D2): the model's jobs screen (`engine_get_screen` `jobs`, its
- * feed's builder over the screens' `JobList`, #841 M6) lists and counts what the cockpit's jobs
+ * The same numbers on every surface (D2): the model's jobs screen (`engine_get_screen` `jobs`, over
+ * the screens' `JobList`, #841 M6) lists and counts what the cockpit's jobs
  * view lists and counts of the same scope (where a process's two part,
  * job-list-data.apart.test.ts), on both dialects, over answers recorded by their scripts: a
  * cluster's (c8-core's `C8_STATUS_ENGINE`, the kit's world on camunda/camunda:8.10.9, where the

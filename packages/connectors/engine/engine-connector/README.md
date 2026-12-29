@@ -87,32 +87,8 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   `engine_screen_find_data` what the search across engines finds on one engine: the instance with
   the text as its id and up to 20 with it as their exact business key, running and ended, and where
   the engine's history misses running instances (on the floor of 30 s per caller and text);
-  `engine_screen_incidents_data`, which no page reads yet and the model's `engine_get_screen`
-  does, a page of 50 of an engine's or a version's open root incidents, newest first, narrowed by
-  `processInstanceId`, `activityId`, `incidentType` and a window of when they were raised
-  (`incidentTimestampAfter`, `incidentTimestampBefore`, each strictly), and on the engine's
-  unfiltered first page the processes that hold them with their counts and sum (the processes on
-  the engine screen's floor, the first page on its own, both dropped by a write), an instance's id
-  or a type its dialect cannot hold refused before any read, 8.10's type on an 8.9 cluster once its
-  version is read, before the search;
-  `engine_screen_jobs_data`, which no page reads yet and the model's `engine_get_screen` does, a
-  page of 50 of an engine's or a version's open jobs, at an element or of an instance, or with
-  `failedOnly` those without retries, those first, and on every page the count of both (its first
-  page on a floor of its own, dropped by a write), a version's or an instance's id or a cursor its
-  dialect cannot hold refused before any read; a list narrowed to a version, an element or an
-  instance holds only jobs in instances, and so does the model's list of a process in its tenant,
-  which it takes too, its count on Camunda 7 a lower bound past 5,000 message jobs, where the
-  cockpit's jobs view of a key alone
-  spans its every tenant and on Camunda 7 holds its jobs outside any instance (a timer start
-  event's, a signal start event's asynchronous one) and counts exactly;
-  `engine_screen_tasks_data`, which no page reads yet and the model's `engine_get_screen` does, a
-  page of 50 of an engine's or a version's open user tasks, at an element or of an instance, the
-  oldest first, and on every page their count (its first page on a floor of its own, dropped by a
-  write), a version's or an instance's id or a cursor its dialect cannot hold refused before any
-  read; the model's list takes a process in its tenant too, and a cluster's pages say they hold a
-  part where the scope holds a job-worker user task, which its task search cannot list;
-  `engine_screen_causes_data`, which no page reads yet and the model's `engine_get_screen` does, an
-  engine's open root incidents by process and cause, grouped from its newest (2,000 in pages of 500
+  `engine_screen_causes_data` an engine's open root incidents by process and cause, which the
+  model's `engine_get_screen` reads too, grouped from its newest (2,000 in pages of 500
   on Camunda 7, 1,000 in pages of 100 on a cluster, c8-core's walk on either), a lower bound where
   that read stopped, under the engine screen's processes, narrowed by a process in its tenant, an
   element (a Camunda 7 multi-instance body's id read as its element), a type, a time they were
@@ -140,6 +116,19 @@ in `ENGINES_JSON` / `ENGINES_FILE`; every variable is in the
   newest 1,000 incidents, which `engine_status` shares, as
   exported, none (`null`) where the cluster lists no process to the server. No view of the cockpit
   reads them; the server's web app renders them.
+- **The screens as JSON.** The model's `engine_get_screen` returns those screens without what only a
+  page reads beside them, and three lists no page shows, 50 a page, each of the whole engine, a
+  version or a process in its tenant, at an element or of an instance: open root incidents, newest
+  first, by type and a window of when they were raised (each bound strictly), on the engine's
+  unfiltered first page beside the processes that hold them; open jobs, those without retries first
+  or alone (`failedOnly`), with the count of both; open user tasks, the oldest first, with their
+  count, on a cluster a part where the scope holds a job-worker user task, which its task search
+  cannot list. Their first pages stand on floors a write drops. A job list of a version, a process,
+  an element or an instance holds only jobs in instances, a version's or a process's count on
+  Camunda 7 a lower bound past 5,000 message jobs; the cockpit's jobs view of a key alone spans its
+  every tenant and on Camunda 7 holds its jobs outside any instance too, counted exactly. An id that
+  narrows a list, a type or a cursor the engine's dialect cannot hold is refused before any read,
+  8.10's type on an 8.9 cluster once its version is read.
 - **Engines as profiles.** `ENGINES_FILE` or `ENGINES_JSON` hold a profile file of
   `@miragon/pulse-profile`, the format of the CLI and Pulse for VS Code; without one,
   `ENGINE_BASE_URL` and its siblings yield the profile of a single engine. A profile's name is the

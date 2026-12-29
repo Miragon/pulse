@@ -124,6 +124,11 @@ interface ForeignIdRule {
 
 /** The rule of each id a call types, by what it names. */
 const FOREIGN_IDS = {
+  version: {
+    parameter: "processDefinitionId",
+    holds: (dialect, value) => dialect.versionId(value),
+    takes: (dialect) => `${dialect.versionIdIs}, the process screen's data.selected.id`,
+  },
   instance: {
     parameter: "processInstanceId",
     holds: (dialect, value) => dialect.instanceId(value),
@@ -141,6 +146,9 @@ const FOREIGN_IDS = {
   },
 } satisfies Record<string, ForeignIdRule>
 
+/** What an id a call types names. */
+export type ForeignIdKind = keyof typeof FOREIGN_IDS
+
 /**
  * Refuses `id` where `engine`'s dialect gives no `kind` such an id, before anything is read: the
  * refusal says what the call takes (INVALID_SELECTION), then `more` where the call says where its
@@ -148,7 +156,7 @@ const FOREIGN_IDS = {
  */
 export function refuseForeignId(
   engine: RuntimeEngine,
-  kind: keyof typeof FOREIGN_IDS,
+  kind: ForeignIdKind,
   id: string | undefined,
   more?: string,
 ): void {
@@ -159,6 +167,24 @@ export function refuseForeignId(
     "INVALID_SELECTION",
     `${rule.parameter} "${id}" is no ${kind} on engine "${engine.engineId}": it takes ` +
       `${rule.takes(dialect)}.${more === undefined ? "" : ` ${more}`}`,
+  )
+}
+
+/**
+ * Refuses the page cursor `after` where the search of `engine`'s dialect hands out none such, by
+ * `holds`, before anything is read (INVALID_SELECTION): a cluster would read its first page again
+ * for it. No cursor passes.
+ */
+export function refuseForeignCursor(
+  engine: RuntimeEngine,
+  after: string | undefined,
+  holds: (dialect: DialectArguments, after: string) => boolean,
+): void {
+  if (after === undefined || holds(dialectArgumentsOf(engine), after)) return
+  throw new WorkflowToolError(
+    "INVALID_SELECTION",
+    `after "${after}" is no page cursor of engine "${engine.engineId}": it takes the next of the ` +
+      "page before, as given.",
   )
 }
 

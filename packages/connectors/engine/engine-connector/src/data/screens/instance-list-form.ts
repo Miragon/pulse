@@ -1,5 +1,5 @@
 /**
- * The model's instance list (`engine_get_screen` with `screen` `instances`, json-forms.ts): a
+ * The model's instance list (`engine_get_screen`'s kind `instances`, screen-kinds.ts): a
  * version's list by the instance list feed's builder on its floor (`buildInstanceListData`), and
  * without a version the whole engine's (`buildEngineInstanceListData`) or a process's across its
  * versions in its tenant (`buildProcessInstanceListData`, #767 B7), each row naming its

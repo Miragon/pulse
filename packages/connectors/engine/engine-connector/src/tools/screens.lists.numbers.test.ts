@@ -10,7 +10,7 @@
  * the tool and the feed costs the engine one read, but for the reads of the history's gap the tool
  * makes beside a Camunda 7 list (screens.lists.history-gap.test.ts). The whole engine's list,
  * which no recording holds, is screens.lists.test.ts's and the real engines'; what the tool
- * refuses of its lists, screens.lists.refusals.test.ts's.
+ * refuses of its lists, screens.refusals.test.ts's.
  */
 
 import { afterEach, describe, expect, it } from "vitest"

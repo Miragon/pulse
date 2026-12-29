@@ -8,9 +8,8 @@
  * incidents, never the copy pulse-dispatch's call activity holds on Camunda 7 (c7-core's search
  * drops it; a cluster raises none), beside the two processes that hold them with their counts;
  * its rows are the board tile's, in its order, held to the strict JSON form of version 1
- * (test-support/screen-forms.ts); and it stands on the feeds' floors: the engine screen and the
- * incident list asked alike cost the engine one read of its processes, and the tool and the feed
- * one search. A version's list and a later page, which no recording holds, are
+ * (test-support/screen-forms.ts); and the engine screen and the incident list cost the engine one
+ * read of its processes. A version's list and a later page, which no recording holds, are
  * screens.incidents.test.ts's and the real engines'.
  */
 
@@ -25,7 +24,6 @@ import { type IncidentListData, ScreenFormat } from "@miragon/pulse-screens"
 import { ScreenFigures, WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import type { ScreenFormData } from "../data/json-forms.js"
 import { engineModule } from "../module.js"
-import { ENGINE_SCREEN_INCIDENTS_DATA } from "../tool-names.js"
 import { feedPayload } from "./test-support/feed-payload.js"
 import { INCIDENT_LIST_FORM } from "./test-support/screen-forms.js"
 
@@ -123,7 +121,7 @@ describe.each([
     expect(data.next).toBeNull()
   })
 
-  it("reads the processes once with the engine screen and the rows once with the feed, in the floors", async () => {
+  it("reads the processes once with the engine screen, in the floor", async () => {
     const { engine, call, incidents } = await boot(recorded)
     const processes = () =>
       engine.seen.filter(({ target }) => target.split("?")[0] === recorded.processesPath)
@@ -131,14 +129,13 @@ describe.each([
     const screen = feedPayload<ScreenFormData>(
       await call("engine_get_screen", { screen: "engine" }),
     )
-    const feed = feedPayload(await call(ENGINE_SCREEN_INCIDENTS_DATA, {}))
-    const read = engine.seen.length
     const data = await incidents()
 
     expect(screen.screen).toBe("engine")
     expect(processes()).toHaveLength(1)
-    expect(engine.seen).toHaveLength(read)
-    expect(data).toEqual(feed)
+    expect(ScreenFigures.incidentList(data)).toEqual(
+      ScreenFigures.incidentList(WORLD_SCREENS.incidentList),
+    )
   })
 })
 

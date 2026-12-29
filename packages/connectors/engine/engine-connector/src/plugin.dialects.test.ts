@@ -42,10 +42,7 @@ import {
   ENGINE_OPEN_COCKPIT,
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INCIDENT_TEXT_DATA,
-  ENGINE_SCREEN_INCIDENTS_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
-  ENGINE_SCREEN_JOBS_DATA,
-  ENGINE_SCREEN_TASKS_DATA,
   ENGINE_SCREEN_CAUSES_DATA,
   ENGINE_SCREEN_INSTANCES_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
@@ -140,9 +137,6 @@ describe("createPlugin on an engine of another dialect", () => {
     ENGINE_SCREEN_INSTANCE_DATA,
     ENGINE_SCREEN_INCIDENT_TEXT_DATA,
     ENGINE_SCREEN_FIND_DATA,
-    ENGINE_SCREEN_INCIDENTS_DATA,
-    ENGINE_SCREEN_JOBS_DATA,
-    ENGINE_SCREEN_TASKS_DATA,
     ENGINE_SCREEN_CAUSES_DATA,
     ENGINE_SCREEN_VERDICT_DATA,
     ENGINE_OPEN_COCKPIT,
@@ -216,7 +210,6 @@ describe("createPlugin on an engine of another dialect", () => {
     expect(offered(recording, ENGINE_SCREEN_INSTANCE_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_INCIDENT_TEXT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_FIND_DATA)).toEqual(["a", "c8"])
-    expect(offered(recording, ENGINE_SCREEN_INCIDENTS_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_SCREEN_VERDICT_DATA)).toEqual(["a", "c8"])
     expect(offered(recording, "engine_get_screen")).toEqual(["a", "c8"])
     expect(offered(recording, ENGINE_STATUS)).toEqual(["a", "c8"])
@@ -369,10 +362,10 @@ describe("createPlugin on an engine of another dialect", () => {
     )
     expect(ScreenFigures.find(found)).toEqual(ScreenFigures.find(WORLD_SCREENS.find))
     // Its open root incidents beside the processes that hold them.
-    const incidents = feedPayload<IncidentListData>(
-      await recording.tool(ENGINE_SCREEN_INCIDENTS_DATA).call({ engine: "c8" }),
+    const incidents = feedPayload<{ data: IncidentListData }>(
+      await recording.tool("engine_get_screen").call({ engine: "c8", screen: "incidents" }),
     )
-    expect(ScreenFigures.incidentList(incidents)).toEqual(
+    expect(ScreenFigures.incidentList(incidents.data)).toEqual(
       ScreenFigures.incidentList(WORLD_SCREENS.incidentList),
     )
     expect(runtime).toHaveBeenCalled()

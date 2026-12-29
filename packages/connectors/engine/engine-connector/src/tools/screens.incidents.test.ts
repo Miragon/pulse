@@ -1,13 +1,13 @@
 /**
  * An engine's open root incidents as the model's screen (#767, slice A4): `engine_get_screen` with
  * `screen` `incidents` reads the whole engine's first page with the processes that hold them, a
- * version's page by its id and a later page by its cursor with no process, as the incident list
- * feed sends them; the first page stands on the feed's floor and the processes on the engine
- * screen's, a later page is read each time, and the list is as old as the older of its reads. Over
- * the kit's fake engine on a Camunda 8 profile, the runtime handed in as the engine contract's (the
- * recorded wires of both dialects are screens.incidents.numbers.test.ts's); a version's page and a
- * later page on a Camunda 7 profile, whose version ids the kit's world names and whose cursors it
- * hands out (an offset, which a cluster's rule refuses before it reads).
+ * version's page by its id and a later page by its cursor with no process; the first page stands on
+ * a floor and the processes on the engine screen's, a later page is read each time, and the list is
+ * as old as the older of its reads. Over the kit's fake engine on a Camunda 8 profile, the runtime
+ * handed in as the engine contract's (the recorded wires of both dialects are
+ * screens.incidents.numbers.test.ts's); a version's page and a later page on a Camunda 7 profile,
+ * whose version ids the kit's world names and whose cursors it hands out (an offset, which a
+ * cluster's rule refuses before it reads).
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -19,7 +19,6 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { ScreenFormData } from "../data/json-forms.js"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
 import { engineModule } from "../module.js"
-import { ENGINE_SCREEN_INCIDENTS_DATA } from "../tool-names.js"
 import { feedPayload } from "./test-support/feed-payload.js"
 import { INCIDENT_LIST_FORM } from "./test-support/screen-forms.js"
 
@@ -100,17 +99,15 @@ describe("engine_get_screen's incident list of the whole engine", () => {
     ])
   })
 
-  it("reads its first page once in the floor's 30 s, for the model and the feed alike", async () => {
-    const { asked, call, list } = server()
+  it("reads its first page once in the floor's 30 s", async () => {
+    const { asked, list } = server()
 
     const first = await list({})
     const again = await list({})
-    const feed = feedPayload(await call(ENGINE_SCREEN_INCIDENTS_DATA, {}))
 
     expect(asked.searches).toHaveLength(1)
     expect(asked.processes).toHaveLength(1)
     expect(again).toEqual(first)
-    expect(feed).toEqual(first)
   })
 
   it("shares the engine screen's processes, and is as old as the older of its reads", async () => {

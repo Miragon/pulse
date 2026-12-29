@@ -2,82 +2,42 @@
  * The JSON forms the model's screen and board tools hand on (`tools/screens.ts`, owner decision
  * 2026-11-24, #666): a web app screen's form (`@miragon/pulse-screens`) or a built board's
  * (`@miragon/pulse-board`), with the form's version, which a page checks before it renders the form
- * with @miragon/pulse-blocks. No builder of their own: each is read by the builder its feed calls
- * (`screens/*-screen-data.ts`, `board-data.ts`), the engine and process screens and a board on that
- * feed's floor of 30 s per caller and arguments, so a caller asking alike through the tool and the
- * feed costs the engine one read; an instance's screen has no floor, as its feed has none, and is
- * read anew on every call. The instance list and the search are their feeds' whole payloads, on
- * their floors (the list's first page, the search's searches and the history's gap); the list takes
- * no version beside the feed's too, the whole engine, and names the gap of a Camunda 7 engine's
- * history, which the web app shows beside it (`screens/instance-list-form.ts`). So is an engine's
- * or a version's incident list, on its feed's floors (its first page's rows, the engine screen's
- * processes), a job list, on its feed's floor (its first page with both counts: per caller on
- * Camunda 7, per engine on a cluster), and a task list alike (its first page with its count). What
- * only the web app reads beside a form (its link into the engine's web app, a card's cause in the
- * cockpit) stays out, so `data` is the form and nothing else.
- *
- * The incident list's filters (#841 M5) are its feed's arguments too, so a filtered first page
- * stands on the same floor for the model and a page. So are the cause list's (#671 S5), whose
- * answer is built per call over the floors of its reads (the engine screen's processes, the walk of
- * the newest incidents, the count at a cause's element), which the model and a page share.
+ * with @miragon/pulse-blocks. No builder of their own: a screen is read as its kind says
+ * (`screen-kinds.ts`), a board by the builder its feed calls (`board-data.ts`) on that feed's floor
+ * of 30 s per caller.
  */
 
 import { type BoardData, BoardVocabulary } from "@miragon/pulse-board"
-import {
-  type CauseListData,
-  type EngineScreenData,
-  type FindScreenData,
-  type IncidentListData,
-  type InstanceScreenData,
-  type JobListData,
-  type ProcessScreenData,
-  ScreenFormat,
-  type TaskListData,
-} from "@miragon/pulse-screens"
+import { ScreenFormat } from "@miragon/pulse-screens"
 import type { BoardFiles } from "../board-files.js"
+import { WorkflowToolError } from "../lib/core-adapter/workflow-errors.js"
+import {
+  type ForeignIdKind,
+  refuseForeignCursor,
+  refuseForeignId,
+} from "../lib/engine/dialect-arguments.js"
 import { edgeView } from "../lib/engine/floor.js"
 import type { RuntimeEngine } from "../lib/engine/resolve-engine.js"
+import type { ScreenKind } from "../schemas/index.js"
 import { type BoardEngineResolver, boardOf, cachedBoardData } from "./board-data.js"
-import { buildCauseListData, type CauseListRequestData } from "./screens/cause-list-data.js"
-import { buildEngineScreenData } from "./screens/engine-screen-data.js"
-import { buildFindData } from "./screens/find-data.js"
 import {
-  buildIncidentListData,
-  type IncidentListRequestData,
-} from "./screens/incident-list-data.js"
-import {
-  buildInstanceListForm,
-  type InstanceListFormData,
-  type InstanceListFormRequest,
-} from "./screens/instance-list-form.js"
-import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
-import { buildJobListData, type JobListRequestData } from "./screens/job-list-data.js"
-import { buildProcessScreenData } from "./screens/process-screen-data.js"
-import { buildTaskListData, type TaskListRequestData } from "./screens/task-list-data.js"
+  type ScreenArgs,
+  type ScreenEntry,
+  type ScreenForms,
+  type ScreenParam,
+  type ScreenParams,
+  SCREENS,
+} from "./screen-kinds.js"
 
-/** A screen's JSON form as the tool returns it: which screen, the form's version, the form. */
-export type ScreenFormData =
-  | { readonly screen: "engine"; readonly formatVersion: number; readonly data: EngineScreenData }
-  | { readonly screen: "process"; readonly formatVersion: number; readonly data: ProcessScreenData }
-  | {
-      readonly screen: "instance"
-      readonly formatVersion: number
-      readonly data: InstanceScreenData
-    }
-  | {
-      readonly screen: "instances"
-      readonly formatVersion: number
-      readonly data: InstanceListFormData
-    }
-  | { readonly screen: "find"; readonly formatVersion: number; readonly data: FindScreenData }
-  | {
-      readonly screen: "incidents"
-      readonly formatVersion: number
-      readonly data: IncidentListData
-    }
-  | { readonly screen: "jobs"; readonly formatVersion: number; readonly data: JobListData }
-  | { readonly screen: "tasks"; readonly formatVersion: number; readonly data: TaskListData }
-  | { readonly screen: "causes"; readonly formatVersion: number; readonly data: CauseListData }
+/** The form of a screen of kind `K` as the tool returns it: which screen, the form's version, the form. */
+interface FormOfKind<K extends ScreenKind> {
+  readonly screen: K
+  readonly formatVersion: number
+  readonly data: ScreenForms[K]
+}
+
+/** A screen's JSON form as the tool returns it, told apart by its `screen`. */
+export type ScreenFormData = { [K in ScreenKind]: FormOfKind<K> }[ScreenKind]
 
 /** A built board as the tool returns it: its id, the form's version, when it was read, the form. */
 export interface BoardFormData {
@@ -87,104 +47,74 @@ export interface BoardFormData {
   readonly data: BoardData
 }
 
-/** The screen a call asks for, with the ids it reads by. */
-export type ScreenFormTarget =
-  | { readonly screen: "engine" }
-  | {
-      readonly screen: "process"
-      readonly process: string
-      readonly tenantId?: string | undefined
-      readonly version?: number | undefined
-    }
-  | { readonly screen: "instance"; readonly instanceId: string }
-  | { readonly screen: "instances"; readonly list: InstanceListFormRequest }
-  | { readonly screen: "find"; readonly text: string }
-  | { readonly screen: "incidents"; readonly list: IncidentListRequestData }
-  | { readonly screen: "jobs"; readonly list: JobListRequestData }
-  | { readonly screen: "tasks"; readonly list: TaskListRequestData }
-  | { readonly screen: "causes"; readonly causes: CauseListRequestData }
+/** Every id and filter of the tool's input, each once, in the order a refusal names them. */
+const SCREEN_PARAMS: readonly ScreenParam[] = [
+  ...new Set(Object.values(SCREENS).flatMap(({ takes }) => takes)),
+]
 
-/** A feed's payload without what only the web app reads beside the form: the form alone. */
-function formOf<T extends object, K extends keyof T>(payload: T, extras: readonly K[]): Omit<T, K> {
-  const kept = Object.entries(payload).filter(
-    ([key]) => !(extras as readonly PropertyKey[]).includes(key),
-  )
-  return Object.fromEntries(kept) as Omit<T, K>
-}
+/** The refusal of arguments their screen does not take or lacks: no retry changes them. */
+const refused = (screen: ScreenKind, why: string) =>
+  new WorkflowToolError("INVALID_SELECTION", `Screen ${screen} ${why}.`)
 
-/** The screens whose form is their feed's whole payload: the lists and the search. */
-type ListTarget = Exclude<ScreenFormTarget, { readonly screen: "engine" | "process" | "instance" }>
-
-/** The JSON form of the list or search `target` on `engine`: its feed's payload, one `edgeView`. */
-async function readListForm(
-  engine: RuntimeEngine,
-  target: ListTarget,
-  formatVersion: number,
-): Promise<ScreenFormData> {
-  switch (target.screen) {
-    case "instances":
-      return {
-        screen: "instances",
-        formatVersion,
-        data: await edgeView(() => buildInstanceListForm(engine, target.list)),
-      }
-    case "find":
-      return {
-        screen: "find",
-        formatVersion,
-        data: await edgeView(() => buildFindData(engine, target.text)),
-      }
-    case "incidents":
-      return {
-        screen: "incidents",
-        formatVersion,
-        data: await edgeView(() => buildIncidentListData(engine, target.list)),
-      }
-    case "jobs":
-      return {
-        screen: "jobs",
-        formatVersion,
-        data: await edgeView(() => buildJobListData(engine, target.list)),
-      }
-    case "tasks":
-      return {
-        screen: "tasks",
-        formatVersion,
-        data: await edgeView(() => buildTaskListData(engine, target.list)),
-      }
-    case "causes":
-      return {
-        screen: "causes",
-        formatVersion,
-        data: await edgeView(() => buildCauseListData(engine, target.causes)),
-      }
+/**
+ * The ids and filters `args` give their screen; refused where they name one it does not take, a
+ * version's id beside a process's key, a tenant beside no process, or lack one it needs.
+ */
+function askedOf(args: ScreenArgs, { takes, needs }: ScreenEntry<unknown>): ScreenParams {
+  const { screen, processDefinitionId, processDefinitionKey, tenantId } = args
+  const given = SCREEN_PARAMS.filter((param) => args[param] !== undefined)
+  const others = given.filter((param) => !takes.includes(param))
+  if (others.length > 0) throw refused(screen, `takes no ${others.join(" or ")}`)
+  if (processDefinitionId !== undefined && processDefinitionKey !== undefined) {
+    throw refused(screen, "takes processDefinitionId or processDefinitionKey, not both")
   }
+  const missing = needs.find((param) => args[param] === undefined)
+  if (missing !== undefined) throw refused(screen, `needs ${missing}`)
+  if (tenantId !== undefined && processDefinitionKey === undefined) {
+    throw refused(screen, "takes tenantId with processDefinitionKey alone")
+  }
+  return Object.fromEntries(given.map((param) => [param, args[param]]))
 }
 
-/** The JSON form of `target` on `engine`, read as its feed reads it, without the feed's extras. */
-export async function readScreenForm(
+/** What the ids that narrow a list name: one no engine of the dialect gives counts exact zeros. */
+const NARROWING = {
+  processDefinitionId: "version",
+  processInstanceId: "instance",
+  incidentType: "incident type",
+} as const satisfies Partial<Record<ScreenParam, ForeignIdKind>>
+
+/**
+ * Refuses what `engine`'s dialect cannot hold of `asked` (`dialect-arguments.ts`): an id that
+ * narrows a list and a list's cursor. The id a screen is about its own read refuses, as unknown.
+ */
+function refuseForeign(
   engine: RuntimeEngine,
-  target: ScreenFormTarget,
-): Promise<ScreenFormData> {
-  const formatVersion = ScreenFormat.JSON_VERSION
-  switch (target.screen) {
-    case "engine": {
-      const data = formOf(await edgeView(() => buildEngineScreenData(engine)), ["webApp"])
-      return { screen: "engine", formatVersion, data }
-    }
-    case "process": {
-      const { process, tenantId, version } = target
-      const request = { process, tenantId, version }
-      const screen = await edgeView(() => buildProcessScreenData(engine, request))
-      const data = formOf(screen, ["webApp", "versionsAnsweredAt"])
-      return { screen: "process", formatVersion, data }
-    }
-    case "instance": {
-      const screen = await edgeView(() => buildInstanceScreenData(engine, target.instanceId))
-      return { screen: "instance", formatVersion, data: formOf(screen, ["webApp", "causes"]) }
-    }
-    default:
-      return readListForm(engine, target, formatVersion)
+  { needs, cursor, foreignInstance }: ScreenEntry<unknown>,
+  asked: ScreenParams,
+): void {
+  for (const param of Object.keys(NARROWING) as (keyof typeof NARROWING)[]) {
+    if (needs.includes(param)) continue
+    const more = param === "processInstanceId" ? foreignInstance : undefined
+    refuseForeignId(engine, NARROWING[param], asked[param], more)
+  }
+  if (cursor === undefined) return
+  refuseForeignCursor(engine, asked.after, (dialect, after) => cursor(dialect, after, asked))
+}
+
+/**
+ * How the screen `args` ask for is read on an engine. Arguments no engine changes are refused at
+ * once, what the engine's dialect cannot hold before anything is read.
+ */
+export function screenFormReader<K extends ScreenKind>(
+  args: ScreenArgs & { readonly screen: K },
+): (engine: RuntimeEngine) => Promise<FormOfKind<K>> {
+  const { screen } = args
+  const entry = SCREENS[screen]
+  const asked = askedOf(args, entry)
+  return async (engine) => {
+    refuseForeign(engine, entry, asked)
+    const data = await edgeView(() => entry.read(engine, asked))
+    return { screen, formatVersion: ScreenFormat.JSON_VERSION, data }
   }
 }
 

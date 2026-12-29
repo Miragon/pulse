@@ -2,14 +2,13 @@
  * An engine's open user tasks as the model's screen (#841, slice U6): `engine_get_screen` with
  * `screen` `tasks` reads a page of 50 open tasks, the oldest first, of the whole engine, a version
  * or a process in its tenant, at an element (`activityId`) or of an instance (`processInstanceId`),
- * and on every page their count, as the task list feed sends them; the first page stands on the
- * feed's floor, a later page is read each time with its count. Over the kit's fake engine with its
- * read world (ORD-1001's and ORD-2001's reviews, the world's open tasks) on a Camunda 8 profile,
- * the runtime handed in as the engine contract's (the recorded wires of both dialects are the
- * numbers tests'); a version's page, an instance's and a later page on a Camunda 7 profile, whose
- * ids the kit's world names and whose cursors it hands out (an offset, which a cluster's rule
- * refuses before it reads). A count the engine stopped at is a lower bound, and a page that holds
- * a part says so.
+ * and on every page their count; the first page stands on a floor, a later page is read each time
+ * with its count. Over the kit's fake engine with its read world (ORD-1001's and ORD-2001's
+ * reviews, the world's open tasks) on a Camunda 8 profile, the runtime handed in as the engine
+ * contract's (the recorded wires of both dialects are the numbers tests'); a version's page, an
+ * instance's and a later page on a Camunda 7 profile, whose ids the kit's world names and whose
+ * cursors it hands out (an offset, which a cluster's rule refuses before it reads). A count the
+ * engine stopped at is a lower bound, and a page that holds a part says so.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -26,7 +25,6 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { ScreenFormData } from "../data/json-forms.js"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
 import { engineModule } from "../module.js"
-import { ENGINE_SCREEN_TASKS_DATA } from "../tool-names.js"
 import { feedPayload } from "./test-support/feed-payload.js"
 import { TASK_LIST_FORM } from "./test-support/screen-forms.js"
 
@@ -105,18 +103,16 @@ describe("engine_get_screen's task list of the whole engine", () => {
     ])
   })
 
-  it("reads its first page once in the floor's 30 s, for the model and the feed alike", async () => {
-    const { asked, call, list } = server()
+  it("reads its first page once in the floor's 30 s", async () => {
+    const { asked, list } = server()
 
     const first = await list({})
     const again = await list({})
-    const feed = feedPayload(await call(ENGINE_SCREEN_TASKS_DATA, {}))
     await list({ activityId: REVIEW })
 
     expect(asked.searches).toHaveLength(2)
     expect(asked.counts).toHaveLength(2)
     expect(again).toEqual(first)
-    expect(feed).toEqual(first)
   })
 
   it("says a count the engine stopped at as a lower bound, and a page that holds a part", async () => {
@@ -161,11 +157,12 @@ describe("engine_get_screen's task list of a process, a version, an element, an 
     expect(data.totals).toStrictEqual({ openTasks: 2 })
   })
 
-  it("reads a version's page and an instance's by their ids and names them", async () => {
+  it("reads a version's page and an instance's by their ids, once in the floor's 30 s, and names them", async () => {
     const { asked, list } = server("c7")
 
     const version = await list({ processDefinitionId: "pulse-order:2" })
     const instance = await list({ processInstanceId: "fake-ORD-1001" })
+    const again = await list({ processInstanceId: "fake-ORD-1001" })
 
     expect(asked.searches.map(([filter]) => filter)).toStrictEqual([
       { definitionId: "pulse-order:2" },
@@ -174,6 +171,7 @@ describe("engine_get_screen's task list of a process, a version, an element, an 
     expect(version.scope).toStrictEqual({ definitionId: "pulse-order:2" })
     expect(version.rows.map(({ instanceId }) => instanceId)).toEqual(["fake-ORD-2001"])
     expect(instance.rows.map(({ id }) => id)).toEqual(["task-of-fake-ORD-1001"])
+    expect(again).toEqual(instance)
   })
 
   it("reads a later page by its cursor each time, with its count", async () => {

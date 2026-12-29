@@ -1,6 +1,6 @@
 /**
  * The job list on a Camunda 7 engine's wire through the module (#841, slice M6): the model's jobs
- * screen and its feed read the contract's job search and counts over the server's own SDK wire
+ * screen reads the contract's job search and counts over the server's own SDK wire
  * (`POST /job` in the order of the cockpit's jobs, `GET /job/count` with and without
  * `noRetriesLeft`), its first page kept 30 s per caller and arguments, and a write tool that
  * answered on the engine drops it for every caller, so the model that set a job's
@@ -14,7 +14,7 @@ import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { afterEach, describe, expect, it } from "vitest"
 import { createPlugin } from "../../plugin.js"
-import { ENGINE_GET_SCREEN, ENGINE_SCREEN_JOBS_DATA } from "../../tool-names.js"
+import { ENGINE_GET_SCREEN } from "../../tool-names.js"
 import { ENGINE_FAILURE, WORLD, worldReply } from "../../tools/test-support/engine-world.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import {
@@ -80,10 +80,9 @@ async function boot(
 
 describe("the job list on a Camunda 7 engine's wire", () => {
   it("reads the contract's search in the jobs' order and both counts, the version named", async () => {
-    const { call, jobs, reads } = await boot()
+    const { jobs, reads } = await boot()
 
     const data = await jobs("ada")
-    const feed = feedPayload(await call("ada", ENGINE_SCREEN_JOBS_DATA, { failedOnly: true }))
 
     expect(reads("/job").map(({ method, body }) => [method, body])).toEqual([
       [
@@ -113,7 +112,6 @@ describe("the job list on a Camunda 7 engine's wire", () => {
         message: "card declined",
       }),
     ])
-    expect(feed).toEqual(data)
   })
 
   it("lists a retried job no more at the next read within 30 s, the writer's and another caller's", async () => {

@@ -1,7 +1,7 @@
 /**
  * The view opened where feeds and tools answer (`edgeView` of lib/engine/floor.ts): an answer whose
- * builder opens none and names its own time names its oldest read, on either dialect, and all a feed
- * or a tool reads goes through one runtime of the engine.
+ * builder opens none and names its own time names its oldest read, on either dialect, and all a
+ * feed or a tool reads goes through one runtime of the engine.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -22,7 +22,7 @@ import { partOf } from "../lib/engine/runtime-parts.js"
 import { withServedEngines } from "../lib/engine/served-engines.js"
 import { engineParamShape } from "../lib/engine/with-engine.js"
 import { contractFeed, dataFeed } from "./feeds.js"
-import { readScreenForm } from "./json-forms.js"
+import { screenFormReader } from "./json-forms.js"
 import { routeFeed } from "./route-feeds.js"
 
 const CTX = { healthThresholds: DEFAULT_VERDICT_THRESHOLDS }
@@ -117,11 +117,12 @@ describe("the engine screen's form", () => {
     }
     const { engine, runtimes } = clusterOver(reads)
     Object.assign(engine, { provider: { branding: { displayName: "Camunda 8" } } })
-    await readScreenForm(engine, { screen: "engine" })
+    const read = screenFormReader({ screen: "engine" })
+    await read(engine)
     expect(runtimes).toHaveBeenCalledTimes(1)
     at(20)
     dropAfterWrite(engine.backend)
-    const { data } = await readScreenForm(engine, { screen: "engine" })
+    const { data } = await read(engine)
 
     expect(data).toMatchObject({ asOf: instant(0).toISOString() })
     expect(reads.describeEngine).toHaveBeenCalledTimes(1)

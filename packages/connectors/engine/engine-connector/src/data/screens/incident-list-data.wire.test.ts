@@ -1,6 +1,6 @@
 /**
- * The incident list feed's wire on Camunda 7 (#767, slice A4): over a recording fake engine and the
- * server's SDK wire, what `engine_screen_incidents_data` asks for each request it takes and what
+ * The incident list's wire on Camunda 7 (#767, slice A4): over a recording fake engine and the
+ * server's SDK wire, what `engine_get_screen` asks for each incident list it takes and what
  * it keeps of the answers. A version's page asks the version's incidents newest first and reads no
  * process; the whole engine's first page reads the definition statistics beside the incidents; a
  * later page starts at its cursor and reads no process; and the copy a calling instance's call
@@ -13,7 +13,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import type { IncidentListData } from "@miragon/pulse-screens"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { engineModule } from "../../module.js"
-import { ENGINE_SCREEN_INCIDENTS_DATA } from "../../tool-names.js"
+import { ENGINE_GET_SCREEN } from "../../tool-names.js"
 import {
   type FakeEngine,
   type RecordedRequest,
@@ -90,7 +90,7 @@ afterEach(async () => {
   await Promise.all(engines.splice(0).map((engine) => engine.close()))
 })
 
-/** The feed over a fake engine of the two versions and their incidents, and what it was asked. */
+/** The list over a fake engine of the two versions and their incidents, and what it was asked. */
 async function boot() {
   const engine = await startFakeEngine(
     {
@@ -110,22 +110,24 @@ async function boot() {
   engineModule
     .createPlugin(engineModule.configFromEnv({ ENGINES_JSON: JSON.stringify({ profiles }) }))
     .register(recording.server)
-  const feed = async (args: Record<string, unknown>) =>
-    feedPayload<IncidentListData>(
-      await recording.tool(ENGINE_SCREEN_INCIDENTS_DATA).call({ engine: "prod", ...args }),
-    )
+  const list = async (args: Record<string, unknown>) =>
+    feedPayload<{ data: IncidentListData }>(
+      await recording
+        .tool(ENGINE_GET_SCREEN)
+        .call({ engine: "prod", screen: "incidents", ...args }),
+    ).data
   const asked = (path: string) =>
     engine.requests.filter((request) => request.path === path).map(({ query }) => query)
-  return { engine, feed, asked }
+  return { engine, list, asked }
 }
 
 const NEWEST_FIRST = { sortBy: "incidentTimestamp", sortOrder: "desc" }
 
-describe("the incident list feed on the Camunda 7 wire", () => {
+describe("the incident list on the Camunda 7 wire", () => {
   it("asks a version's incidents newest first, keeps its root incident and reads no process", async () => {
-    const { feed, asked } = await boot()
+    const { list, asked } = await boot()
 
-    const data = await feed({ definitionId: ORDER })
+    const data = await list({ processDefinitionId: ORDER })
 
     expect(asked("/incident")).toEqual([
       { processDefinitionId: ORDER, ...NEWEST_FIRST, firstResult: "0", maxResults: "52" },
@@ -147,9 +149,9 @@ describe("the incident list feed on the Camunda 7 wire", () => {
   })
 
   it("lists no row of a calling version, whose call activity holds a copy alone", async () => {
-    const { feed, asked } = await boot()
+    const { list, asked } = await boot()
 
-    const data = await feed({ definitionId: DISPATCH })
+    const data = await list({ processDefinitionId: DISPATCH })
 
     expect(asked("/incident")).toEqual([
       { processDefinitionId: DISPATCH, ...NEWEST_FIRST, firstResult: "0", maxResults: "52" },
@@ -158,9 +160,9 @@ describe("the incident list feed on the Camunda 7 wire", () => {
   })
 
   it("reads the whole engine's incidents and its processes on the first page, the root incident once", async () => {
-    const { feed, asked } = await boot()
+    const { list, asked } = await boot()
 
-    const data = await feed({})
+    const data = await list({})
 
     expect(asked("/incident")).toEqual([{ ...NEWEST_FIRST, firstResult: "0", maxResults: "52" }])
     expect(asked("/process-definition/statistics")).toEqual([{ rootIncidents: "true" }])
@@ -173,9 +175,9 @@ describe("the incident list feed on the Camunda 7 wire", () => {
   })
 
   it("starts a later page at its cursor and reads no process there", async () => {
-    const { feed, asked } = await boot()
+    const { list, asked } = await boot()
 
-    const data = await feed({ after: "1" })
+    const data = await list({ after: "1" })
 
     expect(asked("/incident")).toEqual([{ ...NEWEST_FIRST, firstResult: "1", maxResults: "52" }])
     expect(asked("/process-definition/statistics")).toEqual([])
