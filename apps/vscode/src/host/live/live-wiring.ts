@@ -1,24 +1,7 @@
-import type { LiveContext } from "@miragon/pulse-runtime-view/core"
-import { type Connection, TimerScheduler } from "@miragon/pulse-runtime-view/host-kit"
+import type { LiveContexts } from "@miragon/pulse-runtime-view/host-kit"
 import type { WindowAttention } from "./window-attention.js"
 
-export class LiveWiring {
-  private readonly scheduler = new TimerScheduler()
-
-  constructor(
-    readonly attention: WindowAttention,
-    private readonly log: (line: string) => void,
-  ) {}
-
-  contextFor(connection: Connection): LiveContext {
-    return {
-      switch: connection.live,
-      scheduler: this.scheduler,
-      lane: connection.lane,
-      random: Math.random,
-      log: (line) => {
-        this.log(`${connection.target.name}: ${line}`)
-      },
-    }
-  }
+export interface LiveWiring {
+  readonly attention: WindowAttention
+  readonly contexts: LiveContexts
 }

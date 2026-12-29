@@ -16,6 +16,15 @@ async function attached(): Promise<ViewsFixture> {
   return fixture
 }
 
+function liveOf(fixture: ViewsFixture): unknown {
+  const posted = fixture.statesFor("frame") as { message: { state: { live?: unknown } } }[]
+  return posted.at(-1)?.message.state.live
+}
+
+function readsOf(fixture: ViewsFixture): number {
+  return fixture.listed.mock.calls.length
+}
+
 describe("the lifecycle of cockpit views", () => {
   test("a migration opens with the target it was started for", async () => {
     const fixture = new ViewsFixture()
@@ -136,15 +145,63 @@ describe("the lifecycle of cockpit views", () => {
     })
   })
 
-  test("a visible tab and an idle worker change how a view refreshes", async () => {
+  test("a view reads live from its first frame on, before Orca says the tab is visible", async () => {
+    vi.useFakeTimers()
+    const fixture = await attached()
+
+    await vi.advanceTimersByTimeAsync(31_000)
+
+    expect(liveOf(fixture)).toMatchObject({ status: "live" })
+    expect(readsOf(fixture)).toBeGreaterThan(1)
+    fixture.views.dispose()
+  })
+
+  test("a view of a local engine reads at once after a saved model", async () => {
+    vi.useFakeTimers()
+    const fixture = await attached()
+    const before = readsOf(fixture)
+
+    fixture.views.nudgeLocal()
+    await vi.advanceTimersByTimeAsync(2_000)
+
+    expect(readsOf(fixture)).toBeGreaterThan(before)
+    fixture.views.dispose()
+  })
+
+  test("a hidden tab reads nothing after a change of the engines that keeps its connection", async () => {
+    vi.useFakeTimers()
+    const fixture = await attached()
+    await fixture.views.attach("twin", ENGINE_HANDLE)
+    const twin = new AbortController()
+    void fixture.views.surfaces.watch("frame", false, new AbortController().signal)
+    void fixture.views.surfaces.watch("twin", true, twin.signal)
+    twin.abort()
+    await vi.advanceTimersByTimeAsync(6_000)
+
+    fixture.changeEngines()
+    const before = readsOf(fixture)
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
+
+    expect(fixture.closed).toEqual(["twin"])
+    expect(readsOf(fixture)).toBe(before)
+    fixture.views.dispose()
+  })
+
+  test("a visible tab stops reading once the worker is idle and starts again with the person", async () => {
     vi.useFakeTimers()
     const fixture = await attached()
     void fixture.views.surfaces.watch("frame", true, new AbortController().signal)
 
     await vi.advanceTimersByTimeAsync(16 * 60_000)
-    fixture.views.nudgeLocal()
-
+    const whileIdle = readsOf(fixture)
+    await vi.advanceTimersByTimeAsync(5 * 60_000)
     expect(fixture.live.of(true)).toBe("idle")
+    expect(readsOf(fixture)).toBe(whileIdle)
+
+    await fixture.views.intent("frame", { type: "activity" })
+    await vi.advanceTimersByTimeAsync(60_000)
+
+    expect(readsOf(fixture)).toBeGreaterThan(whileIdle)
     fixture.views.dispose()
   })
 })

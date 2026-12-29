@@ -27,6 +27,7 @@ import {
   ConnectionBuilder,
   CredentialStore,
   EngineSignIn,
+  LiveContexts,
   SignInEntries,
   SignIns,
   WriteAudit,
@@ -42,7 +43,7 @@ import { EnginesTree } from "./explorer/engines-tree.js"
 import { EnginesTreeLive } from "./explorer/engines-tree-live.js"
 import { IncidentDecorations } from "./explorer/incident-decorations.js"
 import { LiveTriggers } from "./live/live-triggers.js"
-import { LiveWiring } from "./live/live-wiring.js"
+import type { LiveWiring } from "./live/live-wiring.js"
 import { WindowAttention } from "./live/window-attention.js"
 import { INCIDENT_SCHEME, IncidentDocuments } from "./panels/incident-documents.js"
 import { PanelManager } from "./panels/panel-manager.js"
@@ -75,9 +76,10 @@ export class PulseExtension {
     const documents = new IncidentDocuments()
     const sources = root.localSources(new VsCodeWorkspaceFiles())
     const attention = new WindowAttention()
-    const live = new LiveWiring(attention, (line) => {
+    const contexts = new LiveContexts((line) => {
       log.info(line)
     })
+    const live = { attention, contexts }
     const panels = new PanelManager(
       this.context.extensionUri,
       {

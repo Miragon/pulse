@@ -19,11 +19,12 @@ import {
   EngineBulkRuns,
   PanelOrigins,
   PanelTitle,
+  type SessionFactory,
 } from "@miragon/pulse-runtime-view/host-kit"
 import type { LiveWiring } from "../live/live-wiring.js"
 import { PlanFiles } from "../plans/plan-files.js"
 import { ActivePanelFocus, type PanelFocus } from "./active-panel-focus.js"
-import { OpenPanel, type SessionFactory } from "./open-panel.js"
+import { OpenPanel } from "./open-panel.js"
 import { VsCodePanelEffects, type PanelHost, type PanelNavigator } from "./vscode-panel-effects.js"
 import { WebviewPages } from "./webview-pages.js"
 
@@ -106,7 +107,7 @@ export class PanelManager implements vscode.Disposable {
     const existing = this.models.get(key)
     if (existing !== undefined) {
       existing.panel.reveal()
-      void existing.session.compareWith(target.localModel)
+      void existing.hosted.session.compareWith(target.localModel)
       return
     }
     const placement = {
@@ -138,7 +139,7 @@ export class PanelManager implements vscode.Disposable {
     const existing = this.migrations.get(key)
     if (existing !== undefined) {
       existing.panel.reveal()
-      void existing.session.retarget(target)
+      void existing.hosted.session.retarget(target)
       return
     }
     const placement = {
@@ -178,7 +179,7 @@ export class PanelManager implements vscode.Disposable {
   rebindMigrationPlans(file: vscode.Uri, connection: Connection): boolean {
     const shown = [...this.plans].filter(([key]) => key.startsWith(PlanFiles.keyOf(file)))
     for (const [, open] of shown) {
-      open.rebind(connection)
+      open.hosted.rebind(connection)
     }
     return shown.length > 0
   }
@@ -191,7 +192,7 @@ export class PanelManager implements vscode.Disposable {
 
   nudgeLocal(): void {
     for (const open of this.all()) {
-      open.nudgeLocal()
+      open.hosted.nudgeLocal()
     }
   }
 
@@ -254,12 +255,7 @@ export class PanelManager implements vscode.Disposable {
 
   private rebindAll(): void {
     for (const open of this.all()) {
-      const connection = this.host.registry.byName(open.engineName)
-      if (connection === undefined) {
-        open.lose()
-      } else {
-        open.rebind(connection)
-      }
+      open.hosted.follow(this.host.registry)
     }
   }
 
@@ -281,8 +277,9 @@ export class PanelManager implements vscode.Disposable {
       effectsFor: (connection) => new VsCodePanelEffects(connection, navigator, this.host),
       backOf: () => this.backOf(placement.key),
       sources: this.host.sources,
-      live: this.live,
-      bulkRunsFor: (connection) => this.bulkRuns.of(connection.target),
+      live: this.live.contexts,
+      attention: this.live.attention,
+      bulkRuns: this.bulkRuns,
     })
     const activation = this.focus.track(panel, placement.focus)
     panel.onDidDispose(() => {

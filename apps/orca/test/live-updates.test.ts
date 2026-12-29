@@ -81,7 +81,7 @@ describe("the worker's attention", () => {
     const live = new OrcaLive((line) => lines.push(line))
     const connection = new Registry().add("shop", "local")
 
-    live.contextFor(connection).log("paused")
+    live.contexts.of(connection).log("paused")
 
     expect(lines).toEqual(["shop: paused"])
   })

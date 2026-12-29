@@ -1,14 +1,14 @@
-import type { LocalSources, MigrationTarget, PanelContext } from "@miragon/pulse-runtime-view/core"
-import { MessageGuards, type PanelState } from "@miragon/pulse-runtime-view/protocol"
+import type { Attention, LocalSources, MigrationTarget } from "@miragon/pulse-runtime-view/core"
 import {
   type Connection,
   type WriteAudit,
   EngineBulkRuns,
+  PageIntents,
   PanelOrigins,
 } from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
 import type { FrameAction, ViewHandle, ViewRequest, ViewSpec } from "../protocol.js"
-import { CockpitView } from "./cockpit-view.js"
+import { CockpitView, type ViewHosting } from "./cockpit-view.js"
 import type { EffectsHost, ServiceHost, ViewNavigation } from "./effects-host.js"
 import type { EngineRegistry } from "./engine-registry.js"
 import { OrcaPanelEffects } from "./orca-panel-effects.js"
@@ -110,7 +110,7 @@ export class CockpitViews {
     }
     view.attach(frame)
     this.frames.set(frame, key)
-    view.attend(this.deps.live.of(true))
+    view.hosted.attend(this.deps.live.of(true))
     return { attached: true }
   }
 
@@ -122,14 +122,11 @@ export class CockpitViews {
     if (view === undefined) {
       return { known: false, actions: [] }
     }
-    if (!MessageGuards.isWebviewIntent(intent)) {
-      return { known: true, actions: [] }
-    }
-    if (intent.type === "activity") {
+    const admitted = PageIntents.admit(intent, () => {
       this.deps.live.noteActivity()
-      return { known: true, actions: [] }
-    }
-    return { known: true, actions: await view.intent(frame, intent) }
+    })
+    const actions = admitted === undefined ? [] : await view.intent(frame, admitted)
+    return { known: true, actions }
   }
 
   focusOf(frame: string): string | undefined {
@@ -156,7 +153,7 @@ export class CockpitViews {
 
   nudgeLocal(): void {
     for (const view of this.views.values()) {
-      view.nudgeLocal()
+      view.hosted.nudgeLocal()
     }
   }
 
@@ -187,35 +184,20 @@ export class CockpitViews {
       return opened
     }
     this.requests.set(key, handle)
-    const view = new CockpitView(
-      this.deps.orca,
-      connection,
-      { panel, context: (current, publish) => this.contextFor(current, key, publish) },
-      () => this.backOf(key),
-    )
+    const view = new CockpitView(this.deps.orca, connection, panel, this.hostingOf(key))
     this.views.set(key, view)
     return view
   }
 
-  private contextFor(
-    connection: Connection,
-    key: string,
-    publish: (state: PanelState) => void,
-  ): PanelContext {
+  private hostingOf(key: string): ViewHosting {
     return {
-      runtime: connection.runtime,
-      engine: connection.badge,
-      diagrams: connection.diagrams,
-      definitions: connection.definitions,
-      effects: new OrcaPanelEffects(connection, key, this.effectsHost(), this.deps.audit),
-      publish,
-      now: () => new Date(),
-      wait: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
-      ...(connection.commands === undefined ? {} : { commands: connection.commands }),
-      ...(connection.cli === undefined ? {} : { cli: connection.cli }),
+      live: this.deps.live.contexts,
+      bulkRuns: this.bulkRuns,
       sources: this.deps.sources,
-      live: this.deps.live.contextFor(connection),
-      bulkRuns: this.bulkRuns.of(connection.target),
+      effectsFor: (connection) =>
+        new OrcaPanelEffects(connection, key, this.effectsHost(), this.deps.audit),
+      backOf: () => this.backOf(key),
+      attention: () => this.attentionOf(key),
     }
   }
 
@@ -272,32 +254,26 @@ export class CockpitViews {
     }
     const key = this.frames.get(frame)
     if (key !== undefined) {
-      this.attendView(key)
+      this.views.get(key)?.hosted.attend()
     }
   }
 
   private attendAll(): void {
-    for (const key of this.views.keys()) {
-      this.attendView(key)
+    for (const view of this.views.values()) {
+      view.hosted.attend()
     }
   }
 
-  private attendView(key: string): void {
+  private attentionOf(key: string): Attention {
     const visible = [...this.frames].some(
       ([frame, shown]) => shown === key && this.surfaces.isVisible(frame),
     )
-    this.views.get(key)?.attend(this.deps.live.of(visible))
+    return this.deps.live.of(visible)
   }
 
   private rebindAll(): void {
-    for (const [key, view] of this.views) {
-      const connection = this.deps.registry.byName(view.engineName)
-      if (connection === undefined) {
-        view.lose()
-      } else {
-        view.rebind(connection)
-        this.attendView(key)
-      }
+    for (const view of this.views.values()) {
+      view.hosted.follow(this.deps.registry)
     }
   }
 }

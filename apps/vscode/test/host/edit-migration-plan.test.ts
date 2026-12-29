@@ -4,6 +4,7 @@ import {
   type Connection,
   ConnectionBuilder,
   type EngineTarget,
+  LiveContexts,
   WriteAudit,
 } from "@miragon/pulse-runtime-view/host-kit"
 import { beforeEach, describe, expect, test, vi } from "vitest"
@@ -12,7 +13,6 @@ import { EditMigrationPlanCommand } from "../../src/host/commands/edit-migration
 import type { ConnectionPicker } from "../../src/host/commands/connection-picker.js"
 import { CompositionRoot } from "../../src/host/composition-root.js"
 import { VSCODE_WRITES_WORDING } from "../../src/host/connections/writes-wording.js"
-import { LiveWiring } from "../../src/host/live/live-wiring.js"
 import { WindowAttention } from "../../src/host/live/window-attention.js"
 import { PanelManager } from "../../src/host/panels/panel-manager.js"
 import type { PanelHost } from "../../src/host/panels/vscode-panel-effects.js"
@@ -182,7 +182,7 @@ function editorsOf(
   const manager = new PanelManager(
     Uri.file("/extension") as unknown as vscode.Uri,
     { registry: registry.asRegistry() } as unknown as PanelHost,
-    new LiveWiring(attention, () => undefined),
+    { attention, contexts: new LiveContexts(() => undefined) },
   )
   const { engines, pick } = choosing(connections, picked)
   const editors = new MigrationPlanEditors(engines, manager, memory)

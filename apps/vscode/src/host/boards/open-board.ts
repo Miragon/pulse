@@ -1,52 +1,39 @@
-import { BoardPanel, StatePublisher, type BoardContext } from "@miragon/pulse-runtime-view/core"
-import { MessageGuards, type PanelState } from "@miragon/pulse-runtime-view/protocol"
+import type { HostMessage } from "@miragon/pulse-runtime-view/protocol"
+import { type HostedBoard, PageIntents, PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
 import { connectThemeBridge } from "@miragon/modeler-shell/vscode/extension"
 import * as vscode from "vscode"
 import { THEMES } from "../panels/open-panel.js"
-import { PanelTitle } from "@miragon/pulse-runtime-view/host-kit"
 
-export type BoardContextFactory = (publish: (state: PanelState) => void) => BoardContext
+export type BoardFactory = (show: (message: HostMessage) => void) => HostedBoard
 
 export class OpenBoard implements vscode.Disposable {
-  private readonly session: BoardPanel
+  readonly hosted: HostedBoard
   private readonly subscriptions: vscode.Disposable[]
 
   constructor(
     readonly panel: vscode.WebviewPanel,
-    contextFor: BoardContextFactory,
+    createBoard: BoardFactory,
   ) {
     const fallbackTitle = panel.title
-    const publisher = new StatePublisher((message) => {
+    this.hosted = createBoard((message) => {
       panel.title = PanelTitle.of(message.state, fallbackTitle)
       void panel.webview.postMessage(message)
     })
-    this.session = new BoardPanel(
-      contextFor((state) => {
-        publisher.publish(state)
-      }),
-    )
     this.subscriptions = [
       panel.webview.onDidReceiveMessage((message: unknown) => {
-        this.receive(message)
+        const intent = PageIntents.admit(message)
+        if (intent !== undefined) {
+          void this.hosted.handle(intent)
+        }
       }),
       vscode.Disposable.from(connectThemeBridge(vscode, panel, THEMES)),
     ]
   }
 
-  reload(): void {
-    void this.session.handle({ type: "refresh" })
-  }
-
   dispose(): void {
-    this.session.dispose()
+    this.hosted.dispose()
     for (const subscription of this.subscriptions) {
       subscription.dispose()
-    }
-  }
-
-  private receive(message: unknown): void {
-    if (MessageGuards.isWebviewIntent(message) && message.type !== "activity") {
-      void this.session.handle(message)
     }
   }
 }

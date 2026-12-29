@@ -1,30 +1,19 @@
-import type { Attention, LiveContext } from "@miragon/pulse-runtime-view/core"
-import { type Connection, TimerScheduler } from "@miragon/pulse-runtime-view/host-kit"
+import type { Attention } from "@miragon/pulse-runtime-view/core"
+import { LiveContexts } from "@miragon/pulse-runtime-view/host-kit"
 
 const IDLE_AFTER_MS = 15 * 60_000
 
 type Listener = () => void
 
 export class OrcaLive {
-  private readonly scheduler = new TimerScheduler()
+  readonly contexts: LiveContexts
   private readonly listeners = new Set<Listener>()
   private idle = false
   private idleTimer: ReturnType<typeof setTimeout> | undefined
 
-  constructor(private readonly log: (line: string) => void) {
+  constructor(log: (line: string) => void) {
+    this.contexts = new LiveContexts(log)
     this.noteActivity()
-  }
-
-  contextFor(connection: Connection): LiveContext {
-    return {
-      switch: connection.live,
-      scheduler: this.scheduler,
-      lane: connection.lane,
-      random: Math.random,
-      log: (line) => {
-        this.log(`${connection.target.name}: ${line}`)
-      },
-    }
   }
 
   of(visible: boolean): Attention {

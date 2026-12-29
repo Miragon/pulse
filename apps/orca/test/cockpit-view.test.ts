@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest"
 import type {
-  Attention,
   BoundPanel,
   PanelContext,
+  PanelEffects,
   PanelEnd,
 } from "@miragon/pulse-runtime-view/core"
-import type { PanelState, WebviewIntent } from "@miragon/pulse-runtime-view/protocol"
-import type { Connection } from "@miragon/pulse-runtime-view/host-kit"
+import type { PanelState } from "@miragon/pulse-runtime-view/protocol"
+import { type Connection, EngineBulkRuns, LiveContexts } from "@miragon/pulse-runtime-view/host-kit"
 import { LOCAL_TARGET } from "./local-target.js"
 import { CockpitView } from "../src/worker/cockpit-view.js"
 import { FakeOrca } from "./fake-orca.js"
@@ -16,18 +16,16 @@ afterEach(() => {
 })
 
 class StubPanel implements BoundPanel {
-  readonly handled: WebviewIntent["type"][] = []
-  readonly attended: Attention[] = []
-  nudged = 0
   resumed = 0
-  disposed = false
   ended: PanelEnd | undefined
   answer: () => Promise<void> = () => Promise.resolve()
 
-  constructor(private readonly next: () => StubPanel = () => new StubPanel()) {}
+  constructor(
+    readonly context: PanelContext,
+    private readonly next: (context: PanelContext) => StubPanel,
+  ) {}
 
-  handle(intent: WebviewIntent): Promise<void> {
-    this.handled.push(intent.type)
+  handle(): Promise<void> {
     return this.answer()
   }
 
@@ -36,21 +34,20 @@ class StubPanel implements BoundPanel {
     return this.answer()
   }
 
-  attend(attention: Attention): void {
-    this.attended.push(attention)
+  attend(): void {
+    return undefined
   }
 
   nudge(): void {
-    this.nudged += 1
+    return undefined
   }
 
   dispose(end?: PanelEnd): void {
-    this.disposed = true
     this.ended = end
   }
 
-  rebound(): StubPanel {
-    return this.next()
+  rebound(context: PanelContext): StubPanel {
+    return this.next(context)
   }
 }
 
@@ -58,39 +55,39 @@ class Harness {
   readonly orca = new FakeOrca()
   readonly panels: StubPanel[] = []
   back: { label: string } | undefined
-  publish: (state: PanelState) => void = () => undefined
   readonly view: CockpitView
 
-  constructor(environment = "local") {
+  constructor() {
     this.view = new CockpitView(
       this.orca.api(),
-      Harness.connection("shop", environment),
+      Harness.connection("shop"),
+      (context) => this.stub(context),
       {
-        panel: () => this.stub(),
-        context: (_connection, publish) => {
-          this.publish = publish
-          return {} as PanelContext
-        },
+        live: new LiveContexts(() => undefined),
+        bulkRuns: new EngineBulkRuns(),
+        sources: undefined,
+        effectsFor: () => ({}) as PanelEffects,
+        backOf: () => this.back,
+        attention: () => "watched",
       },
-      () => this.back,
     )
   }
 
   get panel(): StubPanel {
-    return this.panels.at(-1) ?? new StubPanel()
+    return this.panels.at(-1)!
   }
 
-  stub(): StubPanel {
-    const panel = new StubPanel(() => this.stub())
+  stub(context: PanelContext): StubPanel {
+    const panel = new StubPanel(context, (next) => this.stub(next))
     this.panels.push(panel)
     return panel
   }
 
-  static connection(name: string, environment = "local", blocked = false): Connection {
+  static connection(name: string): Connection {
     return {
       target: { ...LOCAL_TARGET, name },
-      badge: { name, environment, host: "localhost:8080" },
-      lane: { isBlocked: blocked },
+      badge: { name, environment: "local", host: "localhost:8080" },
+      lane: { isBlocked: false },
     } as unknown as Connection
   }
 }
@@ -102,12 +99,24 @@ describe("a cockpit view", () => {
     harness.view.attach("right")
     harness.back = { label: "shop · Processes" }
 
-    harness.publish({ status: "loading" } as PanelState)
+    harness.panel.context.publish({ status: "loading" } as PanelState)
 
     expect(harness.orca.posted.map((post) => post.panel)).toEqual(["left", "right"])
     expect(harness.orca.posted[0]?.payload).toMatchObject({ message: { back: harness.back } })
     expect(harness.view.label).toBe("shop")
-    expect(harness.view.engineName).toBe("shop")
+  })
+
+  test("is called after what it last showed, also while it shows nothing", () => {
+    const harness = new Harness()
+    const { publish } = harness.panel.context
+
+    publish({
+      status: "ready",
+      view: { kind: "engine", engine: { name: "shop" } },
+    } as unknown as PanelState)
+    publish({ status: "loading" } as PanelState)
+
+    expect(harness.view.label).toBe("shop · Processes")
   })
 
   test("logs an intent that fails", async () => {
@@ -132,44 +141,15 @@ describe("a cockpit view", () => {
     expect(harness.orca.logs).toEqual(["copy needs a click in the view; it came too late"])
   })
 
-  test("rebinds to a new connection and renders again while a frame shows it", () => {
+  test("reads again on a new connection only while a frame shows it", () => {
     const harness = new Harness()
-    const first = harness.panel
+
+    harness.view.hosted.rebind(Harness.connection("shop"))
+    expect(harness.panel.resumed).toBe(0)
     harness.view.attach("frame")
+    harness.view.hosted.rebind(Harness.connection("shop"))
 
-    harness.view.rebind(Harness.connection("shop"))
-
-    expect(first.disposed).toBe(true)
-    expect(first.ended).toBe("rebound")
     expect(harness.panel.resumed).toBe(1)
-    expect(harness.panel.handled).toEqual([])
-  })
-
-  test("keeps its panel for the same connection and waits for a blocked lane", () => {
-    const harness = new Harness()
-    const connection = Harness.connection("shop", "local", true)
-    harness.view.attach("frame")
-    harness.view.rebind(connection)
-    const panel = harness.panel
-
-    harness.view.rebind(connection)
-
-    expect(harness.panel).toBe(panel)
-    expect(panel.handled).toEqual([])
-    expect(panel.resumed).toBe(0)
-  })
-
-  test("refreshes after a saved model only on a local engine", () => {
-    const local = new Harness()
-    const remote = new Harness("production")
-
-    local.view.nudgeLocal()
-    remote.view.nudgeLocal()
-    local.view.attend("watched")
-
-    expect(local.panel.nudged).toBe(1)
-    expect(remote.panel.nudged).toBe(0)
-    expect(local.panel.attended).toEqual(["watched"])
   })
 
   test("is empty once its last frame left and disposes its panel", () => {
@@ -180,7 +160,6 @@ describe("a cockpit view", () => {
     harness.view.dispose()
 
     expect(harness.view.isEmpty).toBe(true)
-    expect(harness.panel.disposed).toBe(true)
     expect(harness.panel.ended).toBe("closed")
   })
 })

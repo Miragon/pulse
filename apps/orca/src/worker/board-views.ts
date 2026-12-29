@@ -1,10 +1,5 @@
-import {
-  BoardPanel,
-  StatePublisher,
-  type BoardEngine,
-  type BoardNavigation,
-} from "@miragon/pulse-runtime-view/core"
-import { MessageGuards } from "@miragon/pulse-runtime-view/protocol"
+import type { BoardNavigation } from "@miragon/pulse-runtime-view/core"
+import { HostedBoard, PageIntents } from "@miragon/pulse-runtime-view/host-kit"
 import type { OrcaWorkerApi } from "orca/worker"
 import type { FrameAction, ViewSpec } from "../protocol.js"
 import type { EngineRegistry } from "./engine-registry.js"
@@ -17,7 +12,7 @@ export interface BoardHost {
 
 interface OpenBoard {
   text: string
-  readonly panel: BoardPanel
+  readonly hosted: HostedBoard
   collector: FrameAction[] | undefined
 }
 
@@ -31,28 +26,23 @@ export class BoardViews {
   ) {
     registry.onDidChange(() => {
       for (const board of this.boards.values()) {
-        void board.panel.handle({ type: "refresh" })
+        board.hosted.reload()
       }
     })
   }
 
   attach(frame: string, text: string): void {
     this.closed(frame)
-    const publisher = new StatePublisher((message) => {
-      this.orca.panels.post("cockpit.state", { message }, { panel: frame })
-    })
+    const file = {
+      fileName: "this board",
+      read: () => Promise.resolve(board.text),
+      navigation: this.navigationFor(frame),
+    }
     const board: OpenBoard = {
       text,
       collector: undefined,
-      panel: new BoardPanel({
-        fileName: "this board",
-        read: () => Promise.resolve(board.text),
-        engines: (names) => names.map((name) => this.engineOf(name)),
-        navigation: this.navigationFor(frame),
-        publish: (state) => {
-          publisher.publish(state)
-        },
-        now: () => new Date(),
+      hosted: new HostedBoard(file, this.registry, (message) => {
+        this.orca.panels.post("cockpit.state", { message }, { panel: frame })
       }),
     }
     this.boards.set(frame, board)
@@ -64,7 +54,7 @@ export class BoardViews {
       return false
     }
     board.text = text
-    void board.panel.handle({ type: "refresh" })
+    board.hosted.reload()
     return true
   }
 
@@ -76,12 +66,13 @@ export class BoardViews {
     if (board === undefined) {
       return { known: false, actions: [] }
     }
-    if (!MessageGuards.isWebviewIntent(intent) || intent.type === "activity") {
+    const admitted = PageIntents.admit(intent)
+    if (admitted === undefined) {
       return { known: true, actions: [] }
     }
     const actions: FrameAction[] = []
     board.collector = actions
-    await board.panel.handle(intent)
+    await board.hosted.handle(admitted)
     board.collector = undefined
     return { known: true, actions }
   }
@@ -97,22 +88,8 @@ export class BoardViews {
   }
 
   closed(frame: string): void {
-    this.boards.get(frame)?.panel.dispose()
+    this.boards.get(frame)?.hosted.dispose()
     this.boards.delete(frame)
-  }
-
-  private engineOf(name: string): BoardEngine {
-    const connection = this.registry.byName(name)
-    if (connection === undefined) {
-      return { name, configured: false }
-    }
-    return {
-      name,
-      configured: true,
-      badge: connection.badge,
-      runtime: connection.runtime,
-      definitions: connection.definitions,
-    }
   }
 
   private navigationFor(frame: string): BoardNavigation {
