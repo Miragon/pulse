@@ -29,8 +29,5 @@ const variableCondition = z
     message: "The value does not read as the type it compares as (a date needs its offset).",
   })
 
-/** A variable condition as a call gives it. */
-export type VariableConditionInput = z.output<typeof variableCondition>
-
 /** Variable conditions, all of which hold, at most `VARIABLE_CONDITIONS_MOST`. */
 export const variableConditions = z.array(variableCondition).max(VARIABLE_CONDITIONS_MOST)

@@ -1,13 +1,13 @@
 /**
- * What the incident list refuses of its filters before it reads (#841, slice M5), for the model's
- * `engine_get_screen` and the page's feed alike, since its builder refuses it in the names both
- * take: on a cluster a Camunda 7 instance's id (`processInstanceId` takes a key there) and a type
+ * What `engine_get_screen` refuses of its incident list's filters before it reads (#841, slice M5):
+ * on a cluster a Camunda 7 instance's id (`processInstanceId` takes a key there) and a type
  * none of the cluster's versions names (it answers such a type with 400), each in words that lead
  * to a call that answers, and the type 8.10 adds on 8.9 once the cluster's version is read, before
- * the search; on Camunda 7 every type reads, its own and a process's, and no version is read. A cursor is held
- * to the incident search the filter asks: Camunda 7 pages an element's list by the places of the
- * element's list and its body's, and the whole list by one. A time that is no ISO 8601 date the
- * schema refuses. Over the kit's fake engine, the runtime handed in as the engine contract's.
+ * the search; on Camunda 7 every type reads, its own and a process's, and no version is read. A
+ * cursor is held to the incident search the filter asks: Camunda 7 pages an element's list by the
+ * places of the element's list and its body's, and the whole list by one. A time that is no ISO
+ * 8601 date the schema refuses. Over the kit's fake engine, the runtime handed in as the engine
+ * contract's.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -17,7 +17,6 @@ import { FakeEngine, FakeWorld, PatchedRuntime } from "@miragon/pulse-engine-cor
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
 import { engineModule } from "../module.js"
-import { ENGINE_SCREEN_INCIDENTS_DATA } from "../tool-names.js"
 
 const runtime = vi.hoisted(() => ({ current: {} }))
 
@@ -123,19 +122,6 @@ describe("the incident list's filters a cluster cannot hold", () => {
       expect(searches.map(([filter]) => filter)).toEqual([{ type: "JOB_NO_RETRIES" }])
     },
   )
-
-  it("refuses alike for the page's feed, in the names it takes them by", async () => {
-    const { searches, text } = server("cluster")
-
-    const type = await text(ENGINE_SCREEN_INCIDENTS_DATA, { incidentType: "failedJob" })
-    const instance = await text(ENGINE_SCREEN_INCIDENTS_DATA, { processInstanceId: "ORD-1002" })
-
-    expect(type.text).toMatch(/^\[INVALID_SELECTION\] incidentType "failedJob" is no incident type/)
-    expect(instance.text).toMatch(
-      /^\[INVALID_SELECTION\] processInstanceId "ORD-1002" is no instance/,
-    )
-    expect([type.error, instance.error, searches]).toEqual([true, true, []])
-  })
 })
 
 describe("the type a later version of a cluster names", () => {
@@ -151,20 +137,18 @@ describe("the type a later version of a cluster names", () => {
       processDefinitionKey: "pulse-order",
       incidentType: LATER,
     })
-    const feed = await text(ENGINE_SCREEN_INCIDENTS_DATA, { incidentType: LATER })
     const read = await text(SCREEN, { screen: "incidents", incidentType: "JOB_NO_RETRIES" })
 
     const words =
       `[INVALID_SELECTION] incidentType "${LATER}" is no incident type on engine "cluster", a ` +
       `cluster of 8.9.28: it takes a word of that version: ${OF_8_9}.`
-    expect([refused, inProcess, feed]).toEqual([
-      { error: true, text: words },
+    expect([refused, inProcess]).toEqual([
       { error: true, text: words },
       { error: true, text: words },
     ])
     expect(read.error).toBe(false)
     expect(searches.map(([filter]) => filter)).toEqual([{ type: "JOB_NO_RETRIES" }])
-    expect(reads).toEqual({ version: 4, versions: 0 })
+    expect(reads).toEqual({ version: 3, versions: 0 })
   })
 
   it("reads 8.10's type on 8.10 and on a version it cannot read, as the cluster answers", async () => {

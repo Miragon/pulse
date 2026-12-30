@@ -7,9 +7,9 @@ import { instanceIdOf, MediumWorld } from "./medium-world.js"
  * The calls of the model's incident list narrowed by its filters (#841, slice M5) the request-count
  * goldens of both dialects count (request-counts.golden.test.ts, request-counts-c8.golden.test.ts),
  * each by its name in its golden: one instance's (process-28's order n=6, whose charge failed), a
- * process's at an element by a type, the whole engine's failed charges and their later page after
- * the cursor of the first on the same server, the incidents raised in the clock's last day, and the
- * incident list's feed narrowed alike; on a cluster also a process in its tenant at an element by a
+ * process's at an element by a type, the whole engine's failed charges (on a cluster its refused
+ * mails) and their later page after the cursor of the first on the same server, and the incidents
+ * raised in the clock's last day; on a cluster also a process in its tenant at an element by a
  * type, shipping's call in eu that binds no billing, past 10,000 incidents of its own. A filtered
  * page reads not the engine's processes, while a process's list still reads its process. On
  * Camunda 7 an element's page reads its list and its multi-instance body's, each a request
@@ -35,7 +35,7 @@ export const C7_INCIDENT_FILTER_CALLS: readonly Call[] = [
   ["engine_get_screen:incidents-filtered", { ...C7_CHARGES, processDefinitionKey: "process-28" }],
   ["engine_get_screen:incidents-filtered-later", C7_CHARGES],
   ["engine_get_screen:incidents-window", { screen: "incidents", ...LAST_DAY }],
-  ["engine_screen_incidents_data:filtered", { activityId: "charge", incidentType: "failedJob" }],
+  ["engine_get_screen:incidents-filtered-engine", C7_CHARGES],
 ]
 
 /** The later page of the failed charges, counted after the first page whose cursor it continues. */
@@ -72,7 +72,7 @@ export const C8_INCIDENT_FILTER_CALLS: readonly Call[] = [
     },
   ],
   ["engine_get_screen:incidents-window", { screen: "incidents", ...LAST_DAY }],
-  ["engine_screen_incidents_data:filtered", REFUSED_MAILS],
+  ["engine_get_screen:incidents-filtered-engine", { screen: "incidents", ...REFUSED_MAILS }],
 ]
 
 /** The later page of the failed charges, counted after the first page whose cursor it continues. */

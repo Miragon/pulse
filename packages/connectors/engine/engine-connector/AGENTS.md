@@ -47,9 +47,11 @@ Work on `src/widgets` also needs `packages/core/ui/AGENTS.md` and
    (`src/data/cockpit-start.test.ts`, which wants the route in its `SEEDS`);
 5. its case in `CockpitRoute` (`src/widgets/cockpit-app/routes.tsx`).
 
-**A screen or board as JSON.** `engine_get_screen` and `engine_get_board` return what the feeds'
-builders and floors give (`src/data/json-forms.ts`), never a builder of their own, so the model and
-the page show the same numbers (`src/tools/screens.numbers.test.ts`).
+**A screen or board as JSON.** `engine_get_screen` and `engine_get_board` read what a page shows
+too by its feed's builder and floors, so the model and the page show the same numbers
+(`src/tools/screens.numbers.test.ts`). A new screen is its word in `src/schemas/screens.ts`, its form
+and its entry in `src/data/screen-kinds.ts` and its name in the tool's texts, which the compiler and
+`src/data/screen-kinds.test.ts` ask for.
 
 ## Reads and numbers
 

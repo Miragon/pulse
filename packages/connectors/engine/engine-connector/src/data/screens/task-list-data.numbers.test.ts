@@ -1,6 +1,6 @@
 /**
  * The same numbers on every surface (D2): the model's tasks screen (`engine_get_screen` `tasks`,
- * its feed's builder over the screens' `TaskList`, #841 U6) lists and counts the open user tasks
+ * over the screens' `TaskList`, #841 U6) lists and counts the open user tasks
  * the web app's screens show of the same instances and versions, on both dialects, over answers
  * recorded by their scripts: a cluster's (c8-core's `C8_STATUS_ENGINE`, the kit's world on
  * camunda/camunda:8.10.9) and Camunda 7's status world (c7-core's `C7_STATUS_SCREENS` on Operaton

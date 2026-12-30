@@ -1,102 +1,35 @@
 /**
- * An engine's open user tasks over the engine a call resolved, in any dialect (#841, slice U6): a
- * page of 50, the oldest first, of the whole engine, of one version, of a process across its
- * versions in its tenant (the process its key names where no tenant is asked, `listed-process.ts`),
- * at one element or of one instance, each beside the others where asked, after the cursor of a
- * later page, beside their count on every page, by the screens' builder (`TaskList` of
- * @miragon/pulse-screens/builder) over the engine contract's runtime its floor or view hands it,
- * serialized by `ScreenJson`: the same JSON an editor's adapter builds from the same answers (D2).
- * What an open task is follows the engine (engine-core's README): Camunda 7's tasks of its task
- * query, which an engine-wide read holds outside any instance too (a standalone task, a case task),
- * a cluster's Camunda user tasks and job-worker user tasks; a cluster's search lists the first
- * alone, so a scope that holds a job-worker task counts more tasks than its pages list, and each of
- * its pages says it holds a part (`part`), its rows may miss some. A cluster's count stops at
- * 10,000, Camunda 7's of an element alone past 5,000 tasks, each a lower bound
+ * An engine's open user tasks over the engine a call resolved, in any dialect (#841, slice U6),
+ * `engine_get_screen`'s kind `tasks` (`screen-kinds.ts`): a page of 50, the oldest first, of the
+ * work asked (`listed-work.ts`), beside their count on every page, by the screens' builder
+ * (`TaskList` of @miragon/pulse-screens/builder) over the engine contract's runtime its floor or
+ * view hands it, serialized by `ScreenJson`: the same JSON an editor's adapter builds from the same
+ * answers (D2). What an open task is follows the engine (engine-core's README): Camunda 7's tasks
+ * of its task query, which an engine-wide read holds outside any instance too (a standalone task, a
+ * case task), a cluster's Camunda user tasks and job-worker user tasks; a cluster's search lists
+ * the first alone, so a scope that holds a job-worker task counts more tasks than its pages list,
+ * and each of its pages says it holds a part (`part`), its rows may miss some. A cluster's count
+ * stops at 10,000, Camunda 7's of an element alone past 5,000 tasks, each a lower bound
  * (`openTasksAtLeast`). The page and the count are the list, so a failure of either is the read's.
  * Its first page with its count stands on a floor of 30 s per caller on Camunda 7, per engine on a
  * cluster (`floor`), per arguments; a later page is read each time, its count with it, since its
  * cursor belongs to the first page read before it. The floor goes for every caller after a write on
- * the engine, so the model that completed a task reads the list anew. No page of the web app reads
- * it yet: the model's `engine_get_screen` (`screen` `tasks`, `json-forms.ts`) does, on the same
- * floor. A version's id, an instance's id or a cursor the engine's dialect cannot hold is refused
- * before anything is read (`dialect-arguments.ts`), for the feed as for the model's tool, which
- * refuses it first in its own names: a BPMN process id names no version on a cluster, nor an engine
- * id an instance, whose task search would count exact zeros for it.
+ * the engine, so the model that completed a task reads the list anew.
  */
 
-import {
-  BpmnProcessId,
-  DefinitionId,
-  ElementId,
-  InstanceId,
-  PageCursor,
-} from "@miragon/pulse-engine-core"
 import type { TaskListData } from "@miragon/pulse-screens"
-import {
-  ScreenJson,
-  TaskList,
-  type TaskListModel,
-  type TaskScope,
-} from "@miragon/pulse-screens/builder"
-import { dialectArgumentsOf } from "../../lib/engine/dialect-arguments.js"
+import { ScreenJson, TaskList, type TaskListModel } from "@miragon/pulse-screens/builder"
 import { floor, type Reading, view } from "../../lib/engine/floor.js"
 import type { RuntimeEngine } from "../../lib/engine/resolve-engine.js"
-import { listedProcessOf } from "./listed-process.js"
-
-/**
- * What the feed takes: the version (none for the whole engine), the element, the instance and the
- * cursor of a later page; the model's list takes in the version's place a process by its key and
- * its tenant too.
- */
-export interface TaskListRequestData {
-  readonly definitionId?: string | undefined
-  readonly element?: string | undefined
-  readonly instance?: string | undefined
-  readonly after?: string | undefined
-  readonly process?: string | undefined
-  readonly tenantId?: string | undefined
-}
-
-/** A version's or an instance's id or a cursor the engine's dialect cannot hold: no retry changes it. */
-class TaskListSelectionError extends Error {
-  readonly code = "INVALID_SELECTION" as const
-
-  constructor(message: string) {
-    super(message)
-    this.name = "TaskListSelectionError"
-  }
-}
-
-/** Refuses an id or a cursor `engine`'s dialect cannot hold, before anything is read. */
-function refuseUnheld(engine: RuntimeEngine, request: TaskListRequestData): void {
-  const { definitionId, instance, after } = request
-  const dialect = dialectArgumentsOf(engine)
-  const on = `engine "${engine.engineId}": it takes`
-  if (definitionId !== undefined && !dialect.versionId(definitionId)) {
-    throw new TaskListSelectionError(
-      `definitionId "${definitionId}" is no version on ${on} ${dialect.versionIdIs}.`,
-    )
-  }
-  if (instance !== undefined && !dialect.instanceId(instance)) {
-    throw new TaskListSelectionError(
-      `instance "${instance}" is no instance on ${on} ${dialect.instanceIdIs}.`,
-    )
-  }
-  if (after !== undefined && !dialect.taskCursor(after)) {
-    throw new TaskListSelectionError(
-      `after "${after}" is no page cursor of ${on} the next of the page before, as given.`,
-    )
-  }
-}
+import { listedWorkOf, type ListedWorkRequest } from "./listed-work.js"
 
 /** The page of tasks `request` asks for, with their count. */
 async function readPage(
   { engine, runtime }: Reading,
-  request: TaskListRequestData,
+  request: ListedWorkRequest,
 ): Promise<TaskListModel> {
-  const scope = await scopeOf(engine, request)
-  const paging = request.after === undefined ? {} : { after: PageCursor(request.after) }
-  return TaskList.read(engine.engineId, { scope, ...paging }, runtime, () => new Date())
+  const asked = await listedWorkOf(engine, request)
+  return TaskList.read(engine.engineId, asked, runtime, () => new Date())
 }
 
 const firstPage = floor(readPage)
@@ -104,38 +37,13 @@ const firstPage = floor(readPage)
 const laterPage = view(readPage)
 
 /**
- * The task list of `request` on `engine`: its first page with its count in the floor's 30 s, a later
- * page read each time.
+ * The task list of `request` on `engine`: its first page with its count in the floor's 30 s, a
+ * later page read each time.
  */
 export async function buildTaskListData(
   engine: RuntimeEngine,
-  request: TaskListRequestData,
+  request: ListedWorkRequest,
 ): Promise<TaskListData> {
-  refuseUnheld(engine, request)
   const page = request.after === undefined ? firstPage : laterPage
   return ScreenJson.taskList(await page(engine, request))
-}
-
-/**
- * The scope `request` names: a version or a process in its tenant (else the whole engine), each
- * narrowed to the element and the instance it names.
- */
-async function scopeOf(engine: RuntimeEngine, request: TaskListRequestData): Promise<TaskScope> {
-  const { element, instance } = request
-  const narrowed = {
-    ...(element === undefined ? {} : { elementId: ElementId(element) }),
-    ...(instance === undefined ? {} : { instanceId: InstanceId(instance) }),
-  }
-  return { ...(await processScopeOf(engine, request)), ...narrowed }
-}
-
-/** The version or the process in its tenant `request` names; none for the whole engine. */
-async function processScopeOf(
-  engine: RuntimeEngine,
-  { definitionId, process, tenantId, after }: TaskListRequestData,
-): Promise<TaskScope> {
-  if (definitionId !== undefined) return { definitionId: DefinitionId(definitionId) }
-  if (process === undefined) return {}
-  const listed = await listedProcessOf(engine, { process, tenantId, after })
-  return { bpmnProcessId: BpmnProcessId(process), tenantId: listed.tenantId }
 }

@@ -4,11 +4,10 @@
  * in the names `engine_list_incidents` takes them by, each asked of the engine contract's search as
  * its proven field (`instanceId`, `elementId`, `type`, `createdAfter`, `createdBefore`), the window
  * strictly after and before its bounds, in any scope; a filtered page carries no processes and no
- * sum and reads none; the incident list's feed takes the same filters and shares the tool's floor.
- * Over the kit's fake engine on a Camunda 8 profile and a Camunda 7 one, the runtime handed in as
- * the engine contract's (the recorded wires of both dialects are
- * data/screens/incident-list-data.filters.numbers.test.ts's, what the builder refuses before it
- * reads screens.incident-filters.refusals.test.ts's).
+ * sum and reads none. Over the kit's fake engine on a Camunda 8 profile and a Camunda 7 one, the
+ * runtime handed in as the engine contract's (the recorded wires of both dialects are
+ * data/screens/incident-list-data.filters.numbers.test.ts's, what is refused before
+ * anything is read screens.incident-filters.refusals.test.ts's).
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -20,7 +19,6 @@ import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import type { ScreenFormData } from "../data/json-forms.js"
 import type * as EngineRuntime from "../lib/engine/engine-runtime.js"
 import { engineModule } from "../module.js"
-import { ENGINE_SCREEN_INCIDENTS_DATA } from "../tool-names.js"
 import { feedPayload } from "./test-support/feed-payload.js"
 import { INCIDENT_LIST_FORM } from "./test-support/screen-forms.js"
 
@@ -156,15 +154,16 @@ describe("engine_get_screen's incident list narrowed by its filters", () => {
     expect(whole.totals).toStrictEqual({ processes: 2, incidents: 2 })
   })
 
-  it("gives the feed asked alike the tool's page, from one search in the floor", async () => {
-    const { searches, call, list } = server("c7")
+  it("reads a filtered first page once in the floor's 30 s", async () => {
+    const { searches, list } = server("c7")
     const filters = { activityId: "Activity_RenderLabel", incidentType: "failedTask" }
 
-    const tool = await list(filters)
-    const feed = feedPayload(await call(ENGINE_SCREEN_INCIDENTS_DATA, filters))
+    const first = await list(filters)
+    const again = await list(filters)
+    await list({ activityId: "Activity_RenderLabel" })
 
-    expect(feed).toEqual(tool)
-    expect(searches).toHaveLength(1)
-    expect(tool.rows.map(({ elementId }) => elementId)).toEqual(["Activity_RenderLabel"])
+    expect(searches).toHaveLength(2)
+    expect(again).toEqual(first)
+    expect(first.rows.map(({ elementId }) => elementId)).toEqual(["Activity_RenderLabel"])
   })
 })

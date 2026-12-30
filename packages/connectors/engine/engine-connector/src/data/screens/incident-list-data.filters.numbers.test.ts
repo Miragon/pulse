@@ -9,8 +9,8 @@
  * page is the whole engine's first page's rows that hold its filter (by instance, element, type and
  * time, and all of them in a process), in their order, without processes or a sum; the engine
  * answers every request from the recording, so the filters reached it and the rows are its own,
- * never the server's filtering; and the incident list's feed, asked alike, gives the same page from
- * the floor the tool read it into.
+ * never the server's filtering; and each filter's page stands on the floor, asked again within 30 s
+ * without a request.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -26,7 +26,6 @@ import {
   screenCallOf,
 } from "../../lib/core-adapter/incident-filters.test-support.js"
 import { engineModule } from "../../module.js"
-import { ENGINE_SCREEN_INCIDENTS_DATA } from "../../tool-names.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import {
   bootRecordedCluster,
@@ -93,17 +92,15 @@ describe.each([
     holdIncidentFilters(filtered)
   })
 
-  it("gives the feed asked alike the tool's page, from the floor the tool read it into", async () => {
+  it("gives each filter's page again from the floor, without a request", async () => {
     const { read, seen } = await recorded.boot()
-    const { filtered } = await readIncidentFilters(screenCallOf(read))
+    const first = await readIncidentFilters(screenCallOf(read))
     const before = seen()
 
-    for (const { filter, page } of filtered) {
-      const { processDefinitionKey, tenantId, ...args } = filter.args
-      if (processDefinitionKey !== undefined || tenantId !== undefined) continue
-      expect(await read(ENGINE_SCREEN_INCIDENTS_DATA, args), JSON.stringify(args)).toEqual(page)
-    }
-
+    expect(await readIncidentFilters(screenCallOf(read))).toMatchObject({
+      whole: first.whole,
+      filtered: first.filtered.map(({ page }) => ({ page })),
+    })
     expect(seen()).toBe(before)
   })
 })

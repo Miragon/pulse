@@ -24,8 +24,6 @@ export type ScreenKind = (typeof SCREEN_KINDS)[number]
  */
 export const INSTANCE_SCOPES = ["running", "withIncident", "ended", "all"] as const
 
-export type InstanceScope = (typeof INSTANCE_SCOPES)[number]
-
 /** What the search takes: an instance's id or its exact business key, trimmed. */
 export const findText = z.string().trim().min(1).max(256)
 
@@ -40,15 +38,15 @@ export const findText = z.string().trim().min(1).max(256)
  * its text, as the search's feed takes it; an incident list by the version's id or by a process
  * alike (the whole engine without either), narrowed by an instance, an element, a type and a window
  * of when they were raised in the names `engine_list_incidents` takes them by (#841 M5), and its
- * cursor, as the incident list's feed takes them; a job list alike, every open job or those without
- * retries alone (`failedOnly`, the name the cockpit's jobs view takes it by), and a task list alike,
- * each at an element (`activityId`) or of an instance (`processInstanceId`), the names the model's
- * other tools give them (the job list's since #941); the open root incidents by process and cause (#671), narrowed by a process in its
- * tenant, an element, a type and a time they were raised before as the incident list takes them, and
- * by a message's signature (`messageSignature`, the name the cockpit's cause takes it by), a cause's
- * later page by its cursor.
- * Which screen takes which id is the tool's rule (tools/screens.ts), since the registrar takes a
- * flat shape.
+ * cursor; a job list alike, every open job or those without retries alone (`failedOnly`, the name
+ * the cockpit's jobs view takes it by), and a task list alike, each at an element (`activityId`) or
+ * of an instance (`processInstanceId`), the names the model's other tools give them (the job list's
+ * since #941); the open root incidents by process and cause (#671), narrowed by a process in its
+ * tenant, an element, a type and a time they were raised before as the incident list takes them,
+ * and by a message's signature (`messageSignature`, the name the cockpit's cause takes it by), a
+ * cause's later page by its cursor. Which screen takes which id its entry says
+ * (data/screen-kinds.ts), since the registrar takes a flat shape; screen-kinds.test.ts holds the
+ * texts below to the entries.
  */
 export const getScreenInput = z.object({
   screen: z.enum(SCREEN_KINDS),

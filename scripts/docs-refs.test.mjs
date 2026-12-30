@@ -769,7 +769,7 @@ const DOCS_BUDGETS = {
   // raised for the ticket draft a cluster's job row hands off, #941; raised for the cockpit's and
   // the model's instance lists by variable conditions, which a cluster refuses greater, less and a
   // date in, #980).
-  "mcp/camunda8.md": 3940,
+  "mcp/camunda8.md": 3870,
   // Every tool family and toolset (a process's numbers and the screens and boards as JSON for a
   // page among them, raised for the instance list's and the search's arguments, a version's id
   // on Camunda 8 and a Camunda 7 list's history gap among them, #767, for the incident list's

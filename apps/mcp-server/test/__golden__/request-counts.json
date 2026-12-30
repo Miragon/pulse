@@ -329,6 +329,15 @@
       },
       "total": 5
     },
+    "engine_get_screen:incidents-filtered-engine": {
+      "requests": {
+        "prod-1": {
+          "GET /incident": 2,
+          "GET /process-definition": 2
+        }
+      },
+      "total": 4
+    },
     "engine_get_screen:incidents-filtered-later": {
       "requests": {
         "prod-1": {
@@ -897,27 +906,6 @@
       },
       "total": 2
     },
-    "engine_screen_incidents_data": {
-      "requests": {
-        "prod-1": {
-          "GET /incident": 2,
-          "GET /process-definition": 3,
-          "GET /process-definition/statistics": 1,
-          "GET /process-instance": 7,
-          "GET /process-instance/count": 1
-        }
-      },
-      "total": 14
-    },
-    "engine_screen_incidents_data:filtered": {
-      "requests": {
-        "prod-1": {
-          "GET /incident": 2,
-          "GET /process-definition": 2
-        }
-      },
-      "total": 4
-    },
     "engine_screen_instance_data": {
       "requests": {
         "prod-1": {
@@ -952,16 +940,6 @@
       },
       "total": 5
     },
-    "engine_screen_jobs_data": {
-      "requests": {
-        "prod-1": {
-          "GET /job/count": 2,
-          "GET /process-definition": 1,
-          "POST /job": 1
-        }
-      },
-      "total": 4
-    },
     "engine_screen_process_data": {
       "requests": {
         "prod-1": {
@@ -985,16 +963,6 @@
         }
       },
       "total": 10
-    },
-    "engine_screen_tasks_data": {
-      "requests": {
-        "prod-1": {
-          "GET /process-definition": 1,
-          "GET /task/count": 1,
-          "POST /task": 1
-        }
-      },
-      "total": 3
     },
     "engine_screen_variable_names_data": {
       "requests": {

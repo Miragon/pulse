@@ -1,6 +1,6 @@
 /**
  * The task list on a Camunda 7 engine's wire through the module (#841, slice U6): the model's tasks
- * screen and its feed read the contract's task search and count over the server's own SDK wire
+ * screen reads the contract's task search and count over the server's own SDK wire
  * (`POST /task` sorted by creation and then by id, `GET /task/count`, each with the scope's
  * filters), its first page kept 30 s per caller and arguments, and a write tool that answered on
  * the engine drops it for every caller, so the model that claimed a task reads its
@@ -12,7 +12,7 @@ import { runWithMcpRequestInfo } from "@miragon/pulse-widget-shell/server"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { afterEach, describe, expect, it } from "vitest"
 import { createPlugin } from "../../plugin.js"
-import { ENGINE_GET_SCREEN, ENGINE_SCREEN_TASKS_DATA } from "../../tool-names.js"
+import { ENGINE_GET_SCREEN } from "../../tool-names.js"
 import { ENGINE_FAILURE, WORLD, worldReply } from "../../tools/test-support/engine-world.js"
 import { feedPayload } from "../../tools/test-support/feed-payload.js"
 import {
@@ -85,12 +85,9 @@ async function boot(options = { failing: false }) {
 
 describe("the task list on a Camunda 7 engine's wire", () => {
   it("reads the contract's search oldest first and its count, the version's filter in each", async () => {
-    const { call, tasks, reads } = await boot()
+    const { tasks, reads } = await boot()
 
     const data = await tasks("ada")
-    const feed = feedPayload(
-      await call("ada", ENGINE_SCREEN_TASKS_DATA, { definitionId: WORLD.instanceDefinitionId }),
-    )
 
     expect(reads("/task").map(({ method, body }) => [method, body])).toEqual([
       [
@@ -123,7 +120,6 @@ describe("the task list on a Camunda 7 engine's wire", () => {
         priority: 50,
       },
     ])
-    expect(feed).toEqual(data)
   })
 
   it("names a claimed task's assignee at the next read within 30 s, the writer's and another caller's", async () => {

@@ -6,13 +6,10 @@ import {
   ENGINE_SCREEN_CAUSES_DATA,
   ENGINE_SCREEN_FIND_DATA,
   ENGINE_SCREEN_INCIDENT_TEXT_DATA,
-  ENGINE_SCREEN_INCIDENTS_DATA,
   ENGINE_SCREEN_INSTANCE_DATA,
   ENGINE_SCREEN_INSTANCES_DATA,
-  ENGINE_SCREEN_JOBS_DATA,
   ENGINE_SCREEN_PROCESS_DATA,
   ENGINE_SCREEN_PROCESSES_DATA,
-  ENGINE_SCREEN_TASKS_DATA,
   ENGINE_SCREEN_VARIABLE_NAMES_DATA,
   ENGINE_SCREEN_VERDICT_DATA,
 } from "../tool-names.js"
@@ -21,22 +18,18 @@ import { type ContractFeed, contractFeed } from "./feeds.js"
 import { buildCauseListData } from "./screens/cause-list-data.js"
 import { buildEngineScreenData } from "./screens/engine-screen-data.js"
 import { buildFindData } from "./screens/find-data.js"
-import { buildIncidentListData } from "./screens/incident-list-data.js"
 import { buildIncidentTextData } from "./screens/incident-text-data.js"
 import { buildInstanceListData } from "./screens/instance-list-data.js"
 import { buildInstanceScreenData } from "./screens/instance-screen-data.js"
-import { buildJobListData } from "./screens/job-list-data.js"
 import { buildProcessScreenData } from "./screens/process-screen-data.js"
-import { buildTaskListData } from "./screens/task-list-data.js"
 import { buildVariableNamesData } from "./screens/variable-names-data.js"
 import { buildEngineVerdictData } from "./screens/verdict-data.js"
 
 /**
  * The feeds of the web app's own screens (D10): an engine's processes, a process in one version,
  * its instance list and the names of its variables, an instance and the text of one of its root
- * incidents, what the search finds on one engine, an engine's open root incidents, its open jobs,
- * its open user tasks and its open root incidents by process and cause (which no page reads yet,
- * the model's `engine_get_screen` does, #767, #841 and #671), and an engine's live verdict, which
+ * incidents, what the search finds on one engine, an engine's open root incidents by process and
+ * cause (the incident screen's, #671), and an engine's live verdict, which
  * the engine screen's bar and the start page show: app-only reads in every dialect, the one engine
  * their `engine` parameter resolves to (`resolveRuntimeEngine`), whose numbers the screens' builder
  * makes over the engine contract, the verdict by the contract's rule over the deployment's
@@ -47,11 +40,10 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * registers them beside `DATA_FEEDS`, app-only and read-only, so the web app's forward admits a
  * page's call to them. The reads that load the engine's database (the engine's processes with
  * their counts, a version's element statistics, an instance list's search and history counts, a
- * version's variable names, a search, an incident list's search, a job list's search and counts,
- * a task list's search and count, a cause list's walk and count, the verdict's incident scan beside
- * the engine screen's own read) stand on a floor of 30 s per caller and arguments, as a board's
- * build does, a cluster's per engine and arguments for every caller (`floor` of lib/engine/floor.ts);
- * an instance and an incident's text run none of them.
+ * version's variable names, a search, a cause list's walk and count, the verdict's incident scan
+ * beside the engine screen's own read) stand on a floor of 30 s per caller and arguments, as a
+ * board's build does, a cluster's per engine and arguments for every caller (`floor` of
+ * lib/engine/floor.ts); an instance and an incident's text run none of them.
  *
  * The engine screen's feed fails past a cluster's cap of 10,000 processes with running instances
  * under a code of its own (`PAST_THE_CAP`, `pastTheCapToolError`), where the contract says
@@ -59,10 +51,6 @@ import { buildEngineVerdictData } from "./screens/verdict-data.js"
  * its start page and in the engine screen's bar, since the verdict judges past the cap as
  * `engine_status` does (owner decision B of #941); the model's `engine_get_screen` keeps the
  * contract's failure.
- *
- * The incident list's feed narrows by instance, element, type and time in the names
- * `engine_list_incidents` takes them by (#841 M5), its processes' counts on the engine's unfiltered
- * first page alone.
  *
  * The cause list's feed (#671, slice S5) groups an engine's newest open root incidents by process
  * and cause, the incident screen's, narrowed by a process in its tenant (`process`, as the process
@@ -174,73 +162,6 @@ const findFeed = contractFeed({
   read: ({ text }, engine) => buildFindData(engine, text),
 })
 
-const incidentsFeed = contractFeed({
-  name: ENGINE_SCREEN_INCIDENTS_DATA,
-  title: "Incident list data (internal)",
-  description:
-    "Internal JSON feed (no UI) for a page's incident list: a page of 50 open root incidents of one engine or one version, newest first, by instance, element, type and time, and on the engine's unfiltered first page the processes that hold them with their counts.",
-  dialects: EVERY_DIALECT,
-  shape: {
-    definitionId: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("One version's id; the whole engine without it."),
-    processInstanceId: z.string().min(1).optional().describe("One instance's id."),
-    activityId: z.string().min(1).optional().describe("The element they were raised at."),
-    incidentType: z.string().min(1).optional().describe("Their type."),
-    incidentTimestampAfter: engineDateParam("Raised after it."),
-    incidentTimestampBefore: engineDateParam("Raised before it."),
-    after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
-  },
-  engines: "contract",
-  read: ({ definitionId, after, ...filters }, engine) =>
-    buildIncidentListData(engine, { definitionId, ...filters, after }),
-})
-
-const jobsFeed = contractFeed({
-  name: ENGINE_SCREEN_JOBS_DATA,
-  title: "Job list data (internal)",
-  description:
-    "Internal JSON feed (no UI) for a page's job list: a page of 50 open jobs of one engine or one version, at one element or of one instance, those without retries first, and on every page the count of every open job and of those without retries.",
-  dialects: EVERY_DIALECT,
-  shape: {
-    definitionId: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("One version's id; the whole engine without it."),
-    element: z.string().min(1).optional().describe("An element the jobs run at."),
-    instance: z.string().min(1).optional().describe("A process instance's id."),
-    failedOnly: z.boolean().optional().describe("Only the jobs without retries."),
-    after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
-  },
-  engines: "contract",
-  read: ({ definitionId, element, instance, failedOnly, after }, engine) =>
-    buildJobListData(engine, { definitionId, element, instance, failedOnly, after }),
-})
-
-const tasksFeed = contractFeed({
-  name: ENGINE_SCREEN_TASKS_DATA,
-  title: "Task list data (internal)",
-  description:
-    "Internal JSON feed (no UI) for a page's task list: a page of 50 open user tasks of one engine or one version, at one element or of one instance, the oldest first, and on every page their count.",
-  dialects: EVERY_DIALECT,
-  shape: {
-    definitionId: z
-      .string()
-      .min(1)
-      .optional()
-      .describe("One version's id; the whole engine without it."),
-    element: z.string().min(1).optional().describe("An element the tasks wait at."),
-    instance: z.string().min(1).optional().describe("A process instance's id."),
-    after: z.string().min(1).optional().describe("The cursor of the page before, from its next."),
-  },
-  engines: "contract",
-  read: ({ definitionId, element, instance, after }, engine) =>
-    buildTaskListData(engine, { definitionId, element, instance, after }),
-})
-
 const causesFeed = contractFeed({
   name: ENGINE_SCREEN_CAUSES_DATA,
   title: "Cause list data (internal)",
@@ -288,9 +209,6 @@ export const SCREEN_FEEDS: readonly ContractFeed[] = [
   instanceScreenFeed,
   incidentTextFeed,
   findFeed,
-  incidentsFeed,
-  jobsFeed,
-  tasksFeed,
   causesFeed,
   verdictFeed,
 ]

@@ -771,7 +771,8 @@ point 10: the screens' JSON forms as data for any page. On 2026-12-08 the owner 
       `engine_get_board`, data only and never a view, each with the form's version
       (`ScreenFormat.JSON_VERSION` of `@miragon/pulse-screens`, `BoardVocabulary.JSON_VERSION` of
       `@miragon/pulse-board`) so a page refuses a form it does not know, built by the builders and
-      on the floors of the feeds the web app reads, in every dialect as they are. The screens as UI
+      on the floors of the feeds the web app reads, in every dialect as they are; the incident, job
+      and task lists, which no page reads, are the tool's alone since 2026-12-29. The screens as UI
       stay as above: the web app's pages read the app-only feeds, and new engine UI of the chat is
       a cockpit route.
   11. **The incident screen** (added 2026-12-08, #671, on the inbox the owner decided on

@@ -1,7 +1,7 @@
 /**
  * The model's lists of a process across its versions (#767, slice B7): `engine_get_screen` kinds
- * `instances` and `incidents` take a process by its key and its tenant in a version's place, the
- * process its key names alone where no tenant is asked (engine-core's `ProcessTenants`, as the
+ * `instances`, `incidents`, `jobs` and `tasks` take a process by its key and its tenant in a
+ * version's place, the process its key names alone where no tenant is asked (engine-core's `ProcessTenants`, as the
  * process screen reads it), and read them as the engine contract's filters, over the kit's fake
  * engine with its tenants' instances beside the world, each answer the strict JSON form of its
  * kind (screen-forms.ts).
@@ -9,14 +9,19 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest"
 import type { z } from "zod"
-import type { IncidentFilter, InstanceFilter, ProcessRuntime } from "@miragon/pulse-engine-core"
+import type { ProcessRuntime } from "@miragon/pulse-engine-core"
 import {
   FakeEngine,
   FakeWorld,
   PatchedRuntime,
   WORLD_TENANT,
 } from "@miragon/pulse-engine-core/testing"
-import type { IncidentListData, ProcessInstanceListData } from "@miragon/pulse-screens"
+import type {
+  IncidentListData,
+  JobListData,
+  ProcessInstanceListData,
+  TaskListData,
+} from "@miragon/pulse-screens"
 import { recordingModuleServer } from "@miragon/pulse-widget-shell/testing"
 import { engineModule } from "../module.js"
 import type { ScreenFormData } from "../data/json-forms.js"
@@ -42,7 +47,7 @@ const { tenantWorld } = SEEDED
  */
 function engineOf(onlyInTenants: boolean) {
   const engine = new FakeEngine(SEEDED.state)
-  const asked: (InstanceFilter | IncidentFilter)[] = []
+  const asked: object[] = []
   const versions: (string | null)[] = []
   const listVersions: ProcessRuntime["listVersions"] = (id, tenantId) => {
     versions.push(tenantId)
@@ -59,6 +64,14 @@ function engineOf(onlyInTenants: boolean) {
     searchIncidents: (filter, page) => {
       asked.push(filter)
       return engine.searchIncidents(filter, page)
+    },
+    searchJobs: (filter, page) => {
+      asked.push(filter)
+      return engine.searchJobs(filter, page)
+    },
+    searchOpenTasks: (filter, page) => {
+      asked.push(filter)
+      return engine.searchOpenTasks(filter, page)
     },
   })
   return { runtime: runtimeOfEngine, asked, versions }
@@ -179,4 +192,21 @@ describe("a process's incident list across its versions", () => {
     expect(data?.processes).not.toBeNull()
     expect(asked).toStrictEqual([{}])
   })
+})
+
+describe("a process's job list and task list across its versions", () => {
+  it.each(["jobs", "tasks"])(
+    "lists the %s of the process its key names alone, else of the first tenant's by id",
+    async (screen) => {
+      const args = { screen, processDefinitionKey: "pulse-label" }
+      const none = await screenOf<JobListData | TaskListData>(args)
+      const north = await screenOf<JobListData | TaskListData>(args, true)
+
+      const scope = { bpmnProcessId: "pulse-label", tenantId: null }
+      expect(none.asked).toStrictEqual([scope])
+      expect(none.data?.scope).toStrictEqual(scope)
+      expect(north.asked).toStrictEqual([{ ...scope, tenantId: WORLD_TENANT.north }])
+      expect(north.data?.scope).toStrictEqual({ ...scope, tenantId: WORLD_TENANT.north })
+    },
+  )
 })

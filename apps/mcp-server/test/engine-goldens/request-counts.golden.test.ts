@@ -127,7 +127,7 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_get_screen:jobs-later", JOBS],
   ["engine_get_screen:jobs-process", PROCESS_JOBS],
   ["engine_get_screen:jobs-version", { screen: "jobs", processDefinitionId: LATEST.id }],
-  // The incident list narrowed by its filters, and its feed alike (#841 M5).
+  // The incident list narrowed by its filters (#841 M5).
   ...C7_INCIDENT_FILTER_CALLS,
   // Open user tasks (#841 U6): the engine's, a later page, a process's, a version's at its review,
   // the review alone (its tasks walked) and the instance n=0, which waits there.
@@ -172,9 +172,6 @@ const CALLS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
   ["engine_query_historic_variable_instances", {}],
   ["engine_screen_find_data", { text: `bk-${INSTANCE}` }],
   ["engine_screen_incident_text_data", { incident: `inc-${CALLED}` }],
-  ["engine_screen_incidents_data", {}],
-  ["engine_screen_jobs_data", { failedOnly: true }],
-  ["engine_screen_tasks_data", {}],
   ["engine_screen_instance_data", { instance: INSTANCE }],
   ["engine_screen_instances_data", { definitionId: LATEST.id, scope: "running" }],
   ["engine_screen_process_data", { process: PROCESS }],

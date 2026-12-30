@@ -12,8 +12,8 @@ type Call = readonly [string, Record<string, unknown>]
  * counts (request-counts-c8.golden.test.ts) on the default cluster `cluster`, each by its name in
  * the golden: the whole cluster's first page, a later page after its cursor on the same server, a
  * process's in the tenant its key names, shipping's in eu on the capped cluster, the latest
- * version of process-28 at its review, the instance n=0 of that version, which waits there, and
- * the feed. Each reads its page and its count, and both read the open job-worker user tasks of the
+ * version of process-28 at its review and the instance n=0 of that version, which waits there.
+ * Each reads its page and its count, and both read the open job-worker user tasks of the
  * scope beside, which the world holds none of; the whole cluster counts its open tasks past 10,000.
  */
 export function taskCalls(cluster: MediumCluster): readonly Call[] {
@@ -33,7 +33,6 @@ export function taskCalls(cluster: MediumCluster): readonly Call[] {
       { ...SCREEN_TASKS, processDefinitionId: version, activityId: "review" },
     ],
     ["engine_get_screen:tasks-instance", { ...SCREEN_TASKS, processInstanceId: review }],
-    ["engine_screen_tasks_data", {}],
   ]
 }
 

@@ -60,7 +60,6 @@ export {
   getBoardInput,
   getScreenInput,
   INSTANCE_SCOPES,
-  type InstanceScope,
   type ScreenKind,
 } from "./screens.js"
-export { type VariableConditionInput, variableConditions } from "./variable-conditions.js"
+export { variableConditions } from "./variable-conditions.js"

@@ -110,11 +110,9 @@ export const CAPS: Readonly<Record<string, readonly string[]>> = {
   "engine_process_incidents_data:tenant": ["atLeast", "incidentCountAtLeast", "undivided"],
   "engine_process_stats:outage": ["failedJobsAtLeast", "incidentsAtLeast"],
   "engine_process_stats:tenant": ["incidentsAtLeast"],
-  engine_screen_incidents_data: ["incidentsAtLeast"],
   "engine_screen_instance_data:run": ["cut path, incidents, waits, variables", "truncated"],
   engine_screen_processes_data: ["incidentsAtLeast"],
   "engine_screen_processes_data:retired": ["incidentsAtLeast"],
-  engine_screen_tasks_data: ["openTasksAtLeast"],
   engine_screen_causes_data: ["countAtLeast", "incidentsAtLeast"],
   engine_status: [
     "failedJobsAtLeast",

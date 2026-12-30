@@ -23,8 +23,8 @@ import { instanceIdOf, MediumWorld } from "./medium-world.js"
  * engines of both (engine-connector's screens.lists.numbers.test.ts,
  * screens.incidents.numbers.test.ts, the incident filters', the job list's and the task list's
  * numbers tests), so scripts/artifact-tools.test.mjs holds an artifact's recorded answer of each
- * kind to its goldens by shape (`engine_get_screen-<kind>`). Each is its feed's payload or, for a
- * process's list, which no feed reads, the form its builder gives.
+ * kind to its goldens by shape (`engine_get_screen-<kind>`). A version's instances and what the
+ * search finds are their feeds' payloads too.
  * Intended change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 
@@ -112,11 +112,10 @@ describe("the model-facing results of the lists as screens", () => {
     expect(data).toEqual(await feed("engine_screen_find_data", { text: BUSINESS_KEY }))
   })
 
-  it("engine_get_screen of the whole engine's open root incidents, the incident list feed's", async () => {
+  it("engine_get_screen of the whole engine's open root incidents", async () => {
     const { golden, data } = await goldenOf({ screen: "incidents" })
     assertGolden("engine_get_screen-incidents", withoutPorts(golden), OUTPUT_DIR)
     expect(data).not.toHaveProperty("definitionId")
-    expect(data).toEqual(await feed("engine_screen_incidents_data", {}))
   })
 
   it("engine_get_screen of a version's open root incidents, without the processes", async () => {
@@ -127,11 +126,10 @@ describe("the model-facing results of the lists as screens", () => {
     expect(data).toMatchObject({ definitionId, processes: null, totals: null })
   })
 
-  it("engine_get_screen of the whole engine's jobs without retries, the job list feed's", async () => {
+  it("engine_get_screen of the whole engine's jobs without retries", async () => {
     const { golden, data } = await goldenOf({ screen: "jobs", failedOnly: true })
     assertGolden("engine_get_screen-jobs", withoutPorts(golden), OUTPUT_DIR)
     expect(data).toMatchObject({ scope: {}, segment: "withoutRetries" })
-    expect(data).toEqual(await feed("engine_screen_jobs_data", { failedOnly: true }))
   })
 
   it("engine_get_screen of a process's open jobs across its versions, and of a version's", async () => {
@@ -166,8 +164,6 @@ describe("the model-facing results of the lists as screens", () => {
       counts: { all: 1, withoutRetries: 1 },
       rows: [first],
     })
-    const payload = await feed("engine_screen_jobs_data", { instance: first?.instanceId })
-    expect(instance.data).toEqual(payload)
   })
 
   it("engine_get_screen of a process's incidents at an element by a type, without the processes", async () => {
@@ -187,11 +183,10 @@ describe("the model-facing results of the lists as screens", () => {
     )
   })
 
-  it("engine_get_screen of the whole engine's open user tasks, the task list feed's", async () => {
+  it("engine_get_screen of the whole engine's open user tasks", async () => {
     const { golden, data } = await goldenOf({ screen: "tasks" })
     assertGolden("engine_get_screen-tasks", withoutPorts(golden), OUTPUT_DIR)
     expect(data).toMatchObject({ scope: {}, next: "50" })
-    expect(data).toEqual(await feed("engine_screen_tasks_data", {}))
   })
 
   it("engine_get_screen of a process's open tasks at its review, and of one instance", async () => {
@@ -206,7 +201,7 @@ describe("the model-facing results of the lists as screens", () => {
     expect(instance.data).toMatchObject({ totals: { openTasks: 1 }, rows: [first] })
   })
 
-  it("engine_get_screen of a version's open tasks at its review, the task list feed's", async () => {
+  it("engine_get_screen of a version's open tasks at its review", async () => {
     const definitionId = SECOND?.id ?? expect.fail("no second version")
     const args = { screen: "tasks", processDefinitionId: definitionId, activityId: "review" }
     const { golden, data } = await goldenOf(args)
@@ -217,7 +212,5 @@ describe("the model-facing results of the lists as screens", () => {
     expect(new Set(rows.map((row) => `${row.definition.id}/${row.elementId}`))).toEqual(
       new Set([`${definitionId}/review`]),
     )
-    const payload = await feed("engine_screen_tasks_data", { definitionId, element: "review" })
-    expect(data).toEqual(payload)
   })
 })
