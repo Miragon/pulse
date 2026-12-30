@@ -330,6 +330,7 @@ export const enSweep: MessageCatalog = {
   "taskForm.resolved":
     "The task was delegated, so it goes back to {owner} instead of being completed. It stays open.",
   "taskForm.required": "required",
+  "taskForm.valuesUnread": "Could not load the current values. Empty fields aren't sent.",
   "taskForm.variableName": "Variable name",
   "taskForm.variableType": "Variable type",
   "taskForm.variableValue": "Variable value",

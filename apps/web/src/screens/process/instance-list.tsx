@@ -8,13 +8,16 @@ import {
 import type { InstanceListFilterData, VariableConditionKindCode } from "@miragon/pulse-screens"
 import { Button, Icon, TableEmptyState } from "@miragon/pulse-ui"
 import { CanvasBadge } from "@miragon/pulse-ui/bpmn"
-import { variableConditionsMostOf } from "@miragon/pulse-engine-connector/widgets"
+import {
+  isRefusedCondition,
+  variableConditionsMostOf,
+} from "@miragon/pulse-engine-connector/widgets"
 import { isSessionEnded, ViewDataState } from "@miragon/pulse-widget-shell/widgets"
 import { RefreshCw } from "lucide-react"
 import { useT } from "../../messages/index.js"
 import { isListRefusal, type InstancePages } from "./instance-pages.js"
 import { useEngineDialect } from "../screen-shown.js"
-import { isRefusedCondition, type InstancesFeed } from "./process-feed.js"
+import type { InstancesFeed } from "./process-feed.js"
 
 export interface InstanceListProps {
   readonly engine: string

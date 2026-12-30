@@ -77,6 +77,8 @@ export function usePagedListView<TItem, TData>(opts: {
    * feed pages that answer by offset. Omit for a list paged by offset alone.
    */
   selectNext?: SelectNext<TData>
+  /** A refusal of the list's own that no retry changes ({@link PagedViewOptions.isRefusal}). */
+  isRefusal?: (error: unknown) => boolean
 }): PagedListView<TItem, TData> {
   const {
     initialData,
@@ -90,6 +92,7 @@ export function usePagedListView<TItem, TData>(opts: {
     selectItems,
     selectTotal,
     selectNext,
+    isRefusal,
   } = opts
   const [search, setSearch] = useState("")
   const debouncedSearch = useDebouncedValue(search.trim(), 300)
@@ -109,6 +112,7 @@ export function usePagedListView<TItem, TData>(opts: {
       ready,
       selectItems,
       selectTotal,
+      isRefusal,
     },
     selectNext,
   )

@@ -75,7 +75,7 @@ export class PanelManager implements vscode.Disposable {
     const version = target.definitionId ?? `latest${target.tenantId ? `@${target.tenantId}` : ""}`
     const variant = `${version}|${filter?.elementId ?? ""}|${filter?.scope ?? ""}|${filter?.businessKey ?? ""}`
     const key = `${connection.target.name}|definition|${target.bpmnProcessId}|${variant}`
-    const focus = { engineName: connection.target.name, bpmnProcessId: target.bpmnProcessId }
+    const focus = ActivePanelFocus.onProcess(connection, target)
     this.open(
       this.panels,
       { key, connection, title: target.bpmnProcessId, column, focus, origin },
@@ -115,7 +115,7 @@ export class PanelManager implements vscode.Disposable {
       connection,
       title: target.bpmnProcessId,
       column: vscode.ViewColumn.Active,
-      focus: { engineName: connection.target.name, bpmnProcessId: target.bpmnProcessId },
+      focus: ActivePanelFocus.onProcess(connection, target),
     }
     this.open(this.models, placement, (context) => new DefinitionPanel(context, target))
   }
@@ -147,7 +147,10 @@ export class PanelManager implements vscode.Disposable {
       connection,
       title: `Migrate ${target.bpmnProcessId}`,
       column: vscode.ViewColumn.Active,
-      focus: { engineName: connection.target.name, bpmnProcessId: target.bpmnProcessId },
+      focus: ActivePanelFocus.onProcess(connection, {
+        bpmnProcessId: target.bpmnProcessId,
+        definitionId: target.sourceDefinitionId,
+      }),
       origin,
     }
     this.open(this.migrations, placement, (context) => new MigrationPanel(context, target))

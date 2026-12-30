@@ -194,20 +194,6 @@ export function startSilentEngine(): Promise<LoopbackEngine> {
   return listening(server, "http", requests)
 }
 
-/** A loopback port nothing listens on: bound once, then released. */
-export async function closedPort(): Promise<number> {
-  const server = createServer()
-  server.listen(0, "127.0.0.1")
-  await once(server, "listening")
-  const { port } = server.address() as AddressInfo
-  await new Promise<void>((resolve) => {
-    server.close(() => {
-      resolve()
-    })
-  })
-  return port
-}
-
 /** DER of one ASN.1 element; lengths up to 64 KiB are all a certificate needs here. */
 function der(tag: number, ...parts: Buffer[]): Buffer {
   const body = Buffer.concat(parts)

@@ -281,7 +281,11 @@ describe("the entries", () => {
     ])
   })
 
-  it("export exactly the recording engine of a case and the recorded engine from ./testing/loopback", () => {
-    expect(Object.keys(loopback).sort()).toEqual(["startCaseEngine", "startRecordedEngine"])
+  it("export exactly the engines of a case and of recorded answers and the closed port from ./testing/loopback", () => {
+    expect(Object.keys(loopback).sort()).toEqual([
+      "CLOSED_PORT",
+      "startCaseEngine",
+      "startRecordedEngine",
+    ])
   })
 })

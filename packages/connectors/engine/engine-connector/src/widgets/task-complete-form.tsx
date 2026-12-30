@@ -196,6 +196,7 @@ function NoFieldsNote({ schema }: { schema: TaskFormSchema }) {
  */
 function TaskCompleteFormBody(props: BodyProps) {
   const { schema, action, taskId } = props
+  const t = useT()
   const formElement = useRef<HTMLDivElement>(null)
   const form = useTaskForm(props, formElement)
   const completesOnEnter = (event: React.KeyboardEvent<HTMLElement>) => {
@@ -207,6 +208,9 @@ function TaskCompleteFormBody(props: BodyProps) {
     <div ref={formElement} className="flex flex-col gap-3" onKeyDown={completesOnEnter}>
       {schema.fields.length === 0 && form.entries.list.length === 0 && (
         <NoFieldsNote schema={schema} />
+      )}
+      {schema.valuesUnread && (
+        <p className="text-muted-foreground text-dense">{t("taskForm.valuesUnread")}</p>
       )}
       <SchemaFields
         schema={schema}

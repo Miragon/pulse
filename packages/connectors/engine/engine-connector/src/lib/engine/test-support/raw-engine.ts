@@ -12,6 +12,7 @@
 import { once } from "node:events"
 import http from "node:http"
 import type { AddressInfo } from "node:net"
+import { CLOSED_PORT } from "@miragon/pulse-http/testing/loopback"
 
 interface SeenRequest {
   readonly method: string
@@ -81,12 +82,5 @@ export async function startRawEngine(
   }
 }
 
-/** A loopback URL nothing listens on: a port bound once, then released (ECONNREFUSED). */
-export async function closedPortUrl(): Promise<string> {
-  const probe = http.createServer()
-  probe.listen(0, "127.0.0.1")
-  await once(probe, "listening")
-  const { port } = probe.address() as AddressInfo
-  await new Promise<void>((resolve) => probe.close(() => resolve()))
-  return `http://127.0.0.1:${String(port)}/engine-rest`
-}
+/** A loopback URL nothing listens on (ECONNREFUSED). */
+export const CLOSED_PORT_URL = `http://127.0.0.1:${String(CLOSED_PORT)}/engine-rest`

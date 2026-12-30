@@ -15,6 +15,8 @@ const NOT_SELECTED =
   "[ENGINE_NOT_SELECTED] No engine specified and no default engine configured. Pass `engine`, one of: prod-a, prod-b."
 const UNKNOWN_ENGINE = '[UNKNOWN_ENGINE] Unknown engine id "prod-c". Available: prod-a, prod-b.'
 const UNKNOWN_PROCESS = 'No process definition with key "orders" is deployed on this engine.'
+/** The same refusal of a screen's or a list's read, which leads with its code. */
+const UNKNOWN_LISTED = '[UNKNOWN_PROCESS] Process "orders" has no version on engine "prod".'
 
 describe("describeError: the engine and the process a call names", () => {
   it("no engine selected, an engine the server lacks and a process not deployed: named, worded, en and de", () => {
@@ -40,14 +42,23 @@ describe("describeError: the engine and the process a call names", () => {
     )
   })
 
+  it("a process a list or a screen finds no version of reads as one not deployed", () => {
+    expect(describeError(new Error(UNKNOWN_LISTED), "en")).toMatchObject({
+      kind: "unknownProcess",
+      title: "This process isn't deployed on the engine",
+      details: UNKNOWN_LISTED,
+    })
+  })
+
   it("no retry changes them: the view neither retries them nor offers Try again", () => {
-    for (const text of [NOT_SELECTED, UNKNOWN_ENGINE, UNKNOWN_PROCESS]) {
+    for (const text of [NOT_SELECTED, UNKNOWN_ENGINE, UNKNOWN_PROCESS, UNKNOWN_LISTED]) {
       expect(isPermanentError(new Error(text)), text).toBe(true)
     }
     // Anchored: an engine's message that quotes one is the engine's failure, retried as such.
     for (const quoted of [
       `[500 ProcessEngineException] Script failed on "${UNKNOWN_PROCESS}" (engine prod)`,
       "Engine said: [UNKNOWN_ENGINE] x",
+      `Engine said: ${UNKNOWN_LISTED}`,
       `(${NOT_SELECTED})`,
     ]) {
       expect(isPermanentError(quoted), quoted).toBe(false)

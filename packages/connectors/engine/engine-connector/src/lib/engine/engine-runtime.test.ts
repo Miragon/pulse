@@ -21,7 +21,7 @@ import {
   resolveRuntimeEngine,
 } from "./resolve-engine.js"
 import { c8Platform, CLUSTER, hang, json, problem } from "./test-support/c8-platform.js"
-import { closedPortUrl, startRawEngine } from "./test-support/raw-engine.js"
+import { CLOSED_PORT_URL, startRawEngine } from "./test-support/raw-engine.js"
 
 const engines: FakeEngine[] = []
 afterEach(async () => {
@@ -144,7 +144,7 @@ describe("runtimeOf: the engine contract's runtime of an engine the server resol
 
   it("fails a read of an engine that does not listen as unreachable", async () => {
     const client = createEngineConnection(
-      { id: "down", baseUrl: await closedPortUrl() },
+      { id: "down", baseUrl: CLOSED_PORT_URL },
       { type: "none" },
     )
     const runtime = runtimeOf({ client, provider: providerForEntry({ id: "down" }) })

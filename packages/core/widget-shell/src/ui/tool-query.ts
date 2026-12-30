@@ -185,7 +185,7 @@ export interface ViewDataOptions<T> {
    * a code its feed's server leads a text with for what is not there (the engine module's
    * instance an engine does not know). The read never retries it by itself.
    */
-  isRefusal?: (error: unknown) => boolean
+  isRefusal?: ((error: unknown) => boolean) | undefined
 }
 
 export interface ViewDataResult<T> {

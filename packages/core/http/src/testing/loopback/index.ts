@@ -141,7 +141,7 @@ async function listening(
  * No test is ever handed it (an OS hands out ephemeral ports only), so no parallel engine can
  * take it, as one could take a port bound and released.
  */
-const CLOSED_PORT = 2
+export const CLOSED_PORT = 2
 
 /** The answer to a request the engine recorded, by the request and the count of requests so far. */
 type Reply = (request: Seen, count: number) => CaseAnswer

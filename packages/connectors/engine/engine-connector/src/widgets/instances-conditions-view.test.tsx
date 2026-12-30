@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { type VariableConditionData, VariableConditionTypes } from "@miragon/pulse-screens"
 import { formatTimestamp } from "@miragon/pulse-ui"
-import { TestViewHost } from "@miragon/pulse-widget-shell/widgets"
+import { createViewQueryClient, TestViewHost } from "@miragon/pulse-widget-shell/widgets"
 import { ENGINE_PROCESS_INSTANCES_DATA } from "../tool-names.js"
 import type { ProcessInstancesData } from "../view-models.js"
 import { RoutedInstances } from "./routed-instances.test-support.js"
@@ -199,6 +199,29 @@ describe("the cockpit's instance list by variable conditions", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear conditions" }))
     expect(await screen.findByText("ORD-1")).toBeDefined()
     expect(calls.at(-1)).not.toHaveProperty("variables")
+  })
+})
+
+describe("refused conditions under the view's own retries", () => {
+  it("are said at once, from one call", async () => {
+    const calls: unknown[] = []
+    render(
+      <TestViewHost
+        client={createViewQueryClient()}
+        tools={{
+          [ENGINE_PROCESS_INSTANCES_DATA]: (args: Record<string, unknown>) => {
+            calls.push(args)
+            throw new Error("[REFUSED_CONDITION] too many")
+          },
+        }}
+      >
+        <RoutedInstances data={null} conditions={{ variables: [ROUTE] }} />
+      </TestViewHost>,
+    )
+    // A retry would wait out its first backoff (1 s) first: 500 ms stays well below it.
+    const said = "The engine can't search by these conditions"
+    expect(await screen.findByText(said, undefined, { timeout: 500 })).toBeDefined()
+    expect(calls).toHaveLength(1)
   })
 })
 

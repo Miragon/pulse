@@ -60,13 +60,16 @@ interface WebDeployment {
   close(): Promise<void>
 }
 
-/** A port no listener holds now, for an origin `MCP_URL` names before the server listens on it. */
-async function freePort(): Promise<number> {
-  const probe = http.createServer()
-  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve))
-  const { port } = probe.address() as AddressInfo
-  await new Promise<void>((resolve) => probe.close(() => resolve()))
-  return port
+/**
+ * A free port for an origin `MCP_URL` names before the server listens on it, held until `release`:
+ * let go at once, it went to the next listener or connection that asked for any port while the
+ * server was still being built, and the suite's start failed with EADDRINUSE.
+ */
+async function holdPort(): Promise<{ port: number; release: () => Promise<void> }> {
+  const holder = http.createServer()
+  await new Promise<void>((resolve) => holder.listen(0, "127.0.0.1", resolve))
+  const { port } = holder.address() as AddressInfo
+  return { port, release: () => new Promise<void>((resolve) => holder.close(() => resolve())) }
 }
 
 /**
@@ -82,7 +85,7 @@ async function deploy(
   profiles: Record<string, Readonly<Record<string, unknown>>>,
   { idp: idpOptions = {}, env = {} }: { idp?: FakeOidcOptions; env?: Record<string, string> } = {},
 ): Promise<WebDeployment> {
-  const port = await freePort()
+  const { port, release } = await holdPort()
   const origin = `http://localhost:${port}`
   const idp = await startFakeOidc({
     ...idpOptions,
@@ -104,6 +107,7 @@ async function deploy(
     ENGINES_JSON: JSON.stringify({ profiles }),
     ...env,
   })
+  await release()
   const running = await composed.listen({ port, host: "127.0.0.1", drainTimeoutMs: 1000 })
   return {
     origin,

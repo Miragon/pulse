@@ -5,6 +5,7 @@ export { engineViews } from "./views.js"
 export { cockpitAfterFailedStart } from "./cockpit-app/failed-start.js"
 export { cockpitNamesEngine } from "./cockpit-app/page-start.js"
 export { readFailureOf }
+export { isRefusedCondition } from "../lib/shared/refused-condition.js"
 export { variableConditionsMostOf } from "../lib/shared/variable-conditions-most.js"
 
 /**

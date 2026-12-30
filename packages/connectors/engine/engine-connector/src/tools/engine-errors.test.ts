@@ -6,6 +6,7 @@ import { recordingModuleServer, testServerContext } from "@miragon/pulse-widget-
 import { DEFAULT_VERDICT_THRESHOLDS } from "@miragon/pulse-c7-core"
 import type { EngineEntry } from "../engine-provider.js"
 import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
+import { CLOSED_PORT_URL } from "../lib/engine/test-support/raw-engine.js"
 import { engineModule } from "../module.js"
 import { providerForEntry } from "../providers/index.js"
 import { ENGINE_PROCESS_INSTANCES_DATA } from "../tool-names.js"
@@ -63,16 +64,10 @@ function answer(url: string, body: string, res: http.ServerResponse) {
 }
 
 let baseUrl = ""
-let closedPortUrl = ""
 
 beforeAll(async () => {
   await new Promise<void>((resolve) => engine.listen(0, "127.0.0.1", resolve))
   baseUrl = `http://127.0.0.1:${(engine.address() as AddressInfo).port}/engine-rest`
-  const probe = http.createServer()
-  await new Promise<void>((resolve) => probe.listen(0, "127.0.0.1", resolve))
-  const closedPort = (probe.address() as AddressInfo).port
-  await new Promise<void>((resolve) => probe.close(() => resolve()))
-  closedPortUrl = `http://127.0.0.1:${closedPort}/engine-rest`
 })
 
 afterAll(async () => {
@@ -150,7 +145,7 @@ describe("engine errors as the model reads them (registrar tool)", () => {
   it("ECONNREFUSED names the engine that is down", async () => {
     const fleet = [
       { id: "prod-a", baseUrl },
-      { id: "prod-b", baseUrl: closedPortUrl },
+      { id: "prod-b", baseUrl: CLOSED_PORT_URL },
     ]
     expect(await getInstanceError("x", fleet, "prod-b")).toBe(
       "engine prod-b unreachable (ECONNREFUSED)",

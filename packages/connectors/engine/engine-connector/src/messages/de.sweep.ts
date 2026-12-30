@@ -335,6 +335,8 @@ export const deSweep: MessageCatalog = {
   "taskForm.resolved":
     "Die Aufgabe war delegiert und geht deshalb an {owner} zurück, statt abgeschlossen zu werden. Sie bleibt offen.",
   "taskForm.required": "erforderlich",
+  "taskForm.valuesUnread":
+    "Die aktuellen Werte konnten nicht geladen werden. Leere Felder werden nicht gesendet.",
   "taskForm.variableName": "Variablenname",
   "taskForm.variableType": "Variablentyp",
   "taskForm.variableValue": "Variablenwert",

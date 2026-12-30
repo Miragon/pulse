@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { z } from "zod"
-import { createServer } from "node:net"
 import { FakeEngine as ContractEngine, FakeWorld } from "@miragon/pulse-engine-core/testing"
 import { createEngineRegistry } from "../lib/engine/resolve-engine.js"
-import { reset, startRawEngine } from "../lib/engine/test-support/raw-engine.js"
+import { CLOSED_PORT_URL, reset, startRawEngine } from "../lib/engine/test-support/raw-engine.js"
 import type { EngineAuth } from "../engine-provider.js"
 import { providerForEntry } from "../providers/index.js"
 import { ENGINE_WIDGET_ACTIONS } from "../tool-names.js"
@@ -356,18 +355,8 @@ describe("the credential an engine write's audit line masks", () => {
 })
 
 describe("an engine write that reached no engine", () => {
-  /** A loopback port nothing listens on. */
-  async function closedPort(): Promise<number> {
-    const server = createServer()
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
-    const { port } = server.address() as { port: number }
-    await new Promise((resolve) => server.close(resolve))
-    return port
-  }
-
   it("logs failed, never refused: Pulse refused nothing", async () => {
-    const baseUrl = `http://127.0.0.1:${String(await closedPort())}/engine-rest`
-    const registry = createEngineRegistry([{ id: "prod-a", baseUrl }], (e) =>
+    const registry = createEngineRegistry([{ id: "prod-a", baseUrl: CLOSED_PORT_URL }], (e) =>
       providerForEntry(e).createClient(e, { type: "none" }),
     )
     const result = await served(registry)("engine_resolve_incident", { incidentId: "inc-1" })

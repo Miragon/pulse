@@ -38,12 +38,12 @@ import { instancesFilterArgs, type InstancesScope } from "./list-parts.js"
 import {
   type AskedConditions,
   ConditionsBar,
-  isRefusedCondition,
   RefusedConditions,
   sameConditions,
   useInstanceConditions,
 } from "./conditions.js"
 import { BarNote, NamesNotes, useVariableNames } from "./condition-entry.js"
+import { isRefusedCondition } from "../../lib/shared/refused-condition.js"
 
 export type { ProcessInstancesData }
 
@@ -107,6 +107,7 @@ function useInstancesList(
     selectItems: (d) => d.instances,
     selectTotal: totalOf,
     selectNext: nextOf,
+    isRefusal: isRefusedCondition,
   })
   const tenantChosen = scope.onlyTenant !== undefined
   return { ...list, activeChip, setActiveChip, unread, wholeKey, conditions, tenantChosen }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
 import { useInstanceRows } from "@miragon/pulse-blocks"
+import { isRefusedCondition } from "@miragon/pulse-engine-connector/widgets"
 import type { InstanceListFilterData, InstanceRowData } from "@miragon/pulse-screens"
 import {
   decodeToolResult,
@@ -8,13 +9,7 @@ import {
   useViewHost,
 } from "@miragon/pulse-widget-shell/widgets"
 import { READ_AGAIN_AFTER_MS } from "../read-on-return.js"
-import {
-  INSTANCES_FEED,
-  instancesArgs,
-  instancesKey,
-  isRefusedCondition,
-  type InstancesFeed,
-} from "./process-feed.js"
+import { INSTANCES_FEED, instancesArgs, instancesKey, type InstancesFeed } from "./process-feed.js"
 
 /** A refusal no retry changes: the kit's, and a condition of a kind the engine refuses. */
 export const isListRefusal = (error: unknown): boolean =>
