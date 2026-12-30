@@ -22,12 +22,12 @@
 
 import { InstanceId } from "@miragon/pulse-engine-core"
 import { AS_EXPORTED, WorkflowToolError } from "../lib/core-adapter/workflow-errors.js"
+import { type ClusterValue, clusterValueOf } from "../lib/engine/cluster-inspection.js"
 import { refuseForeignId } from "../lib/engine/dialect-arguments.js"
 import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 import { unknownVariable } from "../lib/mcp/variable-truncation.js"
-import { type ClusterValue, clusterValueOf } from "./cluster-variable-value.js"
 
 /** The tool's arguments: the instance, and the one variable to read whole. */
 export interface InstanceVariablesArgs {

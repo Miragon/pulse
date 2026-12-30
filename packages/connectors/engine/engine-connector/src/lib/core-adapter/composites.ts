@@ -168,7 +168,7 @@ function condensed(incident: IncidentView, texts: ReadonlyMap<string, string>): 
 }
 
 /** The first `max` rows of a list; a cut is named in `notes`. */
-export function firstRows<T>(rows: readonly T[], max: number, label: string, notes: string[]) {
+function firstRows<T>(rows: readonly T[], max: number, label: string, notes: string[]) {
   if (rows.length <= max) return rows
   notes.push(`${label}: ${max} of ${rows.length} shown`)
   return rows.slice(0, max)

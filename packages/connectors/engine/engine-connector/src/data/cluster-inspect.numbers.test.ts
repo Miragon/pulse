@@ -6,7 +6,7 @@
  * call activity for the root incident of the instance it called, and that instance, with its caller.
  * The inspection sends nothing the recording lacks, the screen's reads alone: a cluster's incident
  * rows carry their whole message, so it reads no incident again. A cut list needs more than a
- * recording holds: cluster-inspect-view.test.ts holds those over the kit's world.
+ * recording holds: lib/engine/cluster-inspection.test.ts holds those over the kit's world.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"

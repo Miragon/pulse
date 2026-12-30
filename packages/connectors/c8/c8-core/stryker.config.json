@@ -6,12 +6,14 @@
     "configFile": "vitest.stryker.config.ts"
   },
   "mutate": [
+    "src/inspection/**/*.ts",
     "src/mapping/**/*.ts",
     "src/reading/instance-filters.ts",
     "src/reading/one-call-client.ts",
     "src/reading/shared-reads.ts",
     "src/reading/task-search.ts",
     "src/reading/version-floor.ts",
+    "src/selection/**/*.ts",
     "src/status/**/*.ts",
     "src/writing/**/*.ts",
     "src/c8-failures.ts"

@@ -3,7 +3,7 @@ import * as core from "../src/index.js"
 import * as testing from "../src/testing/index.js"
 
 describe("the @miragon/pulse-c8-core entry", () => {
-  it("exports exactly the runtime, the rule of its failures, the commands, a write with the rule of its failures, the rules of its keys, cursors and incident types, a cluster's status, its reads over one runtime, its scan, its jobs without retries and a process's open user tasks, and the REST client it is built on", () => {
+  it("exports exactly the runtime, the rule of its failures, the commands, a write with the rule of its failures, the rules of its keys, cursors and incident types, a cluster's status, the selection of an instance, its inspection with its state and values, its reads over one runtime, its scan, its jobs without retries and a process's open user tasks, and the REST client it is built on", () => {
     expect(Object.keys(core).sort()).toStrictEqual([
       "C8Commands",
       "C8Failures",
@@ -11,15 +11,19 @@ describe("the @miragon/pulse-c8-core entry", () => {
       "C8WriteError",
       "C8WriteFailures",
       "C8Writes",
+      "ClusterInspection",
       "ClusterJudgements",
       "ClusterStatus",
+      "ClusterValues",
       "FailedJobs",
       "IncidentScans",
       "IncidentTypes",
+      "InstanceSelection",
       "Keys",
       "PageCursors",
       "ProcessTasks",
       "RestCamundaClient",
+      "StateWords",
       "StatusReads",
       "UnexpectedAnswerError",
     ])

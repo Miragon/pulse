@@ -1,13 +1,11 @@
 /**
  * `engine_inspect_process_instance` on a Camunda 8 cluster (#841 M1): a cluster hands a called
  * instance its caller's business id, so a business key matches an order and each instance it
- * called. A selection takes the matches no other match called: an order and the label it called
- * select the order, with `latest` too though the label started after it, while the label's process
- * alone, which the order's does not match, selects the label. Where the cluster holds more matches
- * than it handed over, the callers past them that match too are asked, a level of calls a read, and
- * the one candidate left proves nothing, so it is named with `more`. That refusal, and `latest`'s
- * where another match called each of its 11, say what happened and offer the candidate's id or a
- * process, never `latest` again.
+ * called, and c8-core's selection takes the matches no other match called. Here are the words of
+ * its refusals: where the cluster holds more matches than it handed over, the one candidate left
+ * proves nothing, so it is named with `more`; that refusal, and `latest`'s where another match
+ * called each of its 11, say what happened and offer the candidate's id or a process, never
+ * `latest` again.
  */
 
 import { describe, expect, it, vi } from "vitest"
@@ -99,20 +97,6 @@ describe("engine_inspect_process_instance on a cluster: the instances an order c
       { businessKey: "B-1", lifecycle: "running", limit: 11 },
       { businessKey: "B-1", lifecycle: "ended", limit: 11 },
     ])
-  })
-
-  it("takes the order with latest, though the label it called started after it", async () => {
-    const { inspect, asked } = await clusterOf(ORDER, LABEL)
-    expect(await inspect({ businessKey: "B-1", latest: true })).toMatchObject({ id: "10" })
-    expect(asked()).toEqual([{ businessKey: "B-1", limit: 11 }])
-  })
-
-  it("selects the label by its process, which the order it was called by does not match", async () => {
-    const { inspect } = await clusterOf(ORDER, LABEL)
-    expect(await inspect({ processDefinitionKey: "pulse-label" })).toMatchObject({ id: "11" })
-    expect(
-      await inspect({ businessKey: "B-1", processDefinitionKey: "pulse-label", latest: true }),
-    ).toMatchObject({ id: "11" })
   })
 
   it("names the orders a business key matches, not the instances they called", async () => {

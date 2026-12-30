@@ -166,7 +166,6 @@ describe("the incident groups of a cluster's status", () => {
       "ConnectException: the card gateway is unreachable",
     )
     expect(blank && IncidentGroups.causeOf(blank)).toBe("")
-    expect(IncidentGroups.flat("\tCard\r\n declined  ")).toBe("Card declined")
   })
 
   test("hold none for no incident", () => {

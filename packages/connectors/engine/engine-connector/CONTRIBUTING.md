@@ -19,7 +19,9 @@ as `engine` via `engineModule` (`src/module.ts`), which conforms structurally to
   `engine_status` run `@miragon/pulse-c7-core` over the client; on a Camunda 8 cluster
   `engine_status` is c8-core's `ClusterStatus` over the engine contract's reads, which the server
   hands it on its floors and cuts (`src/data/cluster-status.ts`, through
-  `src/lib/engine/cluster-judgement.ts`, the module's one door to c8-core's judgement).
+  `src/lib/engine/cluster-judgement.ts`, the module's one door to c8-core's judgement), and
+  `engine_inspect_process_instance` c8-core's `InstanceSelection` and `ClusterInspection`
+  (`src/data/cluster-inspect.ts`, through `src/lib/engine/cluster-inspection.ts`).
 - **The view** (`src/widget-tools/cockpit.ts`): `engine_open_cockpit` and the app-only `*_data`
   feeds derive from the feeds (`src/data/feeds.ts`: name, description, input and read; a route's
   own in `src/data/route-feeds.ts`, its read per dialect) and one route descriptor
