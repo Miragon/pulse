@@ -8,6 +8,7 @@
  * in CI).
  */
 
+import { CLOSED_PORT } from "@miragon/pulse-http/testing/loopback"
 import { afterEach, beforeEach, describe, it, vi } from "vitest"
 import {
   echoesSecrets,
@@ -22,7 +23,6 @@ import { assertGolden, expectReadmeMatches, linesOf } from "../../../test/suppor
 import { worldAnswer } from "../../../test/support/golden-world.js"
 import { execute, fakeRuntime } from "../../../test/support/fake-runtime.js"
 import {
-  closedPort,
   sentLines,
   startEngine,
   startSilentEngine,
@@ -124,8 +124,8 @@ const PINNED: readonly PinnedCase[] = [
   },
   {
     name: "unreachable",
-    engine: async () =>
-      nothingListens(`http://127.0.0.1:${String(await closedPort())}/engine-rest`),
+    engine: () =>
+      Promise.resolve(nothingListens(`http://127.0.0.1:${String(CLOSED_PORT)}/engine-rest`)),
     probes: [GET_INSTANCE, asTable(GET_INSTANCE)],
   },
   {

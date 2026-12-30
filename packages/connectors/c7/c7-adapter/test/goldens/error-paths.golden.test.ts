@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, test, vi } from "vitest"
 import { InstanceId, RuntimeError, type ProcessRuntime } from "@miragon/pulse-engine-core"
+import { CLOSED_PORT } from "@miragon/pulse-http/testing/loopback"
 import type { EngineCredentials } from "@miragon/pulse-runtime-view/ports"
 import { C7Adapter } from "../../src/index.js"
 import {
@@ -15,7 +16,6 @@ import { assertGolden, expectReadmeMatches } from "./golden.js"
 import { inspectWorld } from "./inspect-world.js"
 import { clientCredentials, issuing } from "./token-answers.js"
 import {
-  closedPort,
   sentLines,
   startEngine,
   startSilentEngine,
@@ -113,7 +113,8 @@ const PINNED: readonly PinnedCase[] = [
   },
   {
     name: "unreachable",
-    engine: async () => nothingListens(`http://127.0.0.1:${await closedPort()}/engine-rest`),
+    engine: () =>
+      Promise.resolve(nothingListens(`http://127.0.0.1:${String(CLOSED_PORT)}/engine-rest`)),
   },
   {
     name: "tls-failure",

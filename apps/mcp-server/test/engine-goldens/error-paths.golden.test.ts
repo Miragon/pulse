@@ -14,7 +14,7 @@ import {
   type ErrorPathCase,
 } from "./error-cases.js"
 import {
-  closedPort,
+  CLOSED_PORT,
   startEngine,
   startSilentEngine,
   startTlsEngine,
@@ -180,7 +180,8 @@ const PINNED: PinnedCase[] = [
   },
   {
     name: "unreachable",
-    engine: async () => nothingListens(`http://127.0.0.1:${await closedPort()}/engine-rest`),
+    engine: () =>
+      Promise.resolve(nothingListens(`http://127.0.0.1:${String(CLOSED_PORT)}/engine-rest`)),
   },
   {
     name: "tls-failure",

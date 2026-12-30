@@ -6,7 +6,7 @@ import type { EngineAuth } from "../../engine-provider.js"
 import { createEngineConnection } from "./engine-connection.js"
 import { EngineRequestError, failureError, toEngineToolError } from "./engine-error.js"
 import {
-  closedPortUrl,
+  CLOSED_PORT_URL,
   json,
   type RawEngine,
   type RawRoute,
@@ -91,11 +91,9 @@ const ROUTES: Record<string, RawRoute> = {
 }
 
 let engine: RawEngine
-let downUrl = ""
 
 beforeAll(async () => {
   engine = await startRawEngine(ROUTES)
-  downUrl = await closedPortUrl()
 })
 
 afterAll(() => engine.close())
@@ -182,7 +180,7 @@ describe("engine answers reach the model as actionable text", () => {
 
 describe("network failures", () => {
   it("ECONNREFUSED: the engine is unreachable", async () => {
-    const e = await get("x", client({ type: "none" }, downUrl))
+    const e = await get("x", client({ type: "none" }, CLOSED_PORT_URL))
     expect(e.message).toBe("engine prod-a unreachable (ECONNREFUSED)")
     expect(e).toMatchObject({ kind: "unreachable", httpStatus: undefined })
   })

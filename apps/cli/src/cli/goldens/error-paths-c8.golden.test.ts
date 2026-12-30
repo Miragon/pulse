@@ -12,6 +12,7 @@
  * in CI).
  */
 
+import { CLOSED_PORT } from "@miragon/pulse-http/testing/loopback"
 import { afterEach, beforeEach, describe, it, vi } from "vitest"
 import type { EngineAnswer } from "../../../test/support/c8-loopback.js"
 import { clusterWorld } from "../../../test/support/c8-cluster-world.js"
@@ -36,7 +37,6 @@ import {
 import { execute, type FakeRuntime, fakeRuntime } from "../../../test/support/fake-runtime.js"
 import { assertGolden, expectReadmeMatches, linesOf } from "../../../test/support/golden.js"
 import {
-  closedPort,
   type LoopbackEngine,
   sentLines,
   startEngine,
@@ -162,7 +162,7 @@ const PINNED: readonly PinnedCase[] = [
   },
   {
     name: "unreachable",
-    cluster: async () => nothingListens(`http://127.0.0.1:${String(await closedPort())}/v2`),
+    cluster: () => Promise.resolve(nothingListens(`http://127.0.0.1:${String(CLOSED_PORT)}/v2`)),
     probes: [PING, asTable(PING)],
   },
   {

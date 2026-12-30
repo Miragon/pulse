@@ -47,7 +47,7 @@ import {
   startSilentC8Engine,
   startTlsC8Engine,
 } from "./fake-c8-cluster.js"
-import { closedPort, UNRESOLVABLE_ORIGIN, withoutPorts } from "./fake-engines.js"
+import { CLOSED_PORT, UNRESOLVABLE_ORIGIN, withoutPorts } from "./fake-engines.js"
 import { ERROR_PATH_C8_DIR, expectReadmeMatches, modelResult, OUTPUT_DIR } from "./goldens.js"
 import {
   incidentOfAVersionGone,
@@ -233,7 +233,7 @@ const SHARED: readonly PinnedCase[] = [
   },
   {
     name: "unreachable",
-    engine: async () => nothingListens(`http://127.0.0.1:${String(await closedPort())}`),
+    engine: () => Promise.resolve(nothingListens(`http://127.0.0.1:${String(CLOSED_PORT)}`)),
   },
   {
     name: "tls-failure",

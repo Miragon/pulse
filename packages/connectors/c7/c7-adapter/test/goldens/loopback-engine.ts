@@ -173,19 +173,6 @@ export function startSilentEngine(): Promise<LoopbackEngine> {
   return listening(server, "http", requests)
 }
 
-export async function closedPort(): Promise<number> {
-  const server = createServer()
-  server.listen(0, LOCALHOST)
-  await once(server, "listening")
-  const { port } = server.address() as AddressInfo
-  await new Promise<void>((resolve) => {
-    server.close(() => {
-      resolve()
-    })
-  })
-  return port
-}
-
 function der(tag: number, ...parts: Buffer[]): Buffer {
   const body = Buffer.concat(parts)
   const n = body.length
