@@ -117,7 +117,7 @@ describe("engine_get_task_form", () => {
     )
   })
 
-  it("degrades only the optional value prefill", async () => {
+  it("degrades only the optional value prefill, and says that it did", async () => {
     const engine = await engineWith({
       "GET /task/t-1": { body: TASK },
       "GET /process-definition/def-1/xml": { body: { bpmn20Xml: FORM_BPMN } },
@@ -125,11 +125,13 @@ describe("engine_get_task_form", () => {
     })
     const form = (await call(engine, "engine_get_task_form", { taskId: "t-1" })) as {
       fields: Array<{ name: string; defaultValue?: unknown }>
+      valuesUnread?: boolean
     }
     expect(form.fields.map((f) => [f.name, f.defaultValue])).toEqual([
       ["amount", undefined],
       ["due", undefined],
     ])
+    expect(form.valuesUnread).toBe(true)
   })
 
   it("names the task's own form when it has no form fields", async () => {

@@ -1,6 +1,7 @@
 import { readTaskVariables, type Client, type VariableMap } from "@miragon/pulse-c7-client"
 import { getTask } from "@miragon/pulse-c7-client/sdk"
 import type { TaskFormField, TaskFormSchema } from "../../view-models.js"
+import { enrichment } from "../engine/floor.js"
 import { extractEmbeddedFormFields } from "./bpmn-task-form.js"
 import { fetchDefinitionXml } from "./definition-xml.js"
 
@@ -26,29 +27,29 @@ export async function buildTaskFormSchema(
   options: BuildTaskFormSchemaOptions = {},
 ): Promise<TaskFormSchema> {
   const taskMeta: TaskMeta = options.task ?? (await getTask({ client, path: { id: taskId } }))
-  const taskDefinitionKey = taskMeta.taskDefinitionKey ?? null
-  const ownForm = ownFormOf(taskMeta)
-
   const bpmnXml =
     "bpmnXml" in options
       ? (options.bpmnXml ?? null)
       : await fetchBpmnXml(client, taskMeta.processDefinitionId ?? null)
 
-  const fields =
-    bpmnXml && taskDefinitionKey ? extractEmbeddedFormFields(bpmnXml, taskDefinitionKey) : []
-  if (fields.length === 0) return { taskId, fields: [], ...ownForm }
+  const fields = fieldsOf(taskMeta, bpmnXml)
+  if (fields.length === 0) return { taskId, fields: [], ...ownFormOf(taskMeta) }
 
-  // Optional: a failed read leaves the fields empty.
-  const currentVars = await readTaskVariables(client, taskId).catch((): VariableMap => ({}))
-  const filledFields: TaskFormField[] = fields.map((field) => {
-    const varEntry = currentVars[field.name]
-    if (varEntry !== undefined && field.defaultValue === undefined) {
-      return { ...field, defaultValue: varEntry.value }
-    }
-    return field
-  })
+  // Optional: a failed read leaves the fields empty, and says so.
+  const current = await enrichment(readTaskVariables(client, taskId))
+  if (current === null) return { taskId, fields, valuesUnread: true }
+  return { taskId, fields: fields.map((field) => filled(field, current)) }
+}
 
-  return { taskId, fields: filledFields }
+function fieldsOf({ taskDefinitionKey }: TaskMeta, bpmnXml: string | null): TaskFormField[] {
+  return bpmnXml && taskDefinitionKey ? extractEmbeddedFormFields(bpmnXml, taskDefinitionKey) : []
+}
+
+/** `field` with the current value of its variable, where the task has one. */
+function filled(field: TaskFormField, current: VariableMap): TaskFormField {
+  const variable = current[field.name]
+  if (variable === undefined || field.defaultValue !== undefined) return field
+  return { ...field, defaultValue: variable.value }
 }
 
 /** The engine validates neither form on submit, so empty fields must not read as "no form". */

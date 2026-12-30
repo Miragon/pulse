@@ -130,6 +130,8 @@ export interface TaskFormField {
 export interface TaskFormSchema {
   taskId: string
   fields: TaskFormField[]
+  /** The read of the current values failed: no field holds one, though the task may have them. */
+  valuesUnread?: true
   /** The task's own form (embedded/external/Camunda Form), set only without form fields. */
   formKey?: string
   /** Key of a Camunda Form the task links (`camunda:formRef`), set only without form fields or formKey. */

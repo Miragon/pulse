@@ -91,6 +91,25 @@ describe("the task form reports what the engine did", () => {
   })
 })
 
+describe("the task form says when its fields miss their current values", () => {
+  const AMOUNT: TaskFormSchema = {
+    taskId: "t-1",
+    fields: [{ name: "amount", type: "Long", source: "form-data" }],
+  }
+  const NOTE = /Could not load the current values/
+
+  it("where their read failed", async () => {
+    renderForm({ ...AMOUNT, valuesUnread: true }, {})
+    expect(await screen.findByText(NOTE)).toBeTruthy()
+  })
+
+  it("and says nothing where they were read", async () => {
+    renderForm(AMOUNT, {})
+    expect(await screen.findByText("Complete task")).toBeTruthy()
+    expect(screen.queryByText(NOTE)).toBeNull()
+  })
+})
+
 describe("the task form never passes an unknown form for 'no form'", () => {
   it("names a linked Camunda Form (formRef)", async () => {
     renderForm({ ...NO_FIELDS, formRef: "invoiceForm" }, {})
