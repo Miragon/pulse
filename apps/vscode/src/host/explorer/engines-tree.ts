@@ -1,3 +1,4 @@
+import { ProcessTenants } from "@miragon/pulse-engine-core"
 import { DefinitionNodes, Problems, type DefinitionNode } from "@miragon/pulse-runtime-view/core"
 import * as vscode from "vscode"
 import { COMMAND } from "../commands/command-ids.js"
@@ -126,7 +127,7 @@ export class EnginesTree
     const node =
       focus.bpmnProcessId === undefined
         ? this.engineNode(connection)
-        : await this.definitionNode(connection, focus.bpmnProcessId)
+        : await this.definitionNode(connection, focus)
     if (node !== undefined) {
       await this.view.reveal(node, { select: true, focus: false })
     }
@@ -239,20 +240,27 @@ export class EnginesTree
 
   private async definitionNode(
     connection: Connection,
-    bpmnProcessId: string,
+    focus: PanelFocus,
   ): Promise<DefinitionTreeNode | undefined> {
-    const shown = EnginesTree.definitionIn(this.shownBelow.get(connection) ?? [], bpmnProcessId)
-    return shown ?? EnginesTree.definitionIn(await this.definitionsOf(connection), bpmnProcessId)
+    const shown = EnginesTree.definitionIn(this.shownBelow.get(connection) ?? [], focus)
+    return shown ?? EnginesTree.definitionIn(await this.definitionsOf(connection), focus)
   }
 
   private static definitionIn(
     nodes: readonly EnginesTreeNode[],
-    bpmnProcessId: string,
+    { bpmnProcessId, tenantId, definitionId }: PanelFocus,
   ): DefinitionTreeNode | undefined {
-    return nodes.find(
+    const rows = nodes.filter(
       (node): node is DefinitionTreeNode =>
         node.kind === "definition" && node.node.bpmnProcessId === bpmnProcessId,
     )
+    if (tenantId === undefined && definitionId !== undefined) {
+      const latest = rows.find(({ node }) => node.latestDefinitionId === definitionId)
+      return latest ?? (rows.length === 1 ? rows[0] : undefined)
+    }
+    const tenants = rows.map(({ node }) => node.tenantId)
+    const tenant = tenantId === undefined ? ProcessTenants.tenantOf(tenants) : tenantId
+    return rows.find(({ node }) => node.tenantId === tenant)
   }
 
   private async learnProduct(connection: Connection): Promise<void> {

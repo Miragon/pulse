@@ -1,6 +1,8 @@
 import {
   BpmnProcessId,
+  DefinitionId,
   RuntimeError,
+  TenantId,
   type EngineInfo,
   type ProcessCommands,
   type ProcessRuntime,
@@ -152,6 +154,25 @@ describe("a click on an engine in the Engines tree", () => {
 
 describe("the Engines tree following the active panel", () => {
   const ORDER = BpmnProcessId("pulse-order")
+  const SOUTH_LATEST = DefinitionId("pulse-order:south")
+  const world = new FakeEngine(FakeWorld.seed().state)
+  const IN_TENANTS = new PatchedRuntime(world, {
+    describeEngine: () => Promise.resolve(ENGINE),
+    listDefinitions: async () => {
+      const order = (await world.listDefinitions()).find(
+        ({ latest }) => latest.bpmnProcessId === ORDER,
+      )!
+      const ofTenant = (tenantId: TenantId | null, id: DefinitionId) => ({
+        ...order,
+        latest: { ...order.latest, tenantId, id },
+      })
+      return [
+        ofTenant(TenantId("north"), DefinitionId("pulse-order:north")),
+        ofTenant(TenantId("south"), SOUTH_LATEST),
+        ofTenant(null, DefinitionId("pulse-order:none")),
+      ]
+    },
+  })
 
   test("selects the process of an active definition panel below its engine", async () => {
     const { tree, view } = treeOf(
@@ -182,6 +203,37 @@ describe("the Engines tree following the active panel", () => {
     expect(order).toBeDefined()
     expect(view.revealed.map(({ element }) => element)).toEqual([order])
     expect(view.revealed[0]?.element).toBe(order)
+  })
+
+  test.each([
+    ["the tenant the panel names", { tenantId: TenantId("south") }, "south"],
+    ["the tenant whose latest version it shows", { definitionId: SOUTH_LATEST }, "south"],
+    ["no tenant, as the key alone reads", {}, undefined],
+  ])("selects the row of %s", async (_case, named, tenant) => {
+    const { tree, view } = treeOf(new FakeRegistry([connection(IN_TENANTS)]))
+
+    await tree.reveal({ engineName: "local-operaton", bpmnProcessId: ORDER, ...named })
+
+    const ids = view.revealed.map(({ element }) => tree.getTreeItem(element as EnginesTreeNode).id)
+    expect(ids).toEqual([
+      ["definition", "local-operaton", ORDER, ...(tenant === undefined ? [] : [tenant])].join("|"),
+    ])
+  })
+
+  test.each([
+    ["an older version whose tenant it cannot tell", { definitionId: DefinitionId("older") }],
+    ["a tenant the engine lists no such process in", { tenantId: TenantId("west") }],
+    ["the process without a tenant where only tenants have it", { tenantId: null }],
+  ])("selects no row for %s", async (_case, named) => {
+    const inTenants = new PatchedRuntime(IN_TENANTS, {
+      listDefinitions: async () =>
+        (await IN_TENANTS.listDefinitions()).filter(({ latest }) => latest.tenantId !== null),
+    })
+    const { tree, view } = treeOf(new FakeRegistry([connection(inTenants)]))
+
+    await tree.reveal({ engineName: "local-operaton", bpmnProcessId: ORDER, ...named })
+
+    expect(view.revealed).toEqual([])
   })
 
   test("selects the engine of an active engine overview", async () => {
