@@ -64,6 +64,48 @@ afterEach(async () => {
   await host.dispose()
 })
 
+describe("usePagedListView with a refusal of its own", () => {
+  const REFUSED = '[REFUSED_CONDITION] Engine "prod" takes at most 3 variable conditions.'
+  const isRefusal = (error: unknown) =>
+    error instanceof Error && error.message.startsWith("[REFUSED_CONDITION]")
+  const list = (initialData: Page | null = null) =>
+    renderHook(
+      () =>
+        usePagedListView<string, Page>({
+          initialData,
+          key: ["test:list"],
+          tool: "test_list_data",
+          args: { scope: "s1" },
+          pageSize: 2,
+          ready: true,
+          selectItems: (d) => d.items,
+          selectTotal: (d) => d.total,
+          isRefusal,
+        }),
+      { wrapper },
+    )
+
+  it("fails at once on it under the view's own client, and offers no retry", async () => {
+    host.withRetries()
+    callTool.mockRejectedValue(new Error(REFUSED))
+    const { result } = list()
+    // A retry would wait out its first backoff (1 s) first: 500 ms stays well below it.
+    await waitFor(() => expect(result.current.paged.error?.message).toBe(REFUSED), { timeout: 500 })
+    expect(callTool).toHaveBeenCalledTimes(1)
+    expect(result.current.paged.canRetry?.(new Error(REFUSED))).toBe(false)
+  })
+
+  it("keeps the client's retries for a failure a retry may change, and offers one", async () => {
+    host.withRetries()
+    const down = new Error("engine prod unreachable (ECONNREFUSED)")
+    callTool.mockRejectedValueOnce(down).mockResolvedValue(toolResult(PAGE))
+    const { result } = list()
+    await waitFor(() => expect(result.current.paged.items).toEqual(["a", "b"]), { timeout: 3_000 })
+    expect(callTool).toHaveBeenCalledTimes(2)
+    expect(result.current.paged.canRetry?.(down)).toBe(true)
+  })
+})
+
 describe("usePagedListView", () => {
   it("adds the debounced, trimmed search value as the server-side search arg", async () => {
     callTool.mockResolvedValue(toolResult(PAGE))

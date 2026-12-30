@@ -207,7 +207,7 @@
         "declared": "type ViewComponent<TData = never> = (props: ViewProps<TData>) => ReactNode"
       },
       "ViewDataOptions": {
-        "declared": "interface ViewDataOptions<T> { enabled?: boolean; placeholderData?: ToolQueryOptions<T>[\"placeholderData\"]; isRefusal?: (error: unknown) => boolean; }"
+        "declared": "interface ViewDataOptions<T> { enabled?: boolean; placeholderData?: ToolQueryOptions<T>[\"placeholderData\"]; isRefusal?: ((error: unknown) => boolean) | undefined; }"
       },
       "ViewDataResult": {
         "declared": "interface ViewDataResult<T> { data: T | null; loading: boolean; error: Error | null; refetch: () => void; failureCount: number; failureReason: Error | null; isFetching: boolean; isPlaceholderData: boolean; }"

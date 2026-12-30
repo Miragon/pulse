@@ -67,11 +67,6 @@ export function useInstanceConditions(scope: InstancesScope, route: AskedConditi
 
 type ListConditions = ReturnType<typeof useInstanceConditions>
 
-/** Whether `error` is the feed's refusal of the list's conditions: no retry changes it. */
-export function isRefusedCondition(error: unknown): boolean {
-  return error instanceof Error && error.message.startsWith("[REFUSED_CONDITION]")
-}
-
 /**
  * A value without `as` that compares as a number or a boolean: the screens' rule
  * (`VariableConditionTypes`), which stays out of the chat's bundle, so a test holds this to it.

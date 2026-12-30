@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from "react"
 import { InstanceFilters } from "@miragon/pulse-blocks"
 import type { InstanceListFilterData } from "@miragon/pulse-screens"
 import { parseBpmnNames } from "@miragon/pulse-ui/bpmn"
-import { isPermanentError, useToolQuery, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
+import { useToolQuery, WidgetShell } from "@miragon/pulse-widget-shell/widgets"
 import { useT } from "../../messages/index.js"
 import type { Navigate } from "../../router/page-link.js"
 import { BPMN_XML_FEED, diagramKey } from "../instance/instance-feed.js"
@@ -26,9 +26,6 @@ import { ProcessBody } from "./process-body.js"
 import { useProcessIncidents } from "./process-incidents.js"
 import { ProcessBar, ProcessStrips, UnknownProcess } from "./process-head.js"
 import { processArgsOf, type ScreenProcess } from "./screen-process.js"
-
-/** A refusal no retry changes: the kit's, and a process the engine has no version of. */
-const isRefusal = (error: unknown): boolean => isPermanentError(error) || isUnknownProcess(error)
 
 /** What the page reads of a version's diagram: its XML, null where the engine has none. */
 interface DiagramFeed {
@@ -122,7 +119,7 @@ export function ProcessScreen(props: ProcessScreenProps) {
             <RefreshNotice
               error={read.refreshError}
               onRetry={read.refetch}
-              permanent={isScreenRefusal}
+              permanent={isListRefusal}
               engine={engine}
             />
             {data !== undefined && (
@@ -201,9 +198,6 @@ function useHeightOf(element: HTMLElement | null): number {
   return element === null ? 0 : height
 }
 
-/** A refusal no retry changes of the screen's reads: its process's, its list's. */
-const isScreenRefusal = (error: unknown): boolean => isRefusal(error) || isListRefusal(error)
-
 /**
  * The list's counts the history's hint compares with the version's running instances, where they
  * were read after the versions had answered (`runtime-contract.md`: the runtime's count first, then
@@ -269,7 +263,6 @@ function useProcessScreen(
       refetch: readAgain,
     },
     ready,
-    isRefusal,
   )
   const shown = data !== undefined
   return {
@@ -340,7 +333,6 @@ function useProcessRead(
       enabled: ready,
       // Another version of the process reads under the version before: the bar keeps its place.
       placeholderData: (previous) => previous,
-      isRefusal,
     },
   )
 }

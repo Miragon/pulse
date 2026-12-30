@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { isRefusedCondition } from "@miragon/pulse-engine-connector/widgets"
 import { TestViewHost, WebApiError, type HostAction } from "@miragon/pulse-widget-shell/widgets"
 import type {
   InstanceListData,
@@ -13,7 +14,6 @@ import { WORLD_SCREENS } from "@miragon/pulse-screens/testing"
 import { BPMN_XML_FEED } from "../src/screens/instance/instance-feed.js"
 import {
   INSTANCES_FEED,
-  isRefusedCondition,
   isUnknownProcess,
   PROCESS_SCREEN_FEED,
   VARIABLE_NAMES_FEED,

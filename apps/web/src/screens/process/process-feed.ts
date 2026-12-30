@@ -70,19 +70,11 @@ export type InstancesFeed = InstanceListData
 const UNKNOWN_PROCESS = /^\[UNKNOWN_PROCESS\]/
 
 /**
- * Whether the screen's read found no version of the process on its engine: a refusal no retry
- * changes, so the page neither reads it again by itself nor offers Try again.
+ * Whether the screen's read found no version of the process on its engine: the page then says so in
+ * its own words. The kit knows the refusal as one no retry changes (`isPermanentError`).
  */
 export function isUnknownProcess(error: unknown): boolean {
   return error instanceof Error && UNKNOWN_PROCESS.test(error.message)
-}
-
-/** The list feed's refusal of a condition of a kind the engine refuses. */
-const REFUSED_CONDITION = /^\[REFUSED_CONDITION\]/
-
-/** Whether a list's read refused one of its variable conditions: no retry changes it. */
-export function isRefusedCondition(error: unknown): boolean {
-  return error instanceof Error && REFUSED_CONDITION.test(error.message)
 }
 
 /**

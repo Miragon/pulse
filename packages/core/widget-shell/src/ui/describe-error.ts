@@ -106,10 +106,11 @@ const UNKNOWN_ENGINE = /^\[UNKNOWN_ENGINE\]/
 /**
  * The engine module's refusal of a process key no version of which is deployed on the engine
  * (`unknownKeyError`, a model tool's: `engine_process_stats`, `engine_activity_counts`), which
- * carries no code; anchored, so an engine's message that quotes it is none.
+ * carries no code, and a screen's or a list's, which leads with one (`UnknownProcessError`);
+ * anchored, so an engine's message that quotes either is none.
  */
 const UNKNOWN_PROCESS =
-  /^No process definition with key "[^"\n]{0,200}" is deployed on this engine\./
+  /^(?:\[UNKNOWN_PROCESS\]|No process definition with key "[^"\n]{0,200}" is deployed on this engine\.)/
 /**
  * The MCP SDK's refusal of arguments the tool's input schema does not take (JSON-RPC -32602), and
  * the same refusal as a client hands it on without the SDK's lead (claude.ai's artifact runtime:

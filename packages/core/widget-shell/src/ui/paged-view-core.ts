@@ -12,9 +12,9 @@
 import { useCallback, useMemo, useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import { decodeToolResult } from "../protocol/tool-result.js"
+import { isPermanentError } from "./describe-error.js"
 import type { InlineRows } from "./inline-fit.js"
 import {
-  canRetry,
   footerFailure,
   useDescribeRefusal,
   useInlineHead,
@@ -52,7 +52,8 @@ export interface PagedViewData<TItem, TData = unknown> {
   /** The last load-more failure; none for a page's ended session, which the page's frame says. */
   loadMoreError: Error | null
   /**
-   * False for a refusal no retry changes (`isPermanentError`): the footer offers no retry for it.
+   * False for a refusal no retry changes (`isPermanentError`, or the list's own
+   * `PagedViewOptions.isRefusal`): the footer offers no retry for it.
    * Always set by the hook; optional, so a hand-built list state needs none.
    */
   canRetry?: (error: Error) => boolean
@@ -77,6 +78,11 @@ export interface PagedViewOptions<TItem, TData> {
   ready: boolean
   selectItems: (data: TData) => TItem[]
   selectTotal: (data: TData) => number
+  /**
+   * A refusal of the list's own that no retry changes (`ViewDataOptions.isRefusal`): never retried,
+   * and no retry offered for it.
+   */
+  isRefusal?: ((error: unknown) => boolean) | undefined
 }
 
 /** The rows a page leaves: its own, the list's so far with it, page 0's total, the page's size. */
@@ -126,7 +132,7 @@ function useFirstPage<TItem, TData>(
   opts: PagedViewOptions<TItem, TData>,
   paging: Paging<TData>,
 ): FirstPage<TData> {
-  const { initialData, key, tool, args, pageSize, ready } = opts
+  const { initialData, key, tool, args, pageSize, ready, isRefusal } = opts
   const argsKey = JSON.stringify(args)
   const { scope, placeholderData } = useSameListPlaceholder<TData>(key)
   const read = useViewData<TData>(
@@ -135,7 +141,7 @@ function useFirstPage<TItem, TData>(
     tool,
     { ...args, ...paging.page0, maxResults: pageSize },
     ready,
-    { placeholderData },
+    { placeholderData, isRefusal },
   )
   const fetched = read.isPlaceholderData ? null : read.data
   const shown = useShownPage(read.data, scope, read.error !== null)
@@ -225,7 +231,7 @@ export function usePagedRows<TItem, TData>(
   opts: PagedViewOptions<TItem, TData>,
   paging: Paging<TData>,
 ): PagedViewData<TItem, TData> {
-  const { pageSize, ready, selectItems, selectTotal } = opts
+  const { pageSize, ready, selectItems, selectTotal, isRefusal } = opts
   const describeRefusal = useDescribeRefusal()
   const first = useFirstPage(opts, paging)
   const { shown, read } = first
@@ -257,7 +263,7 @@ export function usePagedRows<TItem, TData>(
     error: footerFailure(read.error ?? (shown ? read.failureReason : null), shown !== null),
     retry: read.refetch,
     loadMoreError: footerFailure(later.pages.error, true),
-    canRetry,
+    canRetry: (error) => !isPermanentError(error) && !isRefusal?.(error),
     describeRefusal,
   }
 }

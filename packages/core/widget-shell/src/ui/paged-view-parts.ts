@@ -7,7 +7,7 @@
 
 import { useCallback, useMemo, useState } from "react"
 import { useLocale } from "@miragon/pulse-ui"
-import { describeError, isPermanentError, isSessionEnded } from "./describe-error.js"
+import { describeError, isSessionEnded } from "./describe-error.js"
 import { useInlineBudget } from "./inline-budget.js"
 import { useInlineRows, type InlineRows } from "./inline-fit.js"
 import { kitLabels } from "./kit-labels.js"
@@ -72,11 +72,6 @@ export function useDescribeRefusal(): (error: Error) => string {
  */
 export function footerFailure(error: Error | null, overRows: boolean): Error | null {
   return error && overRows && isSessionEnded(error) ? null : error
-}
-
-/** A retry may change a failure, unless the server refuses for good (`isPermanentError`). */
-export function canRetry(error: Error): boolean {
-  return !isPermanentError(error)
 }
 
 /** Inline, the rows that fit the budget (#396); more is fullscreen, else the next rows in place. */
