@@ -46,11 +46,11 @@ The VS Code extension and [Pulse for Orca](apps/orca/README.md) also read Camund
 ([Camunda 8](https://miragon.github.io/pulse/vscode/camunda8)); the MCP server reads them in the
 chat and in its web app, and with OAuth on the server the chat takes those two writes and an
 admin's cancel of a root instance
-([on the server](https://miragon.github.io/pulse/mcp/camunda8)), and the CLI pings them and reads
-their status ([in the terminal](https://miragon.github.io/pulse/cli/engines#camunda-8)).
-The server's image also holds a [web app](apps/web/README.md): the cockpit and the boards as pages
-under `/app`, read-only, for people who sign in through the server's identity provider instead of
-a chat.
+([on the server](https://miragon.github.io/pulse/mcp/camunda8)), and the CLI pings them, reads
+their status and inspects an instance
+([in the terminal](https://miragon.github.io/pulse/cli/engines#camunda-8)). The server's image also
+holds a [web app](apps/web/README.md): the cockpit and the boards as pages under `/app`, read-only,
+for people who sign in through the server's identity provider instead of a chat.
 
 ## Get started
 

@@ -219,8 +219,8 @@ export const ALSO_READ_BY = [
   },
   // The CLI on a cluster (apps/cli/test/integration/camunda8.it.test.ts, #841 L5), the job cli of
   // the same legs, in a scope of its own (#941), so a change of the CLI alone leaves the adapter's,
-  // the server's and the tenant suites off. In: what the suite imports or reads (its support, its
-  // manifest and engine config, the cluster's settings and realm of the C8 adapter, c8-core's src
+  // the server's and the tenant suites off. In: what the suite imports or reads (its support, the
+  // golden it holds the inspection to, its manifest and engine config, the cluster's settings and realm of the C8 adapter, c8-core's src
   // and world, engine-core, the transport and the profile format). It runs the CLI's bundle, and a
   // cluster's run passes the code each command shares (the entry and the refusal's hook, the
   // session and its sign-ins, the transport, the output), so every source tsdown builds the bundle
@@ -238,6 +238,7 @@ export const ALSO_READ_BY = [
         [
           "test/integration/camunda8(?:\\.it\\.test\\.ts$|/)",
           "test/integration/support/(?:selection|cli|process|expect|temp|docker-host|jwt|trace|keycloak|login|secrets|token-cache)\\.ts$",
+          "test/__golden__/outputs-c8/inspect\\.json$",
           "(?:package\\.json|tsdown\\.config\\.ts|vitest\\.integration\\.config\\.ts)$",
           "src/(?![\\w./-]*\\.test\\.ts(?:\\.snap)?$)",
         ].join("|") +

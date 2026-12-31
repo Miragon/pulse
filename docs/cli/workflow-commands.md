@@ -74,6 +74,13 @@ Next:
   `unread`. Where the cluster lists no process to the login there is no status (`null`), and
   `--fail-on` fails with exit 9. `--process-definition-key` names BPMN process IDs,
   `--stale-after` is a usage error, and `--dry-run` shows the requests no answer shapes.
+- **`inspect` on a Camunda 8 cluster** gives what the MCP server's
+  `engine_inspect_process_instance` gives, as exported: `--latest` right after a start may show the
+  instance before. The id is its key, `--process-definition-key` a BPMN process ID; a business key
+  selects the instance no other match called. An incident's `message` is its first line,
+  `--stacktrace` adds the text. What only Camunda 7 reads is `null` or missing, named in `unread`,
+  a list read in part in `truncated`. A value the cluster cut is `{value, truncated: true}`; an
+  ended instance has no `children`.
 - `advance` needs `--activity-id` when the instance waits at several places; the error lists them.
 - `plan-migration` writes its file on engine problems too and replaces one only with `--replace`;
   `--dry-run` names it only with the target version or `--plan-file`; `--out-file` writes the view.

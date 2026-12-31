@@ -28,6 +28,24 @@
         "{\"engine\":{\"url\":\"http://127.0.0.1:<port>/v2\",\"version\":\"8.9.28\",\"latencyMs\":0},\"status\":\"warning\",\"findings\":[{\"severity\":\"warning\",\"code\":\"INCIDENTS\",\"message\":\"1 IO_MAPPING_ERROR incident at pulse-order/Activity_ChargePayment: failed to evaluate expression 'order.total': no variable found for name 'order'\"}],\"definitions\":[{\"key\":\"pulse-order\",\"name\":\"Order fulfillment\",\"latestVersion\":2,\"versions\":null,\"instances\":1,\"failedJobs\":0,\"incidents\":1}],\"incidents\":[{\"processDefinitionKey\":\"pulse-order\",\"activityId\":\"Activity_ChargePayment\",\"type\":\"IO_MAPPING_ERROR\",\"message\":\"failed to evaluate expression 'order.total': no variable found for name 'order'\",\"count\":1,\"firstAt\":\"2026-11-15T08:42:01.002Z\",\"lastAt\":\"2026-11-15T08:42:01.002Z\",\"processInstanceIds\":[\"9007199254740993\"]}],\"rootIncidentsTotal\":1,\"outsideAnyProcess\":{\"count\":0,\"atLeast\":false},\"incidentsTotal\":null,\"propagated\":null,\"externalTasks\":null,\"jobs\":null,\"tasks\":{\"open\":0},\"batches\":null,\"unread\":[\"incidentsTotal\",\"propagated\",\"externalTasks\",\"jobs\",\"batches\",\"definitions.versions\"]}",
         ""
       ]
+    },
+    {
+      "argv": [
+        "inspect",
+        "9007199254749999"
+      ],
+      "exitCode": 5,
+      "sent": [
+        "GET /v2/process-instances/9007199254749999",
+        "GET /v2/topology"
+      ],
+      "stderrLines": [
+        "{\"error\":{\"code\":\"NOT_FOUND\",\"exitCode\":5,\"message\":\"The cluster has no process instance 9007199254749999, running or ended\",\"hint\":\"A cluster answers as exported: an instance started a moment ago may show on a later run only.\"}}",
+        ""
+      ],
+      "stdoutLines": [
+        ""
+      ]
     }
   ]
 }

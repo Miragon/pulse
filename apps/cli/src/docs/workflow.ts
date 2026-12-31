@@ -14,6 +14,7 @@ import {
   STATUS_OPTIONS,
   WAIT_COMMAND_OPTIONS,
 } from "./workflow-options.js"
+import { CLUSTER_INSPECT_DOC } from "./workflow-inspect-cluster.js"
 import { PLAN_MIGRATION_DOC } from "./workflow-plan-migration.js"
 import { CLUSTER_STATUS_DOC } from "./workflow-status-cluster.js"
 
@@ -88,6 +89,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
       "pulse inspect --business-key B-1 --history",
       "pulse inspect --process-definition-key order-process --latest --no-variables",
     ],
+    cluster: CLUSTER_INSPECT_DOC,
   },
   {
     name: "wait",

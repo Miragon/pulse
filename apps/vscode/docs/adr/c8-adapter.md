@@ -329,7 +329,7 @@ adapter once per process.
   The runtime view offers the retry and a variable's edit under its `WritePolicy`, which takes a person's Basic login
   or sign-in before a write beyond this machine, so a cluster signed in with client credentials writes
   nothing there. `cli` answers `undefined`: no `pulse` command triggers a wait of a Camunda 8
-  cluster, where the CLI reads only its ping and status. `webUi(webUiUrl)` gives
+  cluster, where the CLI only reads. `webUi(webUiUrl)` gives
   `OperateWebUi`, the links into Operate, for a URL whose path ends in `/operate` (on SaaS
   `<region>.api.camunda.io/<cluster>/operate`; the legacy host `<region>.operate.camunda.io`,
   deprecated with 8.9, is due to go with 8.10): the overview its root, an instance

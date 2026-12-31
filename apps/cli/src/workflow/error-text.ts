@@ -17,7 +17,8 @@ type Kind = WorkflowErrorReason["kind"]
 type Reason<K extends Kind> = Extract<WorkflowErrorReason, { kind: K }>
 type Render<K extends Kind> = (reason: Reason<K>, context: ErrorContext) => PulseCliError
 
-const READY_COMMANDS = 3
+/** Candidates an ambiguous selection names as ready commands. */
+export const READY_COMMANDS = 3
 
 const SELECTION_HINT =
   "Pass a process instance id, --business-key <key> (optionally with --process-definition-key <key>), or --process-definition-key <key> --latest."
@@ -37,7 +38,7 @@ export function instanceMissing(id: string): PulseCliError {
 }
 
 /** `business key "B-1"`, `process definition key "k"` or both. */
-function filterText(selection: Selection): string {
+export function filterText(selection: Selection): string {
   const parts = [
     selection.businessKey === undefined ? undefined : `business key "${selection.businessKey}"`,
     selection.processDefinitionKey === undefined
@@ -47,7 +48,7 @@ function filterText(selection: Selection): string {
   return parts.join(" and ")
 }
 
-function capitalized(text: string): string {
+export function capitalized(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`
 }
 

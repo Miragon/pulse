@@ -5,7 +5,8 @@ What the CLI writes when a read of a Camunda 8 cluster fails, pinned byte for by
 runtime with the real `fetch`) with `PULSE_CLI_FLAVOR=camunda8` against loopback clusters
 (`apps/cli/test/support/loopback-engine.ts`) and runs `pulse ping`, which reads the cluster's
 topology behind c8-core's version floor, unless a case names its own command lines. One case runs
-it once more with `-o table`, the error as a person reads it. Where the reads of `pulse status`
+it once more with `-o table`, the error as a person reads it. `missing-resource` runs `pulse inspect`
+too, the command that names an instance. Where the reads of `pulse status`
 meet a case (a version by its key, keys beyond 2^53, searches, statistics), the case runs it, over
 `apps/cli/test/support/status-cases-c8.ts` where the case needs an open incident or statistics page
 after page, which the shared answers do not hold; its clock stands still, so it reads the cluster in
@@ -48,7 +49,7 @@ answers `.invalid` with NXDOMAIN.
 | `unauthorized-bearer` | pinned | an OIDC cluster's 401 without a body to a bearer token from PULSE_CLI_TOKEN (the adapter's token comes from client credentials, whose refusals the CLI pins in the second table): `UNAUTHORIZED` with the bearer token's hint | none planned |
 | `unauthorized-passthrough` | not reachable | the CLI has no caller whose token it could forward: passthrough is the MCP server's alone | |
 | `wrong-rest-root` | pinned | the URL lacks `/v2`, and the cluster answers `/topology` with its own 404: `NOT_FOUND`, exit 5, with the `/v2` hint; as JSON and as text | none planned |
-| `missing-resource` | pinned | `pulse status` of a cluster whose one open incident names a version the cluster answers with its 404 `NOT_FOUND`: exit 0, the incident counted (`rootIncidentsTotal` 1, the process's `incidents` 1, `warning`) and grouped under its own process with its finding, the version unknown, so the groups sum to the total; the contract still lists no incident of a version gone (the MCP server's `incident-of-a-version-gone`); a command that names a resource refuses a cluster before sending (`path-value-dot`) | decision 25 of #841: grouped under its process, as `engine_status` groups it |
+| `missing-resource` | pinned | `pulse status` of a cluster whose one open incident names a version the cluster answers with its 404 `NOT_FOUND`: exit 0, the incident counted (`rootIncidentsTotal` 1, the process's `incidents` 1, `warning`) and grouped under its own process with its finding, the version unknown, so the groups sum to the total; the contract still lists no incident of a version gone (the MCP server's `incident-of-a-version-gone`); `pulse inspect` of an instance the cluster answers with its 404: `NOT_FOUND`, exit 5, the cluster has none, running or ended; every other command that names a resource refuses a cluster before sending (`path-value-dot`) | decision 25 of #841: grouped under its process, as `engine_status` groups it |
 | `engine-text-echoes-secret-basic` | pinned | a 500 whose detail echoes the Basic value, the password, a token and a client secret: `HTTP_SERVER_ERROR`, exit 7, the configured password and Basic value read `***`, the rest stays, the message cut after 500 characters | none planned |
 | `engine-text-echoes-secret-bearer` | pinned | the same 500 to a bearer token from PULSE_CLI_TOKEN: the token reads `***` | none planned |
 | `deadline-exceeded` | pinned | PULSE_CLI_TIMEOUT=300 against a cluster that never answers: `TIMEOUT`, exit 8 | none planned |

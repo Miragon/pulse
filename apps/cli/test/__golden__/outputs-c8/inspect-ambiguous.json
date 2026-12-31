@@ -1,0 +1,23 @@
+{
+  "argv": [
+    "inspect",
+    "--flavor",
+    "camunda8",
+    "--business-key",
+    "B-2",
+    "--no-variables"
+  ],
+  "exitCode": 2,
+  "sent": [
+    "GET /v2/topology",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search"
+  ],
+  "stderrLines": [
+    "{\"error\":{\"code\":\"USAGE\",\"exitCode\":2,\"message\":\"Business key \\\"B-2\\\" matches 2 process instances\",\"hint\":\"Choose one: pulse inspect 21 --flavor camunda8 --no-variables, pulse inspect 20 --flavor camunda8 --no-variables, or narrow the selection with --process-definition-key <BPMN process id>, or take the most recently started one with --latest.\",\"data\":{\"candidates\":[{\"id\":\"21\",\"key\":\"pulse-order\",\"version\":1,\"businessKey\":\"B-2\",\"state\":\"ACTIVE\",\"startTime\":\"2026-12-01T08:00:05.000Z\"},{\"id\":\"20\",\"key\":\"pulse-order\",\"version\":1,\"businessKey\":\"B-2\",\"state\":\"COMPLETED\",\"startTime\":\"2026-12-01T08:00:00.000Z\"}]}}}",
+    ""
+  ],
+  "stdoutLines": [
+    ""
+  ]
+}

@@ -2,7 +2,7 @@
  * Every command that runs names the API dialects it serves (its mark), and one rule refuses a run
  * whose engine speaks another: DIALECT_NOT_SERVED (exit 3) before the action, so nothing reads
  * stdin, opens a session, writes a file or sends a request. A Camunda 8 cluster (the camunda8
- * adapter) runs `ping`, `status`, `auth` and the commands that read no engine (`commands`,
+ * adapter) runs `ping`, `status`, `inspect`, `auth` and the commands that read no engine (`commands`,
  * `describe`, `guide`, `config`, `completion`); every other command refuses it.
  */
 
@@ -23,7 +23,7 @@ import { reportError } from "./errors.js"
 import { registerOperation } from "./operation.js"
 import { createProgram, hasSubcommands } from "./program.js"
 
-/** The commands that serve a cluster too: ping, status, auth, and those that read no engine. */
+/** The commands that serve a cluster too: ping, status, inspect, auth, and those that read no engine. */
 const BOTH = [
   "pulse auth login",
   "pulse auth logout",
@@ -40,6 +40,7 @@ const BOTH = [
   "pulse config use",
   "pulse describe",
   "pulse guide",
+  "pulse inspect",
   "pulse ping",
   "pulse status",
 ]
@@ -90,7 +91,7 @@ describe("the marks", () => {
     expect(unmarked(planted)).toEqual(["pulse raw"])
   })
 
-  it("name Camunda 7's REST API on every command, and Camunda 8's on ping, status, auth login, status and logout and those that read none", () => {
+  it("name Camunda 7's REST API on every command, and Camunda 8's on ping, status, inspect, auth login, status and logout and those that read none", () => {
     const marks = new Set(running.map(([, command]) => JSON.stringify(dialectsOf(command))))
     expect([...marks].sort()).toEqual(['["c7","c8"]', '["c7"]'])
     const both = running.filter(([, command]) => dialectsOf(command)?.includes("c8") === true)
@@ -154,7 +155,7 @@ describe("a command on an engine of a dialect it does not serve", () => {
     [["process-instance", "list"], "pulse process-instance list"],
     [["api", "GET", "/version"], "pulse api"],
     [["wait", "abc"], "pulse wait"],
-    [["inspect", "abc"], "pulse inspect"],
+    [["retry", "abc"], "pulse retry"],
   ])(
     "refuses %j on a cluster with DIALECT_NOT_SERVED, exit 3, sending nothing",
     async (argv, line) => {

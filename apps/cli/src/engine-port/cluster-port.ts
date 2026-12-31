@@ -6,6 +6,7 @@
 
 import type * as core from "@miragon/pulse-c7-core"
 import type { HttpRequest } from "../http/types.js"
+import type { ClusterInspectAsk, ClusterInspected } from "./cluster-inspection.js"
 
 /**
  * What a cluster's status asks: the processes it names (BPMN process ids; none for the whole
@@ -97,4 +98,13 @@ export interface ClusterPort {
    * first, then the first reads of its processes and incidents.
    */
   statusRequests(ask: ClusterStatusAsk): Promise<readonly HttpRequest[]>
+  /** Whether a cluster could have given `id` to an instance: a number, no id of a Camunda 7 engine. */
+  isInstanceKey(id: string): boolean
+  /** The instance `ask` names or selects, its lists whole, or why there is none to show. */
+  inspect(ask: ClusterInspectAsk): Promise<ClusterInspected>
+  /**
+   * The requests `inspect` sends before an answer shapes one, sending nothing: the topology, then
+   * the instance or the searches that select it.
+   */
+  inspectRequests(ask: ClusterInspectAsk): Promise<readonly HttpRequest[]>
 }
