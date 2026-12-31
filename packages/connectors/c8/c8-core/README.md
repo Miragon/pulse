@@ -10,7 +10,8 @@ the C8 adapter sends for the editors and the engine module for the model's `engi
 own words: the C8 adapter of the editor hosts (`packages/connectors/c8/c8-adapter`), the MCP
 server's engine module (`@miragon/pulse-engine-connector`, whose `src/lib/engine` alone imports
 it, for every read of a cluster: the boards, the web app's screens, the chat's cockpit and the
-model's tools, for the judgement of a cluster's status and for its writes:
+model's tools, for the judgement of a cluster's status, for an instance's inspection and for its
+writes:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
 published, and the Pulse CLI, which bundles it for `pulse ping` and `pulse status` on a cluster
 ([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact
@@ -387,6 +388,27 @@ reads and gives one failure the same kind.
   counts as they are filtered and a named process's open user tasks by `ProcessTasks.ofNamed`
   over the runtime's own reads (the CLI, on one runtime whose reads share one call for its run,
   slice L4, so it reads the guard's versions, diagram, row and statistics on every run).
+- **One instance selected and inspected (`src/selection`, `src/inspection`).** Two modules, so that
+  a caller that needs only the instance pays for no detail
+  ([#963](https://github.com/Miragon/pulse/issues/963)); `engine_inspect_process_instance` runs
+  both. `InstanceSelection.of` takes the instance a business key and a BPMN process id select over
+  the contract's instance search alone. It reads 11 running and 11 ended matches, or with `latest`
+  the 11 newest, and a candidate is a match no other match called, since a cluster hands a called
+  instance its caller's business id: a business key selects an order, not the instances it called.
+  Where the cluster holds more matches than it handed over, it asks for the callers past them that
+  match too, a level of calls a read, at most 10. None or several candidates are an answer, not an
+  error, at most 10 of them named, running before ended and the newest first, with `unsettled`
+  where one candidate is all it found and the cluster holds more, or where another match called
+  each of the 11 newest; each surface words the refusal. Without a filter it selects none and sends
+  nothing. `ClusterInspection.of` builds the view of an `InstanceDetail` in the keys of Camunda
+  7's: pure, `unread` naming keys that Camunda 7 alone fills, `truncated` each cut. An incident
+  shows its message's first line, its root cause where that says more than the line read flat, and
+  where asked its whole text where it holds more than that line. A surface hands in what differs:
+  the limits of the waits, incidents, variables and steps (`most`; the called instances have none),
+  the cut of a message (`cutMessage`), the form of a whole text (`stacktrace`) and how a value's
+  JSON is read and cut (`ClusterValueOptions`, since a family core parses no number past 2^53
+  itself). `ClusterValues.of` reads one variable alone by the same rule, for the server's variables
+  tool.
 
 ## Rules
 
@@ -399,7 +421,8 @@ reads and gives one failure the same kind.
 - `test/` holds the runtime, the kind of every failure, every reader, mapping and view to a fake of
   the transport port (`test/support/fake-transport.ts`, which answers by route, as a cluster
   would), the status and its scan to the kit's fake world and to rows of their own
-  (`test/status`), and the seeds of the world, of its tenants and of the job world to a fake of
+  (`test/status`), an instance's selection and inspection to searches and details of their own
+  (`test/selection`, `test/inspection`), and the seeds of the world, of its tenants and of the job world to a fake of
   their port (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`,
   `test/testing/seed-jobs.test.ts`, `test/testing/seed-retries.test.ts`,
   `test/testing/seed-calls.test.ts`), and the commands to a fake that writes too (`test/writing`); the
@@ -415,7 +438,8 @@ reads and gives one failure the same kind.
   a surviving mutant is a wrong answer on every surface. `src/status` joined them with a cluster's
   status (#841, J1), whose judgement the server's status, verdict and cockpit count by, and
   `src/writing` with the writes (#842): a write's failure, the retry of an incident's job, the
-  change of a variable and the cancel of an instance. The
+  change of a variable and the cancel of an instance, then `src/selection` and `src/inspection`
+  with an instance's inspection (#963), which decide the instance a business key selects. The
   REST client, the other readers and `src/testing` (the recorded board, the world and its seeds)
   are not mutated.
 

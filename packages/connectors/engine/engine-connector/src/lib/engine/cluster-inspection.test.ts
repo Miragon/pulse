@@ -1,11 +1,9 @@
 /**
- * What `engine_inspect_process_instance` answers of a Camunda 8 cluster's instance (#841 M1): the
- * kit world's instances, their details patched per case, mapped into the keys of Camunda 7's answer:
- * the head in the cluster's words, every wait kind, the root incidents oldest first and their texts,
- * the running instances called, the own scope's variables cut as every variable read, the path's
- * newest steps, each list cut as Camunda 7's with the cut named in `truncated`, and what only Camunda
- * 7 reads null and named in `unread`: a called instance's root, a wait's element type and ids, a
- * step's element type and the instance a step called.
+ * What the server binds of c8-core's inspection of a Camunda 8 cluster's instance (#963): the
+ * limits of its lists, 10 incidents, 100 waits, variables and steps, each cut named in `truncated`,
+ * an incident's message in one line of 300 characters, its whole text condensed and bounded, and a
+ * variable's value cut at 2,000 characters, an integer beyond 2^53 its digits. The view itself is
+ * c8-core's (its test/inspection), held on the wire by the tool's goldens.
  */
 
 import { describe, expect, it } from "vitest"
@@ -16,16 +14,13 @@ import {
   type InstanceDetail,
   InstanceId,
   IsoTimestamp,
-  TaskId,
-  TenantId,
   type Variable,
-  type WaitState,
 } from "@miragon/pulse-engine-core"
-import { worldRuntime } from "./cluster-incidents.test-support.js"
-import { clusterInspectView } from "./cluster-inspect-view.js"
+import { worldRuntime } from "../../data/cluster-incidents.test-support.js"
+import { clusterInspectView } from "./cluster-inspection.js"
 
-const ALL = { variables: true, history: true, stacktrace: true }
-const NONE = { variables: false, history: false, stacktrace: false }
+const ALL = { includeVariables: true, includeHistory: true, includeStacktraces: true }
+const NONE = {}
 
 /** The kit world's detail of `instance` (`fake-DSP-3001`, say). */
 async function detailOf(instance: string): Promise<InstanceDetail> {
@@ -35,7 +30,6 @@ async function detailOf(instance: string): Promise<InstanceDetail> {
 }
 
 const CALLER = "fake-DSP-3001"
-const CALLED = "fake-label-of-DSP-3001"
 const at = (second: number) =>
   IsoTimestamp(new Date(Date.UTC(2026, 10, 1, 8, 0, second)).toISOString())
 
@@ -56,131 +50,24 @@ const variable = (name: string, valueJson: string, truncated = false): Variable 
   truncated,
 })
 
-describe("a cluster's instance in Camunda 7's keys", () => {
-  it("names its version by key and process, its state in the cluster's word, its caller and its tenant", async () => {
-    const called = await detailOf(CALLED)
-    const tenant = { ...called.instance.definition, tenantId: TenantId("eu") }
-    const ended = {
-      ...called,
-      instance: { ...called.instance, definition: tenant, state: "terminated" as const },
-    }
-    const view = clusterInspectView(
-      {
-        ...ended,
-        instance: { ...ended.instance, startedAt: at(0), endedAt: at(90) },
-      },
-      NONE,
-    )
-    expect(view).toMatchObject({
-      id: CALLED,
-      definition: { key: "pulse-label", version: 1, tenantId: "eu", id: tenant.id },
-      state: "TERMINATED",
-      startTime: at(0),
-      endTime: at(90),
-      durationMs: 90_000,
-      parentId: CALLER,
-      rootId: null,
-    })
-    // The root of its calls the contract does not name: rootId is unread.
-    expect(view.unread).toEqual(["rootId", "waitingAt.activityType", "waitingAt.jobId"])
-    // An ended instance names no called instances: none run.
-    expect(view).not.toHaveProperty("children")
-    expect(view).not.toHaveProperty("truncated")
-  })
-
-  it("maps every wait kind to Camunda 7's keys, a task's id its key, the element's type and a job's id null", async () => {
-    const detail = await detailOf(CALLER)
-    const base = { instanceId: detail.instance.id, elementId: ElementId("wait"), since: at(1) }
-    const waits: WaitState[] = [
-      { ...base, kind: "userTask", assignee: "demo", dueAt: at(9), taskId: TaskId("77") },
-      { ...base, kind: "userTask" },
-      { ...base, kind: "workerTask", taskType: "charge", retriesLeft: 2 },
-      { ...base, kind: "asyncContinuation", retriesLeft: 0 },
-      { ...base, kind: "timer", dueAt: at(5), attachedToElementId: ElementId("task") },
-      { ...base, kind: "message", messageName: "paid", correlationKey: "ORD-1" },
-      { ...base, kind: "signal", signalName: "stop" },
-      { ...base, kind: "other", description: "SUB_PROCESS", elementName: "Sub" },
-    ]
-    const view = clusterInspectView({ ...detail, waitStates: waits }, NONE)
-    const own = { activityId: "wait", activityType: null, since: at(1) }
-    expect(view.waitingAt).toEqual([
-      { ...own, kind: "userTask", taskId: "77", assignee: "demo", due: at(9) },
-      { ...own, kind: "userTask", taskId: null },
-      { ...own, kind: "workerTask", jobId: null, taskType: "charge", retries: 2 },
-      { ...own, kind: "asyncContinuation", jobId: null, retries: 0 },
-      { ...own, attachedTo: "task", kind: "timer", jobId: null, dueDate: at(5) },
-      { ...own, kind: "message", eventName: "paid", correlationKey: "ORD-1" },
-      { ...own, kind: "signal", eventName: "stop" },
-      { ...own, activityName: "Sub", kind: "other", description: "SUB_PROCESS" },
-    ])
-    // An instance no other called is its own root, which Camunda 7 leaves out too.
-    expect(view).not.toHaveProperty("rootId")
-    expect(view.unread).toEqual(["waitingAt.activityType", "waitingAt.jobId"])
-  })
-
-  it("names the instance a wait or an incident lies in where it is one it called, and its running children", async () => {
-    const view = clusterInspectView(await detailOf(CALLER), NONE)
-    expect(view.waitingAt).toEqual([expect.objectContaining({ processInstanceId: CALLED })])
-    expect(view.incidents).toEqual([expect.objectContaining({ processInstanceId: CALLED })])
-    expect(view.children).toEqual([
-      { id: CALLED, parentId: CALLER, key: "pulse-label", state: "ACTIVE" },
-    ])
-  })
-
-  it("orders its children by depth, process and id, the suspended as such, the ended left out", async () => {
-    const detail = await detailOf(CALLER)
-    const [label] = detail.calledInstances
-    const child = (id: string, parent: string, process: string) => ({
-      ...label,
-      id: InstanceId(id),
-      parentInstanceId: InstanceId(parent),
-      bpmnProcessId: process as typeof label.bpmnProcessId,
-    })
-    const view = clusterInspectView(
-      {
-        ...detail,
-        calledInstances: [
-          child("9", "2", "pulse-a"),
-          { ...child("3", CALLER, "pulse-b"), state: "suspended" },
-          child("2", CALLER, "pulse-a"),
-          { ...child("4", CALLER, "pulse-a"), state: "completed" },
-        ],
-      },
-      NONE,
-    )
-    expect(view.children).toEqual([
-      expect.objectContaining({ id: "2", parentId: CALLER, state: "ACTIVE" }),
-      expect.objectContaining({ id: "3", key: "pulse-b", state: "SUSPENDED" }),
-      expect.objectContaining({ id: "9", parentId: "2" }),
-    ])
-    // An answer whose callers run in a circle is no endless walk: each counts once.
-    const circle = clusterInspectView(
-      { ...detail, calledInstances: [child("7", "8", "pulse-a"), child("8", "7", "pulse-a")] },
-      NONE,
-    )
-    expect(circle.children?.map(({ id }) => id)).toEqual(["7", "8"])
-  })
-
+describe("a cluster's instance in the server's cuts", () => {
   it("shows the first 10 root incidents oldest first, each message's first line, its root cause where it says more", async () => {
     const detail = await detailOf(CALLER)
     const trace =
       "java.lang.IllegalStateException: no card\n\tat x.Y(Y.java:1)\nCaused by: x.Gone: card gateway"
     const incidents = [
       ...Array.from({ length: 11 }, (_, n) => incidentAt(detail, 12 - n)),
-      incidentAt(detail, 0, trace),
-    ]
-    const texts = new Map([
-      [
-        IncidentId("incident-00"),
-        {
+      {
+        ...incidentAt(detail, 0, trace),
+        details: {
           kind: "errorMessage" as const,
           text: trace,
           truncated: false,
           rootCause: "Gone: card gateway",
         },
-      ],
-    ])
-    const view = clusterInspectView({ ...detail, incidents }, NONE, texts)
+      },
+    ]
+    const view = clusterInspectView({ ...detail, incidents }, NONE)
     expect(view.incidents.map(({ id }) => id)).toEqual(
       Array.from(
         { length: 10 },
@@ -255,7 +142,7 @@ describe("a cluster's instance in Camunda 7's keys", () => {
           variable("small", '{"a":[1,2]}'),
         ],
       },
-      { ...NONE, variables: true },
+      { includeVariables: true },
     )
     const variables = view.variables ?? {}
     expect(Object.keys(variables)).toHaveLength(100)

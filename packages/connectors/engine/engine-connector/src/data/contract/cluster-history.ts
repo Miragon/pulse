@@ -12,7 +12,8 @@
  * ended, fails with the screen's refusal (`UNKNOWN_INSTANCE`).
  */
 
-import type { InstanceScreenData, InstanceStateCode, PathRowData } from "@miragon/pulse-screens"
+import type { InstanceScreenData, PathRowData } from "@miragon/pulse-screens"
+import { clusterStateWord } from "../../lib/engine/cluster-inspection.js"
 import type { ResolvedContractEngine } from "../../lib/engine/resolve-engine.js"
 import { HISTORY_PAGE_SIZE, type HistoryTimelineData } from "../../view-models.js"
 import {
@@ -21,17 +22,6 @@ import {
   nameIn,
   readClusterInstance,
 } from "./cluster-instance-read.js"
-
-/**
- * The cluster's word for each state of an instance, as its history names it, and as
- * `engine_inspect_process_instance` names a cluster's instance (cluster-inspect.ts).
- */
-export const STATE_WORDS: Readonly<Record<InstanceStateCode, string>> = {
-  running: "ACTIVE",
-  suspended: "SUSPENDED",
-  completed: "COMPLETED",
-  terminated: "TERMINATED",
-}
 
 type Step = HistoryTimelineData["activities"][number]
 type HistoricInstance = NonNullable<HistoryTimelineData["processInstance"]>
@@ -70,7 +60,7 @@ function instanceOf({ instance }: InstanceScreenData): HistoricInstance {
     startTime: startedAt ?? null,
     endTime: endedAt ?? null,
     durationInMillis: between(startedAt, endedAt),
-    state: STATE_WORDS[state],
+    state: clusterStateWord(state),
   }
 }
 

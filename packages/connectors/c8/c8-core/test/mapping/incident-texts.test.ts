@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest"
 import { IncidentTexts } from "../../src/mapping/incident-texts.js"
 
+describe("a text in one line", () => {
+  test("holds single spaces and none around it", () => {
+    expect(IncidentTexts.flat("\tCard\r\n declined  ")).toBe("Card declined")
+  })
+})
+
 describe("the details of an incident", () => {
   test("name the last cause of a stack trace and its line", () => {
     const text =

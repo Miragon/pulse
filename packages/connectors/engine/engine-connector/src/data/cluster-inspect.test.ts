@@ -4,8 +4,8 @@
  * as a cluster reads (11 running and 11 ended candidates, the newest first; with `latest` the 11
  * newest), an id refused before anything is read where the cluster gives no such key, an instance
  * the cluster does not know a NOT_FOUND that says it answers as exported, a failed read the
- * contract's failure, and the incidents shown that lack their texts read, at most 10. The
- * instances an order called, which carry its business id, cluster-inspect.callers.test.ts.
+ * contract's failure. The rules of the selection are c8-core's (its test/selection); the refusals
+ * the instances an order called lead to, cluster-inspect.callers.test.ts.
  */
 
 import { describe, expect, it, vi } from "vitest"
@@ -17,7 +17,6 @@ import {
   type InstanceSummary,
   IsoTimestamp,
   type PageRequest,
-  type ProcessRuntime,
   RuntimeError,
 } from "@miragon/pulse-engine-core"
 import { worldRuntime } from "./cluster-incidents.test-support.js"
@@ -87,30 +86,6 @@ describe("engine_inspect_process_instance on a cluster: the selection", () => {
     ])
   })
 
-  it("lists an ended candidate after the running ones, and an instance that ended between the reads once", async () => {
-    const running = summaryOf("running", 0)
-    const searchInstances = vi.fn((filter: InstanceFilter) =>
-      Promise.resolve({
-        items:
-          filter.lifecycle === "running"
-            ? [running]
-            : [summaryOf("ended", 0), { ...running, state: "completed" as const }],
-      }),
-    )
-    const { error } = await serverOver({ searchInstances }).inspect({ businessKey: "B-1" })
-    expect(error).toContain(
-      "matches 2 process instances: pass one as processInstanceId, narrow with processDefinitionKey",
-    )
-    const listed = JSON.parse(error?.slice(error.indexOf("[{")) ?? "[]") as Array<{
-      id: string
-      state: string
-    }>
-    expect(listed.map(({ id, state }) => [id, state])).toEqual([
-      ["1000", "ACTIVE"],
-      ["2000", "COMPLETED"],
-    ])
-  })
-
   it("takes the most recently started match with latest, from one search of 11", async () => {
     const searchInstances = vi.fn(worldRuntime().searchInstances.bind(worldRuntime()))
     const { inspect } = serverOver({ searchInstances })
@@ -161,50 +136,5 @@ describe("engine_inspect_process_instance on a cluster: its reads", () => {
     expect(await inspect({ processInstanceId: "2251799813685400" })).toEqual({
       error: "[unreachable] The cluster does not answer.",
     })
-  })
-
-  it("reads the texts of the incidents shown whose rows lack them, the oldest 10, and none where they hold them", async () => {
-    const world = worldRuntime()
-    const detail = await world.getInstanceDetail(InstanceId("fake-ORD-1002"))
-    const [incident] = detail?.incidents ?? []
-    const incidents = Array.from({ length: 12 }, (_, n) => ({
-      ...incident,
-      id: `${incident.id}-${String(n).padStart(2, "0")}` as typeof incident.id,
-      createdAt: IsoTimestamp(new Date(Date.UTC(2026, 10, 1, 0, 0, n)).toISOString()),
-      details: n === 1 ? incident.details : undefined,
-    }))
-    const getIncidentDetails = vi.fn<ProcessRuntime["getIncidentDetails"]>(() =>
-      Promise.resolve({
-        kind: "stacktrace" as const,
-        text: "x.Failed: charge\nCaused by: x.Read: whole",
-        truncated: false,
-        rootCause: "Read: whole",
-      }),
-    )
-    const { inspect } = serverOver({
-      getInstanceDetail: () => Promise.resolve(detail && { ...detail, incidents }),
-      getIncidentDetails,
-    })
-    const view = await inspect({ processInstanceId: "2251799813685400" })
-    expect(getIncidentDetails.mock.calls.map(([id]) => String(id).slice(-2))).toEqual([
-      "00",
-      "02",
-      "03",
-      "04",
-      "05",
-      "06",
-      "07",
-      "08",
-      "09",
-    ])
-    const shown = view.incidents as Array<{ message: string; rootCause?: string }>
-    expect(shown.map(({ rootCause }) => rootCause)).toEqual([
-      "Read: whole",
-      incident?.details?.rootCause,
-      ...Array.from({ length: 8 }, () => "Read: whole"),
-    ])
-    // The message stays the row's: a text read whole says its root cause and, asked, the rest.
-    expect(new Set(shown.map(({ message }) => message))).toEqual(new Set([incident?.message]))
-    expect(view.truncated).toEqual(["incidents: 10 of 12 shown"])
   })
 })

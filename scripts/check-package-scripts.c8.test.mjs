@@ -11,8 +11,8 @@ import { MUTATED_PACKAGES, checkStrykerConfig } from "./check-package-scripts.mj
  * under the owner's delegation for Camunda 8 work): its rules alone, as the reason in
  * MUTATED_PACKAGES says, a cluster's status among them since it moved there from the engine
  * module (#841, J1), each process's jobs without retries in it since they came (#841, J5), and
- * the search of the open user tasks since it came (#841, U0), and the rule of a write since it
- * came (#842, S1).
+ * the search of the open user tasks since it came (#841, U0), the rule of a write since it came
+ * (#842, S1), and an instance's selection and inspection since they moved there (#963).
  * check-package-scripts.test.mjs holds the map's order and the other packages' configs.
  */
 
@@ -42,19 +42,23 @@ describe("c8-core's mutation testing", () => {
         "contract, #841 U0, under the same delegation, since every surface's task counts will " +
         "read through it), the rule of a write (src/writing: one write sent once, its " +
         "failure's kind and whether it may have applied, added 2026-12-08 with #842 S1 under " +
-        "the same delegation, since every cluster write of a surface sends through it) and the " +
-        "failure kinds are mutated, not the REST client, the other readers or src/testing",
+        "the same delegation, since every cluster write of a surface sends through it), an " +
+        "instance's selection and inspection (src/selection, src/inspection, added 2026-12-30 " +
+        "when they moved there from the engine module, #963, since a wrong selection inspects " +
+        "another instance on every surface) and the failure kinds are mutated, not the REST client, the other readers or src/testing",
     )
   })
 
-  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the task search, the status, the write rule and the failure kinds, never src/testing, as its reason says", () => {
+  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the task search, the selection and inspection of an instance, the status, the write rule and the failure kinds, never src/testing, as its reason says", () => {
     assert.deepEqual(config.mutate, [
+      "src/inspection/**/*.ts",
       "src/mapping/**/*.ts",
       "src/reading/instance-filters.ts",
       "src/reading/one-call-client.ts",
       "src/reading/shared-reads.ts",
       "src/reading/task-search.ts",
       "src/reading/version-floor.ts",
+      "src/selection/**/*.ts",
       "src/status/**/*.ts",
       "src/writing/**/*.ts",
       "src/c8-failures.ts",

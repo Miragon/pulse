@@ -1,5 +1,12 @@
 export { C8Failures, type C8Words, type C8WordsOf } from "./c8-failures.js"
 export { C8Runtime, type C8RuntimeOptions } from "./c8-runtime.js"
+export { ClusterInspection, type ClusterInspectionAsk } from "./inspection/cluster-inspection.js"
+export type { ClusterInspectionView } from "./inspection/inspection-view.js"
+export {
+  type ClusterValue,
+  type ClusterValueOptions,
+  ClusterValues,
+} from "./inspection/cluster-values.js"
 export { IncidentTypes } from "./mapping/incident-types.js"
 export { Keys } from "./mapping/keys.js"
 export type { ClusterProcesses } from "./model/cluster-processes.js"
@@ -11,6 +18,7 @@ export type {
   ScannedPage,
 } from "./model/scanned-incidents.js"
 export { PageCursors } from "./mapping/page-cursors.js"
+export { type InstanceStateWord, StateWords } from "./mapping/state-words.js"
 export type {
   CamundaAnsweredFailure,
   CamundaFailure,
@@ -23,6 +31,11 @@ export type {
 export type { CamundaTransport, CamundaWriteMethod } from "./port/camunda-transport.js"
 export type { CurrentCall } from "./port/current-call.js"
 export { type CamundaClient, RestCamundaClient, UnexpectedAnswerError } from "./rest/index.js"
+export {
+  type InstanceSelected,
+  InstanceSelection,
+  type InstanceSelectionAsk,
+} from "./selection/instance-selection.js"
 export {
   type ClusterJudgement,
   type ClusterJudgementInput,

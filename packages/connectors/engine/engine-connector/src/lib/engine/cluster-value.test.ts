@@ -7,9 +7,8 @@
 
 import { describe, expect, it } from "vitest"
 import { InstanceId, type InstanceDetail, type Variable } from "@miragon/pulse-engine-core"
-import { worldRuntime } from "./cluster-incidents.test-support.js"
-import { clusterInspectView } from "./cluster-inspect-view.js"
-import { clusterValueOf } from "./cluster-variable-value.js"
+import { worldRuntime } from "../../data/cluster-incidents.test-support.js"
+import { clusterInspectView, clusterValueOf } from "./cluster-inspection.js"
 
 const BEYOND_2_53 = "9007199254740993"
 const ORDER = `{"orderId":${BEYOND_2_53},"lines":[{"qty":2}]}`
@@ -64,10 +63,7 @@ describe("a cluster's instance inspected", () => {
     )
     if (detail === undefined) throw new Error("no fake-ORD-1002 in the kit's world")
     const variables = [stored("ledger", BEYOND_2_53), stored("ref", `"${BEYOND_2_53}"`)]
-    const view = clusterInspectView(
-      { ...detail, variables },
-      { variables: true, history: false, stacktrace: false },
-    )
+    const view = clusterInspectView({ ...detail, variables }, { includeVariables: true })
 
     expect(view.variables).toStrictEqual({
       ledger: { value: BEYOND_2_53, valueJson: BEYOND_2_53 },

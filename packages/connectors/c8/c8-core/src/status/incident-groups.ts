@@ -1,4 +1,5 @@
 import { IncidentCauses, RootCauses } from "@miragon/pulse-engine-core"
+import { IncidentTexts } from "../mapping/incident-texts.js"
 import type { ScannedIncident } from "../model/scanned-incidents.js"
 import { TextOrder } from "./text-order.js"
 
@@ -20,12 +21,8 @@ type Members = [ScannedIncident, ...ScannedIncident[]]
 export class IncidentGroups {
   static readonly LISTED_INSTANCES = 3
 
-  static flat(message: string): string {
-    return message.replace(/\s+/g, " ").trim()
-  }
-
   static causeOf(group: ClusterIncidentGroup): string {
-    return group.rootCause ?? IncidentGroups.flat(group.message)
+    return group.rootCause ?? IncidentTexts.flat(group.message)
   }
 
   static of(
@@ -78,7 +75,7 @@ export class IncidentGroups {
       firstAt: members.reduce((_, member) => member).createdAt,
       lastAt: newest.createdAt,
       processInstanceIds: instances.slice(0, IncidentGroups.LISTED_INSTANCES),
-      ...(rootCause === undefined || rootCause === IncidentGroups.flat(message)
+      ...(rootCause === undefined || rootCause === IncidentTexts.flat(message)
         ? {}
         : { rootCause }),
     }
