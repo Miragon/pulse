@@ -85,14 +85,14 @@ read `engineMessage` and fix the cause instead of retrying. A query value the en
 
 `pulse` never follows redirects: a write redirected to a login page must not look successful,
 and credential headers must not travel to another host. A 3xx answer is the error `HTTP_REDIRECT`
-naming the target; point `--url` at the REST API root itself (e.g. `https://`).
+naming the target; point `--url` at the REST API root (e.g. `https://`).
 
 Each command names the APIs it runs on. On an engine of another API it fails with
 `DIALECT_NOT_SERVED` before it reads stdin or sends a request: on a
-[Camunda 8 cluster](engines.md#camunda-8) only `ping`, `status`, `auth` and the commands that
-read no engine run, and `status --fail-on` fails with `CHECK_FAILED` (exit 9) where the cluster
+[Camunda 8 cluster](engines.md#camunda-8) only `ping`, `status`, `inspect`, `auth` and the commands
+that read no engine run, and `status --fail-on` fails with `CHECK_FAILED` (exit 9) where the cluster
 lists no process to the login. A failed read of a cluster exits as on Camunda 7;
 a cluster below 8.9 or without secondary storage, an answer of another shape and a read past 10,000
-rows are `CONFIG` (exit 3), but for a status, which lists the processes it read
-(`definitionsAtLeast`). When the token endpoint of its client credentials refuses the client,
-the run exits 4 (`UNAUTHORIZED`); a refused scope or grant is `CONFIG`.
+rows are `CONFIG` (exit 3), but for a status (`definitionsAtLeast`) and the path of `inspect`
+(`truncated`), which list what they read. Client credentials the token endpoint refuses exit 4
+(`UNAUTHORIZED`); a refused scope or grant is `CONFIG`.

@@ -11,3 +11,13 @@ export function failure(action: () => unknown): PulseCliError {
   }
   throw new Error("expected an PulseCliError")
 }
+
+/** The CLI's error `promise` rejects with; an Error when it resolves. */
+export async function rejected(promise: Promise<unknown>): Promise<PulseCliError> {
+  const settled = await promise.then(
+    () => undefined,
+    (error: unknown) => error,
+  )
+  if (settled instanceof PulseCliError) return settled
+  throw new Error("expected a PulseCliError", { cause: settled })
+}

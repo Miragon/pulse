@@ -5,7 +5,7 @@
  * the Zeebe diagrams of c8-core's world/, as the MCP server's Camunda 8 suite and the recording of
  * c8-core's status engine seed it. Once the cluster exported the world's jobs without retries and
  * open user tasks that the recording counts, camunda8/reads.ts runs `pulse ping`, `pulse status`
- * held to the recording and a refused command, signed in as the reader of the leg. With OIDC a
+ * and `pulse inspect` held to the recordings and a refused command, signed in as the reader of the leg. With OIDC a
  * person, alice, first logs in with `pulse auth login` (camunda8/person.ts), so the reads run as
  * her too, and then her session renews and ends.
  *

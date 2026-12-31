@@ -5,11 +5,10 @@
  * (c8-cluster-world.ts) with one process, the order, its statistics and one open incident at its
  * charge, an input mapping that failed, of no job. Its instance is the world's, its key beyond
  * 2^53 like the incident's and the incident's version's, which the cluster answers by its key
- * (`incidentWorld`) or with its 404 `NOT_FOUND` (`incidentOfAVersionGone`). The loopback engine
- * records no body, so a search is answered by its path: the order's incident counts once in each
- * incident search, and no job or user task is open. Beside them, a cluster past 10,000 processes
- * with running instances as a status reads it (`pastTheCapForStatus`), for the shared case whose
- * answers stop the processes' statistics there.
+ * (`incidentWorld`) or with its 404 `NOT_FOUND` (`incidentOfAVersionGone`). A search is answered by
+ * its path alone: the order's incident counts once in each incident search, and no job or user task
+ * is open. Beside them, a cluster past 10,000 processes with running instances as a status reads it
+ * (`pastTheCapForStatus`), for the shared case whose answers stop the processes' statistics there.
  */
 
 import { clusterWorld, INSTANCE_KEY, problemOf } from "./c8-cluster-world.js"
@@ -80,16 +79,30 @@ export const incidentWorld: EngineAnswer = (request) => {
   return items === undefined ? clusterWorld(request) : pageOf(items)
 }
 
-/** The same world, which answers the incident's version with its 404 `NOT_FOUND`. */
-export const incidentOfAVersionGone: EngineAnswer = (request) =>
-  request.target === VERSION_PATH
-    ? problemOf(
-        404,
-        "NOT_FOUND",
-        `Process definition with key '${VERSION_KEY}' not found`,
-        request.target,
-      )
-    : incidentWorld(request)
+/** The order waiting at its job (clusterWorld) with an open incident that says `errorMessage`. */
+export const incidentSaying =
+  (errorMessage: string): EngineAnswer =>
+  (request) =>
+    request.target === "/v2/incidents/search"
+      ? pageOf([{ ...INCIDENT, errorMessage }])
+      : clusterWorld(request)
+
+/** The key of an instance the cluster lacks, beyond 2^53. */
+export const UNKNOWN_INSTANCE = "9007199254749999"
+
+/** What the world lacks, in the cluster's words by the path of each. */
+const LACKED: Readonly<Partial<Record<string, string>>> = {
+  [VERSION_PATH]: `Process definition with key '${VERSION_KEY}' not found`,
+  [`/v2/process-instances/${UNKNOWN_INSTANCE}`]: `Process Instance with key '${UNKNOWN_INSTANCE}' not found`,
+}
+
+/** The same world, which answers the incident's version, and an instance, with 404 `NOT_FOUND`. */
+export const incidentOfAVersionGone: EngineAnswer = (request) => {
+  const lacked = LACKED[request.target]
+  return lacked === undefined
+    ? incidentWorld(request)
+    : problemOf(404, "NOT_FOUND", lacked, request.target)
+}
 
 const STATISTICS_PATH = "/v2/process-definitions/statistics/process-instances"
 const BY_VERSION = "/v2/process-definitions/statistics/process-instances-by-version"

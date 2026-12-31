@@ -1,0 +1,35 @@
+{
+  "argv": [
+    "inspect",
+    "--flavor",
+    "camunda8",
+    "2251799813685367",
+    "--history",
+    "--stacktrace"
+  ],
+  "exitCode": 0,
+  "sent": [
+    "GET /v2/process-instances/2251799813685367",
+    "GET /v2/topology",
+    "POST /v2/element-instances/search {\"filter\":{\"processInstanceKey\":\"2251799813685367\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"ASC\"},{\"field\":\"elementInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":500}}",
+    "POST /v2/element-instances/search {\"filter\":{\"processInstanceKey\":\"2251799813685367\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"elementInstanceKey\",\"order\":\"DESC\"}],\"page\":{\"limit\":500}}",
+    "POST /v2/element-instances/search {\"filter\":{\"processInstanceKey\":\"2251799813685373\",\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"ASC\"},{\"field\":\"elementInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":500}}",
+    "POST /v2/incidents/search {\"filter\":{\"processInstanceKey\":{\"$in\":[\"2251799813685367\",\"2251799813685373\"]},\"state\":\"ACTIVE\"},\"sort\":[{\"field\":\"creationTime\",\"order\":\"DESC\"},{\"field\":\"incidentKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":200}}",
+    "POST /v2/jobs/search {\"filter\":{\"processInstanceKey\":\"2251799813685367\",\"elementInstanceKey\":{\"$in\":[\"2251799813685367\",\"2251799813685372\"]}},\"page\":{\"limit\":500}}",
+    "POST /v2/jobs/search {\"filter\":{\"processInstanceKey\":\"2251799813685373\",\"elementInstanceKey\":{\"$in\":[\"2251799813685373\",\"2251799813685377\"]}},\"page\":{\"limit\":500}}",
+    "POST /v2/message-subscriptions/search {\"filter\":{\"processInstanceKey\":\"2251799813685367\",\"messageSubscriptionState\":{\"$in\":[\"CREATED\",\"MIGRATED\"]}},\"sort\":[{\"field\":\"messageSubscriptionKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":500}}",
+    "POST /v2/message-subscriptions/search {\"filter\":{\"processInstanceKey\":\"2251799813685373\",\"messageSubscriptionState\":{\"$in\":[\"CREATED\",\"MIGRATED\"]}},\"sort\":[{\"field\":\"messageSubscriptionKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":500}}",
+    "POST /v2/process-instances/search {\"filter\":{\"parentProcessInstanceKey\":{\"$in\":[\"2251799813685367\"]}},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"processInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":51}}",
+    "POST /v2/process-instances/search {\"filter\":{\"parentProcessInstanceKey\":{\"$in\":[\"2251799813685373\"]}},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"processInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":50}}",
+    "POST /v2/user-tasks/search {\"filter\":{\"processInstanceKey\":\"2251799813685367\",\"state\":{\"$in\":[\"CREATING\",\"CREATED\",\"ASSIGNING\",\"UPDATING\",\"COMPLETING\",\"CANCELING\"]}},\"page\":{\"limit\":500}}",
+    "POST /v2/user-tasks/search {\"filter\":{\"processInstanceKey\":\"2251799813685373\",\"state\":{\"$in\":[\"CREATING\",\"CREATED\",\"ASSIGNING\",\"UPDATING\",\"COMPLETING\",\"CANCELING\"]}},\"page\":{\"limit\":500}}",
+    "POST /v2/variables/search {\"filter\":{\"processInstanceKey\":{\"$in\":[\"2251799813685367\"]}},\"page\":{\"limit\":1000}}"
+  ],
+  "stderrLines": [
+    ""
+  ],
+  "stdoutLines": [
+    "{\"id\":\"2251799813685367\",\"businessKey\":\"DSP-3001\",\"definition\":{\"key\":\"pulse-dispatch\",\"version\":1,\"name\":\"Dispatch order\",\"id\":\"2251799813685328\"},\"state\":\"ACTIVE\",\"startTime\":\"2026-12-15T22:29:29.731Z\",\"waitingAt\":[{\"processInstanceId\":\"2251799813685373\",\"activityId\":\"Activity_RenderLabel\",\"activityName\":\"Render label\",\"activityType\":null,\"since\":\"2026-12-15T22:29:29.731Z\",\"incidentId\":\"2251799813685382\",\"kind\":\"workerTask\",\"jobId\":null,\"taskType\":\"render-label\",\"retries\":0}],\"incidents\":[{\"id\":\"2251799813685382\",\"type\":\"JOB_NO_RETRIES\",\"activityId\":\"Activity_RenderLabel\",\"processInstanceId\":\"2251799813685373\",\"message\":\"java.lang.IllegalStateException: the worker failed\",\"rootCause\":\"ConnectException: the card gateway is unreachable\",\"jobId\":\"2251799813685378\",\"since\":\"2026-12-15T22:29:30.205Z\",\"stacktrace\":[\"java.lang.IllegalStateException: the worker failed\",\"\\tat io.miragon.shop.Worker.handle(Worker.java:42)\",\"Caused by: java.net.ConnectException: the card gateway is unreachable\",\"\\tat io.miragon.shop.Gateway.connect(Gateway.java:7)\"]}],\"children\":[{\"id\":\"2251799813685373\",\"parentId\":\"2251799813685367\",\"key\":\"pulse-label\",\"state\":\"ACTIVE\"}],\"variables\":{\"orderId\":\"ORD-1001\"},\"timeline\":[{\"activityId\":\"Event_DispatchRequested\",\"activityName\":\"Dispatch requested\",\"activityType\":null,\"startTime\":\"2026-12-15T22:29:29.731Z\",\"endTime\":\"2026-12-15T22:29:29.731Z\",\"durationMs\":0},{\"activityId\":\"Activity_PrintShippingLabel\",\"activityName\":\"Print shipping label\",\"activityType\":null,\"startTime\":\"2026-12-15T22:29:29.731Z\"}],\"unread\":[\"waitingAt.activityType\",\"waitingAt.jobId\",\"timeline.activityType\",\"timeline.calledProcessInstanceId\"],\"next\":[]}",
+    ""
+  ]
+}

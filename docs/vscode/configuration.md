@@ -55,8 +55,8 @@ its full path, like the CLI, and the Engines view says so. Without any profile i
 on `localhost:8080`. A file Pulse can't read, a missing file `PULSE_CLI_CONFIG` names, or a folder
 that holds the project file only under its former name, `.pulse-cli.json`, shows as a problem and
 lists no engine, not even that one. The CLI up to 0.27 refuses a whole file with a `camunda8`
-profile, up to 0.36 that profile, and a newer one reads its cluster with `pulse ping` and
-`pulse status` alone.
+profile, up to 0.36 that profile, and a newer one
+[reads its cluster](../cli/engines.md#camunda-8).
 
 _Pulse: Add Engine…_ (the `+` of the Engines view) adds a [Camunda 8](./camunda8.md#a-profile)
 cluster to `.pulse.json` step by step, and for the Camunda 7 family opens _Pulse: Configure Engines_

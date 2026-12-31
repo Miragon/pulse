@@ -3,7 +3,9 @@
  * the topology, the url as the profile names it, which holds no password to mask since the CLI
  * refuses a url with one, the latency, the sign-in) and `pulse status` as JSON, of the whole cluster
  * and of the processes the recording names, each held to what it prints over c8-core's recording of
- * the same world (status-form.ts). Then a command of the Camunda 7 REST API alone, refused with
+ * the same world (status-form.ts), and `pulse inspect` of the instance that waits in one it called,
+ * by its business key, which the called one carries too, held to the recording (inspect-form.ts),
+ * by its key and as its process's latest, of an ended instance, and of none. Then a command of the Camunda 7 REST API alone, refused with
  * DIALECT_NOT_SERVED before anything reaches the cluster: the tripwire in front of it sees no
  * request, and the run's trace names none, a token request neither, while `pulse ping` through the
  * same tripwire is seen.
@@ -13,6 +15,7 @@ import { describe, expect, it } from "vitest"
 import { C8_STATUS_ENGINE } from "@miragon/pulse-c8-core/testing"
 import { expectError, expectSuccess } from "../support/expect.js"
 import { SENT_REQUEST } from "../support/trace.js"
+import { instanceFormOf, recordedInspection } from "./inspect-form.js"
 import { formOf, runProblems } from "./status-form.js"
 import type { ClusterSuite, CliLogin } from "./suite.js"
 
@@ -33,6 +36,42 @@ function loginOf(suite: ClusterSuite, profile: string): CliLogin {
   const login = suite.logins.find((candidate) => candidate.profile === profile)
   if (login === undefined) throw new Error(`the leg signs in by no profile ${profile}`)
   return login
+}
+
+interface Inspected {
+  readonly id: string
+  readonly businessKey: string
+  readonly state: string
+}
+
+/** What `pulse inspect` prints with `args`, the profile that signs in among them. */
+async function inspected(suite: ClusterSuite, args: readonly string[]): Promise<Inspected> {
+  return expectSuccess(await suite.cli(["inspect", ...args])).json<Inspected>()
+}
+
+function registerInspections(suite: () => ClusterSuite, selected: readonly string[]): void {
+  it("pulse inspect prints DSP-3001 as over the recording, by its business key, key and process", async () => {
+    const whole = ["--history", "--stacktrace", ...selected]
+    const view = await inspected(suite(), ["--business-key", "DSP-3001", ...whole])
+    expect(instanceFormOf(view)).toEqual(instanceFormOf(recordedInspection()))
+    expect(await inspected(suite(), [view.id, ...whole])).toEqual(view)
+    const latest = ["--process-definition-key", "pulse-dispatch", "--latest"]
+    expect(await inspected(suite(), [...latest, ...whole])).toEqual(view)
+  })
+
+  it("pulse inspect prints an ended instance with the next step, and knows none of another key", async () => {
+    const ended = await inspected(suite(), ["--business-key", "ORD-1003", ...selected])
+    expect(ended).toMatchObject({
+      state: "COMPLETED",
+      waitingAt: [],
+      next: [`pulse inspect ${ended.id} --history`],
+    })
+    expect(ended).not.toHaveProperty("children")
+    const unknown = await suite().cli(["inspect", "2251799813600000", ...selected])
+    expect(expectError(unknown, "NOT_FOUND", 5).message).toBe(
+      "The cluster has no process instance 2251799813600000, running or ended",
+    )
+  })
 }
 
 function registerLogin(suite: () => ClusterSuite, profile: string): void {
@@ -63,6 +102,8 @@ function registerLogin(suite: () => ClusterSuite, profile: string): void {
       expect(formOf(status)).toEqual(formOf(recorded))
     },
   )
+
+  registerInspections(suite, selected)
 }
 
 /** Registers the reads of each of `profiles`, the leg's sign-ins, then the refusal. */

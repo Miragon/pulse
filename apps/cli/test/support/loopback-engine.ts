@@ -18,6 +18,8 @@ export interface SentRequest {
   /** The request target as it reached the socket: `/engine-rest//x` stays `/engine-rest//x`. */
   readonly target: string
   readonly authorization?: string
+  /** The body as sent, which a cluster's search carries; absent for none. */
+  readonly body?: string
 }
 
 export interface EngineReply {
@@ -60,6 +62,13 @@ function reply(res: ServerResponse, answer: EngineReply | undefined): void {
   const contentType = answer?.contentType ?? (body === undefined ? undefined : "application/json")
   res.writeHead(status, "", { ...(contentType ? { "Content-Type": contentType } : {}), ...headers })
   res.end(raw ?? (body === undefined ? undefined : JSON.stringify(body)))
+}
+
+/** The body of `req` once it is read, as part of the request recorded. */
+async function bodyOf(req: IncomingMessage): Promise<Pick<SentRequest, "body">> {
+  const chunks: Buffer[] = []
+  for await (const chunk of req) chunks.push(chunk as Buffer)
+  return chunks.length === 0 ? {} : { body: Buffer.concat(chunks).toString("utf8") }
 }
 
 function recorded(req: IncomingMessage): SentRequest {
@@ -142,10 +151,9 @@ function handler(answer: EngineAnswer, requests: SentRequest[], gate: Barrier) {
     const request = recorded(req)
     requests.push(request)
     const round = gate.arrive()
-    req.resume()
-    req.on("end", () => {
+    void bodyOf(req).then((body) => {
       gate.answer(round, () => {
-        reply(res, answer(request))
+        reply(res, answer({ ...request, ...body }))
       })
     })
   }

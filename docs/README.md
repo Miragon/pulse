@@ -1,8 +1,7 @@
 # Pulse docs
 
 Pulse reaches your Camunda 7, CIB seven and Operaton engines from your AI chat, your browser, your
-terminal, VS Code and Orca; it also reads Camunda 8 in all of them, in the terminal its ping and
-status.
+terminal, VS Code and Orca; it also reads Camunda 8 in all of them.
 
 | Page                       | What it covers                                                           |
 | -------------------------- | ------------------------------------------------------------------------ |

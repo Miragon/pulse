@@ -7,5 +7,5 @@ max: 0
 arm: both
 ---
 
-Claude does not load the pulse-cli skill: the CLI reads a cluster's ping and status, but the
+Claude does not load the pulse-cli skill: the CLI reads a cluster's ping, status and instances, but the
 question asks about Operate.

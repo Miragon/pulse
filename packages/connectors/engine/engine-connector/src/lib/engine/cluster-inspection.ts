@@ -2,7 +2,7 @@
  * A Camunda 8 cluster's instance as c8-core selects and inspects it (#963), in the server's cuts:
  * the one selection by business key and process (`InstanceSelection`), the view with the keys of
  * Camunda 7's answer (`ClusterInspection`) and the one reading of a variable's value
- * (`ClusterValues`), so a second surface can answer alike. The server binds what differs per
+ * (`ClusterValues`), so `pulse inspect` answers alike. The server binds what differs per
  * surface: the lists' limits, which Camunda 7's answer has too, the cut of an incident's message
  * (`truncateMessage`), the condensed and bounded form of its whole text, and how a value's JSON is
  * read: an integer beyond 2^53 as its digits (`parseExactJson`), cut past 2,000 characters as every

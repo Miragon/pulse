@@ -13,7 +13,8 @@ it, for every read of a cluster: the boards, the web app's screens, the chat's c
 model's tools, for the judgement of a cluster's status, for an instance's inspection and for its
 writes:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
-published, and the Pulse CLI, which bundles it for `pulse ping` and `pulse status` on a cluster
+published, and the Pulse CLI, which bundles it for `pulse ping`, `pulse status` and `pulse inspect`
+on a cluster
 ([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact
 version and update all `@miragon/pulse-*` packages together.
 

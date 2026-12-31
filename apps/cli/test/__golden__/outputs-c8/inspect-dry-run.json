@@ -1,0 +1,20 @@
+{
+  "argv": [
+    "inspect",
+    "--flavor",
+    "camunda8",
+    "--business-key",
+    "DSP-3001",
+    "--dry-run"
+  ],
+  "exitCode": 0,
+  "sent": [],
+  "stderrLines": [
+    "Note: The other reads of the inspection follow from the answers: with filters the instance they select, then the instances it called, and of each its active elements, jobs, user tasks and message subscriptions (for any other wait the diagram of its definition), then the path, the variables and the open incidents.",
+    ""
+  ],
+  "stdoutLines": [
+    "{\"requests\":[{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\",\"headers\":{\"Accept\":\"application/json\"},\"curl\":\"curl 'http://127.0.0.1:<port>/v2/topology' -H 'Accept: application/json'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-instances/search\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\"},\"body\":{\"filter\":{\"endDate\":{\"$exists\":false},\"businessId\":\"DSP-3001\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"processInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":11}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/process-instances/search' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-raw '{\\\"filter\\\":{\\\"endDate\\\":{\\\"$exists\\\":false},\\\"businessId\\\":\\\"DSP-3001\\\"},\\\"sort\\\":[{\\\"field\\\":\\\"startDate\\\",\\\"order\\\":\\\"DESC\\\"},{\\\"field\\\":\\\"processInstanceKey\\\",\\\"order\\\":\\\"ASC\\\"}],\\\"page\\\":{\\\"limit\\\":11}}'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-instances/search\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\"},\"body\":{\"filter\":{\"endDate\":{\"$exists\":true},\"businessId\":\"DSP-3001\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"processInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":11}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/process-instances/search' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-raw '{\\\"filter\\\":{\\\"endDate\\\":{\\\"$exists\\\":true},\\\"businessId\\\":\\\"DSP-3001\\\"},\\\"sort\\\":[{\\\"field\\\":\\\"startDate\\\",\\\"order\\\":\\\"DESC\\\"},{\\\"field\\\":\\\"processInstanceKey\\\",\\\"order\\\":\\\"ASC\\\"}],\\\"page\\\":{\\\"limit\\\":11}}'\"}]}",
+    ""
+  ]
+}

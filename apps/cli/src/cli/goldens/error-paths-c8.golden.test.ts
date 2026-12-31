@@ -2,8 +2,8 @@
  * Error-path goldens of the CLI on a Camunda 8 cluster: the stderr line, the exit code and stdout
  * of `pulse ping` on a cluster (flavor camunda8) for each way a read of it can fail, and of
  * `pulse status` where its reads meet a case (a version by its key, keys beyond 2^53, searches,
- * statistics), byte for byte, with the requests the cluster saw, through `run` and the real
- * `fetch` against loopback clusters. A case of client credentials runs its probes as runs of one
+ * statistics), of `pulse inspect` for an instance the cluster lacks, byte for byte, with the
+ * requests the cluster saw, through `run` and the real `fetch` against loopback clusters. A case of client credentials runs its probes as runs of one
  * machine, which share the token directory, at the seconds they name (`atSecond`). The case names
  * and the cluster answers are test/support/error-cases-c8.ts's, a copy of the C8 adapter's, and,
  * for a status of an open incident, test/support/status-cases-c8.ts's;
@@ -49,6 +49,7 @@ import {
   incidentOfAVersionGone,
   incidentWorld,
   pastTheCapForStatus,
+  UNKNOWN_INSTANCE,
 } from "../../../test/support/status-cases-c8.js"
 import { run } from "../run.js"
 
@@ -90,6 +91,9 @@ const PING: Probe = { argv: ["ping"], round: 1 }
  * that fails the run is the same in every run.
  */
 const STATUS: Probe = { argv: ["status"], round: 1, later: [3], frozenClock: true }
+
+/** `pulse inspect` of an instance the cluster answers with its 404: the topology, then its read. */
+const INSPECT_UNKNOWN: Probe = { argv: ["inspect", UNKNOWN_INSTANCE], round: 1, later: [1] }
 
 /** The same command line for a person: the error as text instead of JSON. */
 const asTable = (probe: Probe): Probe => ({ ...probe, argv: [...probe.argv, "-o", "table"] })
@@ -141,7 +145,11 @@ const PINNED: readonly PinnedCase[] = [
     env: { ...BEARER, PULSE_CLI_TOKEN: "tok-demo-123" },
   },
   { name: "wrong-rest-root", cluster: at("", outsideV2), probes: [PING, asTable(PING)] },
-  { name: "missing-resource", cluster: restRoot(incidentOfAVersionGone), probes: [STATUS] },
+  {
+    name: "missing-resource",
+    cluster: restRoot(incidentOfAVersionGone),
+    probes: [STATUS, INSPECT_UNKNOWN],
+  },
   {
     name: "engine-text-echoes-secret-basic",
     cluster: restRoot(echoesSecrets),

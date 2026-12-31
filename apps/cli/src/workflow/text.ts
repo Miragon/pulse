@@ -97,12 +97,19 @@ function detail(wait: WaitState): string {
   }
 }
 
+/** The element of a wait, with the one a boundary event is attached to. */
+export function waitPlace(wait: {
+  readonly activityId: string
+  readonly attachedTo?: string
+}): string {
+  return wait.attachedTo === undefined
+    ? wait.activityId
+    : `${wait.activityId} (on ${wait.attachedTo})`
+}
+
 function waitRows(view: InstanceView) {
   return view.waitingAt.map((wait) => ({
-    ACTIVITY:
-      wait.attachedTo === undefined
-        ? wait.activityId
-        : `${wait.activityId} (on ${wait.attachedTo})`,
+    ACTIVITY: waitPlace(wait),
     KIND: wait.kind,
     ID: waitId(wait),
     DETAIL: detail(wait),
@@ -121,7 +128,10 @@ function variableRows(variables: Readonly<Record<string, unknown>>) {
   })
 }
 
-function timelineNote(entry: TimelineEntry): string {
+/** A step of the path of either dialect: a cluster gives no type of its element. */
+type TimelineRow = Omit<TimelineEntry, "activityType"> & { readonly activityType: string | null }
+
+function timelineNote(entry: TimelineRow): string {
   const notes = [
     ...(entry.canceled === true ? ["canceled"] : []),
     ...(entry.incidents ?? []).map(
@@ -132,7 +142,7 @@ function timelineNote(entry: TimelineEntry): string {
   return notes.join("; ")
 }
 
-function timelineRows(timeline: readonly TimelineEntry[]) {
+export function timelineRows(timeline: readonly TimelineRow[]) {
   return timeline.map((entry, index) => ({
     "#": index + 1,
     ACTIVITY: entry.activityId,
@@ -144,7 +154,7 @@ function timelineRows(timeline: readonly TimelineEntry[]) {
 }
 
 /** `--stacktrace`: the lines of each incident below a title (tabs and control characters cleaned). */
-function stacktraceLines(view: InstanceView): string[] {
+export function stacktraceLines(view: Pick<InstanceView, "incidents">): string[] {
   return view.incidents.flatMap((incident) =>
     incident.stacktrace === undefined || incident.stacktrace.length === 0
       ? []
@@ -156,9 +166,22 @@ function stacktraceLines(view: InstanceView): string[] {
   )
 }
 
-function definitionText(view: InstanceView): string {
+export function definitionText(view: Pick<InstanceView, "definition">): string {
   const { key, version, name } = view.definition
   return `${key}${version === undefined ? "" : ` v${version}`}${name === undefined ? "" : ` (${name})`}`
+}
+
+export function incidentTable(view: Pick<InstanceView, "incidents">): SectionTable {
+  return {
+    title: "Incidents:",
+    columns: ["TYPE", "ACTIVITY", "ROOT CAUSE", "INSTANCE"],
+    rows: view.incidents.map((incident) => ({
+      TYPE: incident.type,
+      ACTIVITY: incident.activityId,
+      "ROOT CAUSE": incident.rootCause ?? incident.message ?? "",
+      INSTANCE: incident.processInstanceId ?? "",
+    })),
+  }
 }
 
 function sections(view: InstanceView, maxWidth: number): string[] {
@@ -169,16 +192,7 @@ function sections(view: InstanceView, maxWidth: number): string[] {
       rows: waitRows(view),
       fixed: ["ID"],
     },
-    {
-      title: "Incidents:",
-      columns: ["TYPE", "ACTIVITY", "ROOT CAUSE", "INSTANCE"],
-      rows: view.incidents.map((incident) => ({
-        TYPE: incident.type,
-        ACTIVITY: incident.activityId,
-        "ROOT CAUSE": incident.rootCause ?? incident.message ?? "",
-        INSTANCE: incident.processInstanceId ?? "",
-      })),
-    },
+    incidentTable(view),
     {
       title: "Called instances:",
       columns: ["ID", "KEY", "VERSION", "STATE", "PARENT"],

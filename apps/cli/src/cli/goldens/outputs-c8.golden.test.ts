@@ -1,20 +1,24 @@
 /**
- * Output goldens of `pulse status` on a Camunda 8 cluster (#841 L4): what it prints as JSON and as
- * a table, byte for byte, its exit code and the requests the cluster saw (each search with its
- * body), through `run` and the real `fetch`: over c8-core's recorded status engine
- * (`C8_STATUS_ENGINE`) at its instant, of the whole cluster, of the processes the recording names
- * with `--fail-on warning` (exit 9 after the view), and its `--dry-run` with Basic auth, which
- * sends nothing; and over the cluster world of the error-path goldens (c8-cluster-world.ts), which
- * lists no process, so there is no status and `--fail-on` fails closed (exit 9). Camunda 7's
- * goldens stay in outputs/. A new recording (`pnpm record:c8-status`) moves the first three, the
- * dry-run reading none of its answers: intended change through
+ * Output goldens of `pulse status` (#841 L4) and `pulse inspect` (#963) on a Camunda 8 cluster:
+ * what each prints as JSON and as a table, byte for byte, its exit code and the requests the
+ * cluster saw (each search with its body), through `run` and the real `fetch`. The status: over
+ * c8-core's recorded status engine (`C8_STATUS_ENGINE`) at its instant, of the whole cluster, of
+ * the processes the recording names with `--fail-on warning` (exit 9 after the view), and its
+ * `--dry-run` with Basic auth, which sends nothing; and over the cluster world of the error-path
+ * goldens (c8-cluster-world.ts), which lists no process, so there is no status and `--fail-on` fails
+ * closed (exit 9). The inspection: over c8-core's recorded screen engine (`C8_SCREEN_ENGINE`), of
+ * DSP-3001, which waits in the instance it called, whole and as a table, and its `--dry-run` by
+ * filters; and the refusal of a business key two instances carry (exit 2). Camunda 7's goldens stay
+ * in outputs/. A new recording (`pnpm record:c8-status`, `pnpm record:c8-screens`) moves what is read
+ * over it, a dry-run reading none of its answers: intended change through
  * `pnpm --fail-if-no-match --filter @miragon/pulse-cli golden:update` (refused in CI).
  */
 
 import { afterEach, beforeAll, describe, it, vi } from "vitest"
-import { C8_STATUS_ENGINE } from "@miragon/pulse-c8-core/testing"
+import { C8_SCREEN_ENGINE, C8_STATUS_ENGINE } from "@miragon/pulse-c8-core/testing"
 import { type RecordedEngine, startRecordedEngine } from "@miragon/pulse-http/testing/loopback"
 import { clusterWorld } from "../../../test/support/c8-cluster-world.js"
+import { instancesWorld } from "../../../test/support/cluster-inspection.js"
 import { execute, fakeRuntime } from "../../../test/support/fake-runtime.js"
 import { assertGolden, linesOf } from "../../../test/support/golden.js"
 import { startEngine, withoutPorts } from "../../../test/support/loopback-engine.js"
@@ -35,6 +39,15 @@ const RECORDED: Readonly<Record<string, readonly string[]>> = {
     "warning",
   ],
   "status-dry-run": ["status", ...C8, "--dry-run", "--auth", "basic", "--auth-user", "demo"],
+}
+
+/** DSP-3001, which waits at its call activity for the incident of the instance it called. */
+const DISPATCH = (C8_SCREEN_ENGINE.expected.instance as { instance: { id: string } }).instance.id
+
+const INSPECTED: Readonly<Record<string, readonly string[]>> = {
+  inspect: ["inspect", ...C8, DISPATCH, "--history", "--stacktrace"],
+  "inspect-table": ["inspect", ...C8, DISPATCH, "--history", "--stacktrace", "-o", "table"],
+  "inspect-dry-run": ["inspect", ...C8, "--business-key", "DSP-3001", "--dry-run"],
 }
 
 /** What the cluster saw, sorted: a status starts its reads in parallel. */
@@ -68,6 +81,34 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+})
+
+describe("what pulse inspect prints on a cluster", () => {
+  it.each(Object.entries(INSPECTED))("%s", async (name, argv) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(C8_SCREEN_ENGINE.asOf) })
+    const served = await startRecordedEngine(C8_SCREEN_ENGINE.answers)
+    try {
+      await golden(name, argv, served.origin, () => sentOf(served))
+    } finally {
+      await served.close()
+    }
+  })
+
+  it("inspect-ambiguous", async () => {
+    const two = [
+      { key: "20", businessId: "B-2", at: 0, ended: true },
+      { key: "21", businessId: "B-2", at: 5 },
+    ] as const
+    const cluster = await startEngine(instancesWorld(two))
+    try {
+      cluster.begin(0)
+      const argv = ["inspect", ...C8, "--business-key", "B-2", "--no-variables"]
+      const sent = () => cluster.requests.map(({ method, target }) => `${method} ${target}`).sort()
+      await golden("inspect-ambiguous", argv, cluster.origin, sent)
+    } finally {
+      await cluster.close()
+    }
+  })
 })
 
 describe("what pulse status prints on a cluster", () => {
