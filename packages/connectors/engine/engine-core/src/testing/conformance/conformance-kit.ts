@@ -24,6 +24,7 @@ import { INCIDENT_RETRY_LAWS, VARIABLE_CHANGE_LAWS } from "./laws/command-laws.j
 import { DEFINITION_LAWS } from "./laws/definition-laws.js"
 import { DETAIL_LAWS } from "./laws/detail-laws.js"
 import { DETAIL_LIST_LAWS } from "./laws/detail-list-laws.js"
+import { DETAIL_JOB_LAWS } from "./laws/detail-job-laws.js"
 import { DETAIL_TASK_LAWS } from "./laws/detail-task-laws.js"
 import { ENGINE_LAWS } from "./laws/engine-laws.js"
 import { INCIDENT_FILTER_LAWS } from "./laws/incident-filter-laws.js"
@@ -67,6 +68,7 @@ export class ConformanceKit {
       ...DETAIL_LAWS,
       ...DETAIL_LIST_LAWS,
       ...DETAIL_TASK_LAWS,
+      ...DETAIL_JOB_LAWS,
       ...INSTANCE_VARIABLE_LAWS,
       ...INCIDENT_LAWS,
       ...INCIDENT_FILTER_LAWS,

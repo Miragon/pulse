@@ -658,6 +658,7 @@ describe("the C7 runtime over recorded engine answers", () => {
         incidentId: "i1",
         kind: "asyncContinuation",
         retriesLeft: 0,
+        jobId: "j1",
       },
     ])
     expect(detail?.incidents).toEqual([

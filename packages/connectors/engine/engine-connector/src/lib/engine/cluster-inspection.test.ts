@@ -195,9 +195,13 @@ describe("a cluster's instance in the server's cuts", () => {
     expect(view.timeline?.some((step) => "calledProcessInstanceId" in step)).toBe(false)
     expect(view.unread).toEqual([
       "waitingAt.activityType",
-      "waitingAt.jobId",
+      "waitingAt.since",
+      "children.version",
+      "children.businessKey",
       "timeline.activityType",
+      "timeline.assignee",
       "timeline.calledProcessInstanceId",
+      "timeline.incidents",
     ])
     expect(view.truncated).toEqual([
       "waitingAt, children: the cluster read part of the tree's waits and called instances",

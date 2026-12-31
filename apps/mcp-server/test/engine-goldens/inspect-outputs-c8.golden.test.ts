@@ -16,7 +16,7 @@ import { MediumCluster } from "./medium-c8-world.js"
  * on a billing instance whose charge failed, with its variables and its path. Camunda 7's keys: the
  * cluster's state and wait words, the wait and the root incident in the instance it called, which
  * runs as its child, its own variables and the newest steps of its path; what only Camunda 7 reads
- * null and named in `unread`; and the requests the cluster and its token endpoint saw. Intended
+ * null or left out and named in `unread`; and the requests the cluster and its token endpoint saw. Intended
  * change: `pnpm --fail-if-no-match --filter @miragon/pulse-mcp-server golden:update`.
  */
 

@@ -13,15 +13,13 @@ import { InspectedIncidents, type IncidentWords } from "./inspected-incidents.js
 import { InspectedWaits } from "./inspected-waits.js"
 import type { ClusterInspectionView, InspectedHead, InspectedStep } from "./inspection-view.js"
 import { type MostRows, ShownRows } from "./shown-rows.js"
+import { UnreadKeys } from "./unread-keys.js"
 
 export interface ClusterInspectionAsk<Trace> extends IncidentWords<Trace> {
   readonly history?: boolean
   readonly variables?: ClusterValueOptions
   readonly most?: MostRows
 }
-
-const UNREAD_WAITS = ["waitingAt.activityType", "waitingAt.jobId"] as const
-const UNREAD_STEPS = ["timeline.activityType", "timeline.calledProcessInstanceId"] as const
 
 export class ClusterInspection {
   static of<Trace = never>(
@@ -37,7 +35,7 @@ export class ClusterInspection {
       "waitingAt, children: the cluster read part of the tree's waits and called instances",
     )
     shown.note(truncated.incidents, "incidents: the cluster holds more than it handed over")
-    const view = {
+    const parts = {
       ...ClusterInspection.headOf(instance),
       waitingAt: waits.map((wait) => InspectedWaits.of(wait, instance.id)),
       incidents: incidents.map((incident) => InspectedIncidents.of(incident, instance.id, asked)),
@@ -48,8 +46,8 @@ export class ClusterInspection {
         ? {}
         : { variables: ClusterInspection.variablesOf(detail, asked.variables, shown) }),
       ...(asked.history === true ? { timeline: ClusterInspection.timelineOf(detail, shown) } : {}),
-      unread: ClusterInspection.unreadOf(instance, asked.history === true),
     }
+    const view = { ...parts, unread: UnreadKeys.of(parts) }
     return shown.notes.length > 0 ? { ...view, truncated: shown.notes } : view
   }
 
@@ -72,14 +70,6 @@ export class ClusterInspection {
       }),
       ...(parentInstanceId === undefined ? {} : { parentId: parentInstanceId, rootId: null }),
     }
-  }
-
-  private static unreadOf({ parentInstanceId }: InstanceSummary, history: boolean): string[] {
-    return [
-      ...(parentInstanceId === undefined ? [] : ["rootId"]),
-      ...UNREAD_WAITS,
-      ...(history ? UNREAD_STEPS : []),
-    ]
   }
 
   private static variablesOf(

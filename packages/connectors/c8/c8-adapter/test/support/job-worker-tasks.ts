@@ -110,15 +110,14 @@ function placeOf(wait: WaitState) {
     : [wait.elementId, wait.kind]
 }
 
-async function holdTaskWaitLawOverTheRefundAlone(
+async function holdWaitLawsOverTheRefundAlone(
   runtime: C8Runtime,
   refund: InstanceId,
   definitionKey: string,
 ) {
-  const law = ConformanceKit.runtimeLaws().find(
-    ({ name }) => name === CASE.detailUserTaskNamesItsTask,
-  )
-  if (law === undefined) throw new Error("the kit holds no law of a user task wait's task")
+  const names: readonly string[] = [CASE.detailUserTaskNamesItsTask, CASE.detailWaitNamesItsJob]
+  const laws = ConformanceKit.runtimeLaws().filter(({ name }) => names.includes(name))
+  if (laws.length !== names.length) throw new Error("the kit lacks a law of a wait's task or job")
   const version = DefinitionId(definitionKey)
   const world: SeededWorld = {
     definitionIds: {
@@ -141,7 +140,7 @@ async function holdTaskWaitLawOverTheRefundAlone(
       bulkOperationId: BulkOperationId("0"),
     },
   }
-  await law.run({ runtime, unreachableRuntime: runtime, world })
+  for (const law of laws) await law.run({ runtime, unreachableRuntime: runtime, world })
 }
 
 async function namedTasksOf(runtime: C8Runtime, instanceId: InstanceId) {
@@ -303,6 +302,6 @@ export function registerJobWorkerTasks(clusterOf: ClusterOf): void {
       [RECORD, "string", "string", "undefined"],
     ])
     expect(waits).toEqual(byElement([...listed, ...ofJobs]))
-    await holdTaskWaitLawOverTheRefundAlone(runtime, waiting, definitionKey)
+    await holdWaitLawsOverTheRefundAlone(runtime, waiting, definitionKey)
   })
 }

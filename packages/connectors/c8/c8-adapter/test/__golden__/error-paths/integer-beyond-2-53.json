@@ -64,6 +64,7 @@
               "elementId": "Activity_ChargePayment",
               "elementName": "Charge payment",
               "instanceId": "9007199254740993",
+              "jobId": "9007199254741003",
               "kind": "workerTask",
               "retriesLeft": 3,
               "since": "2026-11-15T08:41:12.345Z",

@@ -62,13 +62,19 @@ describe("pulse inspect on a cluster by key", () => {
         {
           kind: "workerTask",
           activityId: "Activity_ChargePayment",
+          jobId: "9007199254741003",
           taskType: "charge-payment",
           retries: 3,
         },
       ],
       incidents: [],
       children: [],
-      unread: ["waitingAt.activityType", "waitingAt.jobId"],
+      unread: [
+        "waitingAt.activityType",
+        "waitingAt.workerId",
+        "waitingAt.lockExpirationTime",
+        "waitingAt.errorMessage",
+      ],
       next: [],
     })
     expect(result.stdout).toContain('"variables":{"big":9223372036854775807}')

@@ -5,7 +5,7 @@ import { aloneWaiting, detailWith, searchesOf } from "../../support/instance-tre
 import { element, job } from "../../support/rows.js"
 
 describe("the wait states of an instance at a job", () => {
-  test("take a listener job when the element has no job of its own, on a container too", async () => {
+  test("name their job, a listener job when the element has no job of its own, on a container too", async () => {
     const { reader } = detailWith(
       aloneWaiting({
         active: [
@@ -36,12 +36,14 @@ describe("the wait states of an instance at a job", () => {
         elementId: "Charge",
         kind: "workerTask",
         taskType: "audit-start",
+        jobId: "50",
         retriesLeft: 3,
       }),
       expect.objectContaining({
         elementId: "Ship",
         kind: "workerTask",
         taskType: "notify-end",
+        jobId: "51",
         retriesLeft: 0,
         incidentId: "8",
       }),
@@ -49,6 +51,7 @@ describe("the wait states of an instance at a job", () => {
         elementId: "Legacy",
         kind: "workerTask",
         taskType: "legacy",
+        jobId: "54",
         retriesLeft: 1,
       }),
     ])
@@ -80,6 +83,7 @@ describe("the wait states of an instance at a job", () => {
         elementId: "Agent",
         kind: "workerTask",
         taskType: "ai-agent",
+        jobId: "51",
         retriesLeft: 0,
         incidentId: "9",
       }),
@@ -148,6 +152,7 @@ describe("the wait states of an instance at a job", () => {
         elementName: "Order",
         kind: "workerTask",
         taskType: "audit",
+        jobId: "51",
         retriesLeft: 3,
         since: "2026-11-05T10:00:00.500Z",
       },
@@ -198,6 +203,7 @@ describe("the wait states of an instance at a job", () => {
         elementName: "Order",
         kind: "workerTask",
         taskType: "notify-end",
+        jobId: "60",
         retriesLeft: 0,
         incidentId: "9",
       },

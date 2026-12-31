@@ -303,7 +303,7 @@
               "      \"activityType\": null,",
               "      \"since\": \"2026-11-15T08:41:12.345Z\",",
               "      \"kind\": \"workerTask\",",
-              "      \"jobId\": null,",
+              "      \"jobId\": \"9007199254741003\",",
               "      \"taskType\": \"charge-payment\",",
               "      \"retries\": 3",
               "    }",
@@ -318,7 +318,9 @@
               "  },",
               "  \"unread\": [",
               "    \"waitingAt.activityType\",",
-              "    \"waitingAt.jobId\"",
+              "    \"waitingAt.workerId\",",
+              "    \"waitingAt.lockExpirationTime\",",
+              "    \"waitingAt.errorMessage\"",
               "  ]",
               "}"
             ],
@@ -340,7 +342,9 @@
           "state": "ACTIVE",
           "unread": [
             "waitingAt.activityType",
-            "waitingAt.jobId"
+            "waitingAt.workerId",
+            "waitingAt.lockExpirationTime",
+            "waitingAt.errorMessage"
           ],
           "variables": {
             "big": {
@@ -353,7 +357,7 @@
               "activityId": "Activity_ChargePayment",
               "activityName": "Charge payment",
               "activityType": null,
-              "jobId": null,
+              "jobId": "9007199254741003",
               "kind": "workerTask",
               "retries": 3,
               "since": "2026-11-15T08:41:12.345Z",

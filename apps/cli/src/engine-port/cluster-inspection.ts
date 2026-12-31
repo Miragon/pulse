@@ -28,7 +28,7 @@ export interface ClusterWait {
   readonly attachedTo?: string
   readonly since?: string
   readonly incidentId?: string
-  readonly jobId?: null
+  readonly jobId?: string | null
   readonly taskId?: string | null
   readonly assignee?: string
   readonly due?: string
@@ -72,8 +72,8 @@ interface ClusterStep {
 }
 
 /**
- * The instance in the keys of Camunda 7's view: `null` for what only Camunda 7 reads, each named in
- * `unread`, and every list the cluster read in part in `truncated`. An ended instance has no
+ * The instance in the keys of Camunda 7's view: what only Camunda 7 reads `null` or left out
+ * and named in `unread`, and every list the cluster read in part in `truncated`. An ended instance has no
  * `children`.
  */
 export interface ClusterInstanceData {

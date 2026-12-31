@@ -15,6 +15,7 @@ import {
   type InstanceDetail,
   InstanceId,
   type InstanceSummary,
+  JobId,
   TaskId,
   type WaitState,
 } from "@miragon/pulse-engine-core"
@@ -79,7 +80,8 @@ function waitBaseOf(wait: InspectedWait, inspectedInstanceId: string) {
 
 /**
  * `wait` of the inspected tree as the contract's wait state, a user task's named by its task with
- * that task's creation and priority from `tasks`; a kind it has no name for is `other`.
+ * that task's creation and priority from `tasks`, an async continuation's and a timer's by its job
+ * (an external task is none); a kind it has no name for is `other`.
  */
 function waitStateOf(
   wait: InspectedWait,
@@ -104,12 +106,18 @@ function waitStateOf(
         ...compact({ retriesLeft: wait.retries }),
       }
     case "asyncContinuation":
-      return { ...base, kind: "asyncContinuation", retriesLeft: wait.retries }
+      return {
+        ...base,
+        kind: "asyncContinuation",
+        retriesLeft: wait.retries,
+        jobId: JobId(wait.jobId),
+      }
     case "timer":
       return {
         ...base,
         kind: "timer",
         ...compact({ dueAt: optionalTimestampOf(wait.dueDate === "" ? undefined : wait.dueDate) }),
+        jobId: JobId(wait.jobId),
       }
     case "message":
       return { ...base, kind: "message", ...compact({ messageName: wait.eventName }) }

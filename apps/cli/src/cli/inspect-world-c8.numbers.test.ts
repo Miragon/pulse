@@ -113,7 +113,8 @@ function asInspected({ instance, caller, ...screen }: Screen) {
       since: wait.since,
       incidentId: wait.incidentId,
       kind: wait.kind,
-      jobId: null,
+      jobId: screen.incidents.find(({ rootIncident }) => rootIncident.id === wait.incidentId)?.job
+        .id,
       taskType: wait.taskType,
       retries: wait.retriesLeft,
     })),
@@ -169,9 +170,14 @@ describe("pulse inspect over c8-core's recorded screen engine", () => {
     expect(unread).toEqual([
       ...(screen.caller === null ? [] : ["rootId"]),
       "waitingAt.activityType",
-      "waitingAt.jobId",
+      "waitingAt.workerId",
+      "waitingAt.lockExpirationTime",
+      "waitingAt.errorMessage",
+      ...(screen.calls.length === 0 ? [] : ["children.version", "children.businessKey"]),
       "timeline.activityType",
+      "timeline.assignee",
       "timeline.calledProcessInstanceId",
+      "timeline.incidents",
     ])
     expect(next).toEqual([])
   })

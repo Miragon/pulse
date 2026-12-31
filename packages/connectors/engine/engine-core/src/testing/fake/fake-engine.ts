@@ -298,7 +298,7 @@ export class FakeEngine implements ProcessRuntime, ProcessCommands, InstanceCanc
       path: instance.path ?? [],
       waitStates: [instance, ...descendants]
         .filter((member) => FakeQueries.isRunning(member.summary))
-        .flatMap((member) => tasks.waitsOf(member)),
+        .flatMap((member) => FakeJobs.named(member, tasks.waitsOf(member))),
       incidents: this.state.incidents
         .filter(({ incident }) => treeIds.has(incident.instanceId))
         .map(({ incident, fullDetails }) => ({ ...incident, details: fullDetails })),

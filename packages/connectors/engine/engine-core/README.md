@@ -157,7 +157,7 @@ its port's and those it holds with another port (the package's `test/`).
   the tenant ids by code unit (`summaryOf` among a list's processes, `tenantOf` among the tenants a
   key's versions name, `versionsOf` with its versions over `listVersions` and `listDefinitions`,
   given a version's id the tenant that holds it).
-- **`./testing`:** the conformance kit (`ConformanceKit` with 82 read laws, 17 command laws, a
+- **`./testing`:** the conformance kit (`ConformanceKit` with 83 read laws, 17 command laws, a
   set per write port, 2 incident retry, 4 variable change, 3 token move, 4 bulk cancellation and 3
   instance migration laws, and 1 migration stop law the migration and the bulk port hold together,
   4 instance cancellation laws beside them over `WORLD_CANCEL_INSTANCES`,
@@ -325,6 +325,24 @@ no creation, a task of their own making or another instance's at its element by 
 a creation a second late or another priority, or, beyond a search that lists a part, no task or a
 listed one; a task search that lists an ended instance's task, ignores the instance, names no
 element or lists fewer tasks without a part fails it too.
+
+A wait at a job names it (`jobId`, the id the job search lists), optional, on the kinds
+`workerTask`, `asyncContinuation` and `timer`. Camunda 7 names the job of an asynchronous
+continuation and of a timer from the job rows its inspection reads, an external task's wait none,
+since it is no job; Camunda 8 the key of a worker's or a listener's job from the instance's job
+search, a timer's wait none, since a cluster runs no job for it, neither with a request more. A
+`userTask` wait names its task alone, a job-worker user task's `taskId` being its job's key. The
+read law `detail: the waits of an instance and of those it called name the jobs each one's job
+search lists, each once by its id, at the element a job names` holds both dialects to it over every
+instance of the world and those it called: the waits in each name exactly the jobs `searchJobs({
+instanceId })` lists there, a user task's by its `taskId`, each job once and at the element it
+names, which a Camunda 7 job that never failed does not. The world holds neither of two cases the
+law does not fit: a Camunda 7 job that ran on and failed at a later element, which its row names
+while its wait names where it waits, and a user task that runs a task listener, which names its task
+alone, so no wait names the listener's job. The C8 adapter's engine suite holds the law over the
+instance at two job-worker user tasks too. Its saboteurs name no job, none in a called instance, a
+job of their own making, another instance's, the same job twice or one more than the search lists,
+or name it at another element.
 
 An instance's own variables (`getInstanceVariables`) are those of its scope as the engine stores
 them, running or ended, each a `Variable` of the instance scope, never one local to an element; with
@@ -638,7 +656,11 @@ and W11 (a)), a new port outside `ProcessCommands`, so no breaking change, its f
 on the fake, on Operaton 2.1.5 and CIB seven 3.0.0 over the MCP server's wire through
 `engine_cancel_process_instance` (the C7 adapter answers no single cancel) and on a local Camunda 8
 cluster, 8.9.28 and 8.10.9 on H2 with Basic and the writer's `CANCEL_PROCESS_INSTANCE`, over the
-C8 adapter's wire and the MCP server's. Three answers Camunda 8 needs entered ahead before the first release
+C8 adapter's wire and the MCP server's; and a wait's job (`jobId` of `WaitState`) on 2026-12-31
+(#963, the owner's answer of 2026-12-30), an optional field, so no breaking change, its read law
+passing on the fake, on Operaton 2.1.5 and CIB seven 3.0.0 over the C7 adapter's wire and on a local
+Camunda 8 cluster, 8.9.28 and 8.10.9 on H2 with Basic, over the C8 adapter's wire, and over the MCP
+server's on Operaton and 8.10.9. Three answers Camunda 8 needs entered ahead before the first release
 (a count that may be a lower bound, the failure `unsupported` and the declared variable conditions)
 and stand by the rule since the read laws passed on Camunda 8 (2026-11-17 and 2026-11-21).
 `RootCauses` moved here from c7-core, which applies it as c8-core does; the law "incidents:
