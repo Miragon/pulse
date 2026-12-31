@@ -29,10 +29,13 @@ export type InstanceSelected =
   { readonly kind: "selected"; readonly id: InstanceId } | InstanceNotSelected
 
 const LISTED_CANDIDATES = 10
+const MOST_MATCHES = 1_000
+const FIRST_PAGE = { limit: LISTED_CANDIDATES + 1 }
+const MOST_ON_A_PAGE = { limit: MOST_MATCHES }
 const NOT_FOUND = { kind: "selection-not-found" } as const
 
 export class InstanceSelection {
-  static readonly MATCHES = LISTED_CANDIDATES + 1
+  static readonly MOST_MATCHES = MOST_MATCHES
 
   static async of(
     runtime: SearchesInstances,
@@ -58,14 +61,18 @@ export class InstanceSelection {
     runtime: SearchesInstances,
     filter: InstanceFilter,
   ): Promise<InstanceSelected> {
-    const page = { limit: InstanceSelection.MATCHES }
     const [running, ended] = await Promise.all([
-      runtime.searchInstances({ ...filter, lifecycle: "running" }, page),
-      runtime.searchInstances({ ...filter, lifecycle: "ended" }, page),
+      runtime.searchInstances({ ...filter, lifecycle: "running" }, FIRST_PAGE),
+      runtime.searchInstances({ ...filter, lifecycle: "ended" }, FIRST_PAGE),
     ])
-    const whole = running.next === undefined && ended.next === undefined
-    const matches = [...running.items, ...ended.items]
-    const uncalled = await UncalledMatches.among(runtime, filter, matches, whole)
+    const found = new UncalledMatches(runtime, filter)
+    let whole = running.next === undefined && ended.next === undefined
+    let uncalled = await found.among([...running.items, ...ended.items], whole)
+    if (uncalled.length === 1 && !whole) {
+      const { items, next } = await runtime.searchInstances(filter, MOST_ON_A_PAGE)
+      whole = next === undefined
+      uncalled = await found.among(items, whole)
+    }
     const [first, ...others] = uncalled
     if (first === undefined) {
       return NOT_FOUND
@@ -82,18 +89,29 @@ export class InstanceSelection {
     runtime: SearchesInstances,
     filter: InstanceFilter,
   ): Promise<InstanceSelected> {
-    const { items, next } = await runtime.searchInstances(filter, {
-      limit: InstanceSelection.MATCHES,
-    })
-    const uncalled = await UncalledMatches.among(runtime, filter, items, next === undefined)
-    const ids = new Set(uncalled.map(({ id }) => id))
-    const newest = items.find(({ id }) => ids.has(id))
+    const found = new UncalledMatches(runtime, filter)
+    let page = await runtime.searchInstances(filter, FIRST_PAGE)
+    let uncalled = await found.among(page.items, page.next === undefined)
+    let newest = InstanceSelection.firstOf(page.items, uncalled)
+    if (newest === undefined && page.next !== undefined) {
+      page = await runtime.searchInstances(filter, MOST_ON_A_PAGE)
+      uncalled = await found.among(page.items, page.next === undefined)
+      newest = InstanceSelection.firstOf(page.items, uncalled)
+    }
     if (newest !== undefined) {
       return { kind: "selected", id: newest.id }
     }
     return uncalled.length === 0
       ? NOT_FOUND
       : InstanceSelection.ambiguous(uncalled, false, "newest-all-called")
+  }
+
+  private static firstOf(
+    matches: readonly InstanceSummary[],
+    uncalled: readonly InstanceSummary[],
+  ): InstanceSummary | undefined {
+    const ids = new Set(uncalled.map(({ id }) => id))
+    return matches.find(({ id }) => ids.has(id))
   }
 
   private static ambiguous(

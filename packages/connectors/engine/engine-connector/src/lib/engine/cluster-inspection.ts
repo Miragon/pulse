@@ -40,8 +40,8 @@ import { changedByParse, parseExactJson } from "./exact-json.js"
 
 export type { ClusterValue }
 
-/** How many matches a selection reads, which a refusal names. */
-export const MATCHES_READ: number = InstanceSelection.MATCHES
+/** The most matches a selection reads before it refuses as unsettled, which the refusal names. */
+export const MOST_MATCHES: number = InstanceSelection.MOST_MATCHES
 
 const readJson = (text: string) => ({ value: parseExactJson(text), changed: changedByParse(text) })
 const CUT_VALUES = { readJson, mostCharacters: MAX_VARIABLE_VALUE_CHARS }

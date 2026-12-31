@@ -9,9 +9,9 @@
  *   `asToolError`, a NOT_FOUND saying the cluster answers as exported): an id, which must be a
  *   cluster's key (`refuseForeignId`, refused before anything is read), or a business key and a
  *   BPMN process id.
- * - Where the instances the candidates called leave the selection unsettled, the refusal says so
- *   (`UNSETTLED`) and offers a candidate's id or the filter not given, never `latest`, which takes
- *   the same candidate or refuses again.
+ * - Where the instances the candidates called fill the 1,000 matches a selection reads at most, it
+ *   stays unsettled: the refusal says so (`UNSETTLED`) and offers a candidate's id or the filter not
+ *   given, never `latest`, which takes the same candidate or refuses again.
  * - The instance is `getInstanceDetail`'s: one the cluster does not know is a NOT_FOUND.
  */
 
@@ -25,7 +25,7 @@ import {
 } from "../lib/core-adapter/workflow-errors.js"
 import {
   clusterInspectView,
-  MATCHES_READ,
+  MOST_MATCHES,
   selectClusterInstance,
 } from "../lib/engine/cluster-inspection.js"
 import { refuseForeignId } from "../lib/engine/dialect-arguments.js"
@@ -33,14 +33,16 @@ import { runtimeOf } from "../lib/engine/engine-runtime.js"
 import type { ResolvedContractEngine } from "../lib/engine/resolve-engine.js"
 import { contractToolError } from "../lib/engine/runtime-errors.js"
 
+const MOST = MOST_MATCHES.toLocaleString("en-US")
+
 /** What left a selection unsettled, by c8-core's code. */
 const UNSETTLED = {
   "one-of-more":
-    "every match read is the one candidate or an instance it called, which carries its business " +
-    "key, and the cluster holds more matches",
+    `each of the ${MOST} matches read is the one candidate or an instance it called, which ` +
+    "carries its business key, and the cluster holds more matches",
   "newest-all-called":
-    `each of the ${String(MATCHES_READ)} most recently started is an instance a candidate called, ` +
-    "which carries its business key",
+    `each of the ${MOST} most recently started is an instance a candidate called, which carries ` +
+    "its business key",
 } as const
 
 /** The id `selection` names or its filters select, or Camunda 7's refusal. */

@@ -204,13 +204,23 @@ describe("pulse inspect on a cluster by business key and process", () => {
     })
   })
 
-  it("leaves it open where the instances an order called fill all it reads, and says so", async () => {
-    const labels = Array.from({ length: 12 }, (_, index) => ({
+  const labels = (count: number) =>
+    Array.from({ length: count }, (_, index) => ({
       ...LABEL,
       key: String(100 + index),
       at: 10 + index,
     }))
-    const result = await inspect(["--business-key", "B-1"], instancesWorld([ORDER, ...labels]))
+
+  it("selects the one order among more called instances than its first matches", async () => {
+    const result = await inspect(["--business-key", "B-1"], instancesWorld([ORDER, ...labels(12)]))
+
+    expect(result.code).toBe(0)
+    expect(JSON.parse(result.stdout)).toMatchObject({ id: "10" })
+  })
+
+  it("leaves it open where the instances an order called fill the 1,000 it reads, and says so", async () => {
+    const world = instancesWorld([ORDER, ...labels(1000)])
+    const result = await inspect(["--business-key", "B-1"], world)
 
     expect(errorOf(result.stderr)).toMatchObject({
       code: "USAGE",

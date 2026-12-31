@@ -14,25 +14,18 @@ export class UncalledMatches {
 
   private readonly asked = new Set<InstanceId>()
 
-  private constructor(
+  constructor(
     private readonly runtime: SearchesInstances,
     private readonly filter: InstanceFilter,
   ) {}
 
-  static async among(
-    runtime: SearchesInstances,
-    filter: InstanceFilter,
-    matches: readonly InstanceSummary[],
-    whole: boolean,
-  ): Promise<InstanceSummary[]> {
-    const found = new UncalledMatches(runtime, filter)
-    found.add(matches)
+  async among(matches: readonly InstanceSummary[], whole: boolean): Promise<InstanceSummary[]> {
+    this.add(matches)
     if (!whole) {
-      await found.addMatchingCallers()
+      await this.addMatchingCallers()
     }
-    return [...found.known.values()].filter(
-      ({ parentInstanceId }) =>
-        parentInstanceId === undefined || !found.known.has(parentInstanceId),
+    return [...this.known.values()].filter(
+      ({ parentInstanceId }) => parentInstanceId === undefined || !this.known.has(parentInstanceId),
     )
   }
 
