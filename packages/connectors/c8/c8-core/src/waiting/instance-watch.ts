@@ -61,19 +61,22 @@ export class InstanceWatch {
 
   async look(): Promise<InstanceLook> {
     const { instance, sure } = await this.followed.find()
-    const outcome = instance.kind === "selected" ? await this.outcomeAt(instance.id) : instance
+    const outcome =
+      instance.kind === "selected" ? await this.outcomeAt(instance.id, sure) : instance
     return { settled: this.isSettled(outcome) && sure, outcome }
   }
 
-  private async outcomeAt(id: InstanceId): Promise<WatchOutcome> {
+  private async outcomeAt(id: InstanceId, sure: boolean): Promise<WatchOutcome> {
     const { items } = await this.runtime.searchInstances({ instanceIds: [id] }, { limit: 1 })
     const [instance] = items
-    return instance === undefined ? { kind: "instance-missing", id } : this.outcomeOf(instance)
+    return instance === undefined
+      ? { kind: "instance-missing", id }
+      : this.outcomeOf(instance, sure)
   }
 
-  private async outcomeOf(instance: InstanceSummary): Promise<WatchOutcome> {
+  private async outcomeOf(instance: InstanceSummary, sure: boolean): Promise<WatchOutcome> {
     const { id } = instance
-    const early = !this.instanceShown.isOutlastedBy(id)
+    const shown = this.instanceShown.isOutlastedBy(id) && sure
     const reached =
       this.activities.length === 0
         ? undefined
@@ -84,7 +87,7 @@ export class InstanceWatch {
     if (until !== undefined) {
       return { kind: "held", id, until }
     }
-    const unknown = early ? undefined : await this.unknownElements(instance, reached)
+    const unknown = shown ? await this.unknownElements(instance, reached) : undefined
     return unknown ?? this.stateOf(instance, reached)
   }
 

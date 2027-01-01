@@ -85,10 +85,11 @@ Next:
   instance or one it called entered it, despite an open incident) and a key or `--business-key`.
   `idle`, `task`, `--latest`, `--batch` and `--execute-jobs` are usage errors: the cluster's jobs
   wait for workers and it answers as exported. What that lag can fake (an unknown id, an incident,
-  an end before the activity) counts once it was shown for 10 s, or at `--wait-timeout`; after
-  `WAIT_TIMEOUT` the condition may hold by now. A business key used before selects the earlier
-  instance until the new one is exported, then it is a usage error: wait for the id. A step the view
-  does not show yet, `pulse inspect` reads again.
+  an end before the activity, a match of `--business-key` whose calling instance does not show)
+  counts once it was shown for 10 s, or at `--wait-timeout`; after `WAIT_TIMEOUT` the condition may
+  hold by now. A business key used before selects the earlier instance until the new one is
+  exported, then it is a usage error: wait for the id. A step the view does not show yet,
+  `pulse inspect` reads again.
 - `advance` needs `--activity-id` when the instance waits at several places; the error lists them.
 - `plan-migration` writes its file on engine problems too and replaces one only with `--replace`;
   `--dry-run` names it only with the target version or `--plan-file`; `--out-file` writes the view.

@@ -428,13 +428,14 @@ reads and gives one failure the same kind.
   come. A match whose caller it does not know may be an instance that the order started. Such an
   outcome settles once it was shown for 10 s without a break (`InstanceWatch.LAG_MS`; the longest
   lag measured was 7 s, on Elasticsearch with its defaults); at the caller's deadline the last look
-  counts as it is. An end, and an activity the instance or one it called entered, settle at once,
-  the activity despite an open incident: neither is undone. There is no condition for an instance
-  that rests: its jobs wait for workers, and no answer tells a job no worker took from one whose
-  completion is not exported yet. A watch by filters selects (`InstanceSelection`) until the
-  instance is sure, then keeps the id. `getReachedElements` of the runtime tells which of the
-  activities asked for were entered by the instance or those it called, 1,000 instances at most, a
-  search of one row each; once the instance was shown for 10 s, an activity that none of their
+  counts as it is, but for the end asked for, which is unsettled only where the caller is unknown:
+  the CLI takes that for a timeout. An end, and an activity the instance or one it called entered,
+  settle at once, the activity despite an open incident: neither is undone. There is no condition
+  for an instance that rests: its jobs wait for workers, and no answer tells a job no worker took
+  from one whose completion is not exported yet. A watch by filters selects (`InstanceSelection`)
+  until the instance is sure, then keeps the id. `getReachedElements` of the runtime tells which of
+  the activities asked for were entered by the instance or those it called, 1,000 instances at most,
+  a search of one row each; once the instance was shown for 10 s, an activity that none of their
   diagrams and those of the processes they call holds is named as unknown. The watch cannot tell,
   and stays pending, where a call names its process at run time or binds it to the deployment, where
   a called process is not deployed or a diagram cannot be read, past 10 processes and where the tree

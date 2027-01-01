@@ -10,7 +10,6 @@ import type { ClusterCondition, ClusterUnknownElements } from "../engine-port/cl
 import { type PulseCliError, usageError } from "../errors.js"
 import type { ClusterInstanceView } from "./cluster-inspect.js"
 import { endedError, incidentError, timeoutError } from "./outcomes.js"
-import { shellWord } from "./shell.js"
 import { unknownElements } from "./until-check.js"
 
 const ACTIVITY = "activity:"
@@ -24,6 +23,8 @@ const TREE_CUT =
   " It called more instances than a wait looks into, so the activity may lie in one of the others."
 const NOT_SETTLED =
   " The cluster showed this for less than 10 s, so it may be the lag of its export: wait again to be sure."
+const CALLER =
+  "It ended, but the cluster does not show the instance that called it, which the business key may mean: it may not be exported yet, or the login may not read it. Wait for at least 10 s, or for the key of the instance you mean."
 const LISTED_WAITS = 3
 
 /** Why `--until raw` is none of a cluster's conditions. */
@@ -110,24 +111,42 @@ function waitingAt({ waitingAt: waits }: ClusterInstanceView): string {
   return `It waits at ${places.join(", ")}${waits.length > LISTED_WAITS ? ", ..." : ""}. `
 }
 
-/** The command that looks again: for an activity the wait, since the view shows no path. */
-function lookAgain(id: string, until: readonly ClusterCondition[]): string {
-  if (!until.some(({ kind }) => kind === "activity"))
+interface Spent {
+  readonly timeoutMs: number
+  readonly elapsedMs: number
+  readonly polls: number
+}
+
+interface Repeated {
+  readonly options?: readonly string[] | undefined
+}
+
+/**
+ * The command that looks again: for an activity the same wait, with the words of its `options`
+ * (`Selection.options`), since the view shows no path.
+ */
+function lookAgain(id: string, { until, options = [] }: ClusterWaitEnd & Repeated): string {
+  if (!until.some(({ kind }) => kind === "activity")) {
     return `\`pulse inspect ${id}\` reads it again.`
-  const asked = until
-    .map((condition) => ` --until ${shellWord(conditionLabel(condition))}`)
-    .join("")
-  return `\`pulse wait ${id}${asked}\` looks again. ${ACTIVITY_IDS}`
+  }
+  return `\`${["pulse wait", id, ...options].join(" ")}\` looks again. ${ACTIVITY_IDS}`
 }
 
 /** WAIT_TIMEOUT: an unknown outcome, since the cluster may be ahead of what it shows. */
 export function clusterTimeout(
   view: ClusterInstanceView,
-  end: ClusterWaitEnd,
-  spent: { readonly timeoutMs: number; readonly elapsedMs: number; readonly polls: number },
+  end: ClusterWaitEnd & Repeated,
+  { timeoutMs, elapsedMs, polls }: Spent,
 ): PulseCliError {
-  const { timeoutMs, elapsedMs, polls } = spent
-  const hint = `${waitingAt(view)}A cluster answers as exported, so the condition may hold by now: ${lookAgain(view.id, end.until)}${end.truncated ? TREE_CUT : ""}`
-  const until = end.until.map(conditionLabel)
-  return timeoutError(view.id, until, timeoutMs, { elapsedMs, polls, hint })
+  const hint = `${waitingAt(view)}A cluster answers as exported, so the condition may hold by now: ${lookAgain(view.id, end)}${end.truncated ? TREE_CUT : ""}`
+  return timeoutError(view.id, end.until.map(conditionLabel), timeoutMs, { elapsedMs, polls, hint })
+}
+
+/** WAIT_TIMEOUT for an instance that ended and whose caller the cluster does not know. */
+export function clusterCallerUnknown(
+  id: string,
+  until: readonly ClusterCondition[],
+  { timeoutMs, elapsedMs, polls }: Spent,
+): PulseCliError {
+  return timeoutError(id, until.map(conditionLabel), timeoutMs, { elapsedMs, polls, hint: CALLER })
 }

@@ -131,12 +131,31 @@ describe("pulse wait on a cluster", () => {
     }
   })
 
+  it("keeps the view it read where a later read fails or knows no such instance", async () => {
+    const missing = { kind: "instance-missing", id: ORDER } as const
+    const held = settled({ kind: "held", id: ORDER, until: PACK })
+    const busy = { kind: "inspected", instance: { ...ORDER_INSTANCE, waitingAt: [] } } as const
+    for (const [later, slept] of [
+      [new Error("busy"), 250],
+      [missing, 750],
+    ] as const) {
+      const { deps } = waitingOn([held], ORDER_INSTANCE, [busy, later])
+      const result = await clusterWait(deps, { ...OPTIONS, until: [PACK] })
+      expect(result).toMatchObject({ view: { id: ORDER, waited: { until: "activity:Pack" } } })
+      expect(result).not.toHaveProperty("failure")
+      expect(deps.now()).toBe(slept)
+    }
+    const { deps } = waitingOn([held], ORDER_INSTANCE, [missing, new Error("busy")])
+    await expect(clusterWait(deps, { ...OPTIONS, until: [PACK] })).rejects.toThrow("busy")
+  })
+
   it("reads the view once where it ended, or where no activity was waited for", async () => {
     const entered = settled({ kind: "held", id: ORDER, until: PACK })
     const incident = settled({ kind: "held", id: ORDER, until: { kind: "incident" } })
     for (const [look, instance] of [
       [entered, ENDED_INSTANCE],
       [incident, { ...ORDER_INSTANCE, waitingAt: [] }],
+      [entered, { ...ORDER_INSTANCE, waitingAt: [], truncated: ["waitingAt, children: part"] }],
     ] as const) {
       const { deps, inspected } = waitingOn([look], instance)
       await clusterWait(deps, OPTIONS)
@@ -197,12 +216,40 @@ describe("pulse wait on a cluster", () => {
     expect(end.failure?.details.hint).toMatch(new RegExp(`in one of the others\\.${lag}$`))
   })
 
-  it("offers to wait on for an activity, which the view may not show, and names its id", async () => {
-    const until = [PACK, ENDED, { kind: "activity", id: "a b" }] as const
-    const { failure } = await failureOf(PENDING, { timeoutMs: 1000, until })
+  it("offers the same wait for an activity, which the view may not show, and names its id", async () => {
+    const options = ["--until", "'activity:a b'", "--no-fail-on-incident"]
+    const { failure } = await failureOf(PENDING, {
+      timeoutMs: 1000,
+      until: [{ kind: "activity", id: "a b" }],
+      selection: { ...OPTIONS.selection, options },
+    })
     expect(failure?.details.hint).toContain(
-      `the condition may hold by now: \`pulse wait ${ORDER} --until activity:Pack --until ended --until 'activity:a b'\` looks again. Activity ids are the ids of the BPMN elements.`,
+      `the condition may hold by now: \`pulse wait ${ORDER} --until 'activity:a b' --no-fail-on-incident\` looks again. Activity ids are the ids of the BPMN elements.`,
     )
+  })
+
+  it("takes no end for the one asked for while the caller of the ended instance is unknown", async () => {
+    const until = [ENDED, PACK]
+    const ended = doubted({ kind: "held", id: ORDER, until: ENDED })
+    const { view, failure } = await failureOf(ended, { timeoutMs: 1000, until }, ENDED_INSTANCE)
+    expect(view).toMatchObject({ id: ORDER, state: "COMPLETED" })
+    expect(failure).toMatchObject({ code: "WAIT_TIMEOUT" })
+    expect(failure?.message).toBe(
+      `Timed out after 1s waiting until ended or activity:Pack (process instance ${ORDER})`,
+    )
+    expect(failure?.details).toMatchObject({
+      hint: expect.stringMatching(
+        /^It ended, but .* Wait for at least 10 s, or for the key/,
+      ) as unknown,
+      data: { until: ["ended", "activity:Pack"], elapsedMs: 1000, polls: 4 },
+    })
+  })
+
+  it("takes an activity that the called instance entered, which holds for its caller too", async () => {
+    const { deps } = waitingOn([doubted({ kind: "held", id: ORDER, until: PACK })])
+    expect(await clusterWait(deps, { ...OPTIONS, timeoutMs: 1000, until: [PACK] })).toMatchObject({
+      view: { waited: { until: "activity:Pack", elapsedMs: 1000 } },
+    })
   })
 
   it("times out with what the cluster shows, which the instance may have left by now", async () => {

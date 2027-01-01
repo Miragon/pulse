@@ -5,12 +5,13 @@
  *
  * The watch says which outcome is settled and which the lag of the cluster's export may fake; that
  * one ends the wait once the watch settles it, or at the deadline, where nothing better is known.
- * The view comes from other indices than the looks, so one that lags behind them is read again.
+ * The view may come from an older copy than the looks, and its waits come from other indices, so one
+ * that lags behind them is read again.
  * `--dry-run` sends nothing and shows the requests of the first look.
  */
 
 import { conditionLabel, poll } from "@miragon/pulse-c7-core"
-import type { ClusterInspected } from "../engine-port/cluster-inspection.js"
+import type { ClusterInspected, ClusterInstanceData } from "../engine-port/cluster-inspection.js"
 import type { ClusterPort } from "../engine-port/cluster-port.js"
 import type {
   ClusterCondition,
@@ -23,6 +24,7 @@ import { clusterRefusal, foreignInstanceId } from "./cluster-error-text.js"
 import { type ClusterInstanceView, clusterView } from "./cluster-inspect.js"
 import type { ClusterResult } from "./cluster-status.js"
 import {
+  clusterCallerUnknown,
   clusterEnded,
   clusterIncident,
   clusterTimeout,
@@ -106,13 +108,16 @@ function shownOf(outcome: ClusterWaitOutcome, selection: Selection): Shown {
 function failureOf(
   outcome: Shown,
   view: ClusterInstanceView,
-  { until, timeoutMs }: ClusterWaitOptions,
+  { until, timeoutMs, selection }: ClusterWaitOptions,
   waiting: Waiting,
 ): PulseCliError | undefined {
   const { settled } = waiting
   switch (outcome.kind) {
     case "held":
-      return undefined
+      // An end settles at once, but for a called instance whose caller the cluster does not know.
+      return settled || outcome.until.kind !== "ended"
+        ? undefined
+        : clusterCallerUnknown(view.id, until, { ...waiting, timeoutMs })
     case "incident":
       return clusterIncident(view, settled)
     case "ended":
@@ -120,10 +125,15 @@ function failureOf(
     case "pending":
       return clusterTimeout(
         view,
-        { until, truncated: outcome.truncated },
+        { until, truncated: outcome.truncated, options: selection.options },
         { ...waiting, timeoutMs },
       )
   }
+}
+
+/** Whether the view shows no wait, though it read all of them. */
+function waitsNowhere({ waitingAt, truncated = [] }: ClusterInstanceData): boolean {
+  return waitingAt.length === 0 && !truncated.some((note) => note.startsWith("waitingAt"))
 }
 
 /**
@@ -132,28 +142,38 @@ function failureOf(
  */
 function isBehind(inspected: ClusterInspected, outcome: Shown): boolean {
   if (inspected.kind !== "inspected") return true
-  const { endTime, waitingAt } = inspected.instance
-  if (endTime !== undefined) return false
+  const { instance } = inspected
+  if (instance.endTime !== undefined) return false
   const saw = outcome.kind === "held" ? outcome.until.kind : outcome.kind
-  return saw === "ended" || (saw === "activity" && waitingAt.length === 0)
+  return saw === "ended" || (saw === "activity" && waitsNowhere(instance))
 }
 
-/** The instance of `outcome`, read again while it lags, for as long as the export may. */
+/**
+ * The instance of `outcome`, read again while it lags, for as long as the export may. A view once
+ * read is kept: a later read that fails or no longer knows the instance takes nothing away.
+ */
 async function inspectedAfter(
   { cluster, now, sleep }: ClusterWaitDeps,
   outcome: Shown,
   variables: boolean,
 ): Promise<ClusterInspected> {
   const selection = { id: outcome.id, latest: false }
-  let inspected: ClusterInspected = { kind: "instance-missing", id: outcome.id }
+  const ask = { selection, variables, history: false, stacktrace: false }
+  let last: ClusterInspected = { kind: "instance-missing", id: outcome.id }
   await poll(
     async () => {
-      inspected = await cluster.inspect({ selection, variables, history: false, stacktrace: false })
-      return isBehind(inspected, outcome) ? undefined : inspected
+      try {
+        const read = await cluster.inspect(ask)
+        if (read.kind === "inspected" || last.kind !== "inspected") last = read
+      } catch (error) {
+        if (last.kind !== "inspected") throw error
+        return last
+      }
+      return isBehind(last, outcome) ? undefined : last
     },
     { now, sleep, timeoutMs: cluster.exportLagMs },
   )
-  return inspected
+  return last
 }
 
 export async function clusterWait(
@@ -173,9 +193,10 @@ export async function clusterWait(
   const inspected = await inspectedAfter(deps, outcome, variables)
   if (inspected.kind !== "inspected") throw clusterRefusal(inspected, selection, "wait")
   const view = clusterView(inspected.instance)
-  if (outcome.kind === "held") {
+  const failure = failureOf(outcome, view, options, waiting)
+  if (outcome.kind === "held" && failure === undefined) {
     const waited = { until: conditionLabel(outcome.until), elapsedMs, polls }
     return { kind: "view", view: { ...view, waited } }
   }
-  return { kind: "view", view, ...compact({ failure: failureOf(outcome, view, options, waiting) }) }
+  return { kind: "view", view, ...compact({ failure }) }
 }

@@ -38,13 +38,17 @@ function clock() {
 export function waitingOn(
   looks: readonly [ClusterLook, ...ClusterLook[]],
   instance: ClusterInstanceData = ORDER_INSTANCE,
-  before: readonly ClusterInspected[] = [],
+  before: readonly (ClusterInspected | Error)[] = [],
 ) {
   const { port: inspecting, asked: inspected } = inspectPortOf()
   const watched: ClusterWaitAsk[] = []
   const shown: ClusterInspected = { kind: "inspected", instance }
   const left = [...before]
-  const view = () => left.shift() ?? shown
+  const view = () => {
+    const next = left.shift() ?? shown
+    if (next instanceof Error) throw next
+    return next
+  }
   const toLook = [...looks]
   const port: ClusterPort = {
     ...inspecting,

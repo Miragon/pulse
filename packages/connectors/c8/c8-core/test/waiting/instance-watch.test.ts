@@ -184,6 +184,22 @@ describe("InstanceWatch and a match another instance called", () => {
     ])
   })
 
+  it("names an unknown activity only once the instance is sure", async () => {
+    const until = [{ kind: "activity", id: "Pakc" }] as const
+    const cluster = new WatchedCluster({ instances: [CALLED] })
+    cluster.diagrams.set(CALLED.definition.id, '<process id="label"><task id="Pack"/></process>')
+    const watch = cluster.watch({ ...ask, until })
+    expect(await kindsAt(cluster, watch, [0])).toStrictEqual(["0 ended"])
+    cluster.show({ instances: [] })
+    expect(await kindsAt(cluster, watch, [250])).toStrictEqual(["250 selection-not-found"])
+    cluster.show({ instances: [CALLED] })
+    expect(await kindsAt(cluster, watch, [500, 10_100, 12_100])).toStrictEqual([
+      "500 ended",
+      "10100 ended",
+      "12100 elements-unknown!",
+    ])
+  })
+
   it("counts the 10 s of an end anew for the order that took its place", async () => {
     const cluster = new WatchedCluster({ instances: [CALLED] })
     const watch = cluster.watch({ ...ask, until: [PACK] })

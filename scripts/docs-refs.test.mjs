@@ -843,7 +843,7 @@ const DOCS_BUDGETS = {
   // what lags, and what is null, cut or missing there, and for pulse wait on a cluster: what it can
   // wait for, what it refuses, what counts after 10 s only, which instance a business key selects
   // and what its view may miss (#963).
-  "cli/workflow-commands.md": 870,
+  "cli/workflow-commands.md": 880,
   // Raised for how to find a command, with Tab or without it (#494).
   "cli/commands.md": 760,
   "cli/recipes.md": 410,

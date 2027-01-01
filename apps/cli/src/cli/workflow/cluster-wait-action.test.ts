@@ -97,6 +97,41 @@ describe("pulse wait on a cluster", () => {
     expect(viewOf(late.stdout)).toMatchObject({ id: "10", waited: { elapsedMs: 5750 } })
   })
 
+  it("fails at a deadline before the order shows: WAIT_TIMEOUT, exit 9", async () => {
+    const label = { ...LABEL, ended: true } as const
+    const args = ["--business-key", "B-1", "--until", "ended", "--wait-timeout", "5s"]
+    const result = await wait(args, [0, [label]], [7000, [ORDER, label]])
+    expect(result.code).toBe(9)
+    expect(viewOf(result.stdout)).toMatchObject({ id: "11", parentId: "10", state: "COMPLETED" })
+    expect(viewOf(result.stdout)).not.toHaveProperty("waited")
+    expect(errorOf(result.stderr)).toMatchObject({
+      code: "WAIT_TIMEOUT",
+      hint: expect.stringContaining("does not show the instance that called it") as unknown,
+    })
+  })
+
+  it.each([
+    [3000, 0, "COMPLETED"],
+    [60_000, 5, undefined],
+  ])("reads a view that lags for %d ms again, for 10 s: exit %d", async (lag, code, state) => {
+    let slept = 0
+    const world = instancesWorld([ENDED])
+    const target = "/v2/process-instances/10"
+    const lagging: EngineAnswer = (request) =>
+      request.target === target && slept < lag
+        ? problemOf(404, "NOT_FOUND", "Process Instance with key '10' not found", target)
+        : world(request)
+    const onSleep = (ms: number) => {
+      slept += ms
+    }
+    const runtime = fakeRuntime({ fetch: fakeCluster(lagging).fetch, onSleep })
+    const argv = ["wait", "--flavor", "camunda8", "10", "--until", "ended"]
+    const result = await execute(run, argv, runtime)
+    expect(result.code).toBe(code)
+    expect(slept).toBe(state === undefined ? 10_000 : 3750)
+    if (state !== undefined) expect(viewOf(result.stdout)).toMatchObject({ state })
+  })
+
   it("keeps the instance it selected where another of its business key starts", async () => {
     const twin = { ...ORDER, key: "20", at: 9 }
     const args = ["--business-key", "B-1", "--until", "ended"]
