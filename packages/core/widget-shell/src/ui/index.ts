@@ -139,6 +139,9 @@ export {
   PLAN_TOKEN,
   planTokenOf,
 } from "../protocol/write-plan.js"
+// How every write hook sends its call (the engine module's `useEngineAction` too): one that fails
+// without an answer may have run, and says so.
+export { writeCall } from "./write-call.js"
 // Such an answer as the failure the write hooks report, which `describeError` words by its code.
 export { askNotRun } from "./plan-not-run.js"
 // A widget's registrar write that may plan first: its plan waits in the widget's dialog for the

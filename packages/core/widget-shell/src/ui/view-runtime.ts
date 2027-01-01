@@ -7,6 +7,8 @@
 import { ZOD_JITLESS } from "./zod-jitless.js"
 import { App, PostMessageTransport, type McpUiHostContext } from "@modelcontextprotocol/ext-apps"
 import { ToolResultError, type ToolResult } from "../protocol/tool-result.js"
+import { thrownText } from "./thrown-text.js"
+import { NOT_SENT_CODE } from "./write-call.js"
 
 /** Accepted by `App.connect`; a test hands an in-memory one. */
 export type ViewTransport = NonNullable<Parameters<App["connect"]>[0]>
@@ -136,6 +138,10 @@ export interface ViewRuntime {
   dispose: () => Promise<void>
 }
 
+/** The failure of a call the view had no host to send on, which a write reads as one that ran nothing. */
+const notSent = (message: string, cause?: unknown) =>
+  Object.assign(new Error(message, { cause }), { code: NOT_SENT_CODE })
+
 export function createViewRuntime(
   config: { displayModes: readonly string[] },
   options: { transport?: ViewTransport } = {},
@@ -227,9 +233,11 @@ export function createViewRuntime(
     name: "serverTools" | "message" | "openLinks",
     what: string,
   ): Promise<App> => {
-    const connected = await connect()
+    const connected = await connect().catch((cause: unknown) => {
+      throw notSent(thrownText(cause) ?? "The host did not answer the view's start", cause)
+    })
     if (connected.getHostCapabilities()?.[name] === undefined) {
-      throw new Error(`Host does not advertise the ${name} capability required to ${what}`)
+      throw notSent(`Host does not advertise the ${name} capability required to ${what}`)
     }
     return connected
   }

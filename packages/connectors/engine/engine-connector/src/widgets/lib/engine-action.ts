@@ -2,7 +2,6 @@ import { useState } from "react"
 import { useResetOnChange } from "@miragon/pulse-ui"
 import {
   askNotRun,
-  decodeToolResult,
   isDeclinedPlan,
   isPermanentError,
   PLAN_TOKEN,
@@ -11,6 +10,7 @@ import {
   useQueryClient,
   useHostWrites,
   useViewHost,
+  writeCall,
   type ConfirmTarget,
   type QueryClient,
   type ViewHost,
@@ -149,16 +149,16 @@ function withoutMember<K>(set: ReadonlySet<K>, key: K): Set<K> {
  * plan's call first and asks on its plan; the cockpit asks before any call (test-host's
  * destructive-writes.spec.ts) and takes a declined plan as a dismissed dialog, so it keeps its
  * own step and calls the host itself: `useToolMutation` suits only a write that never plans.
- * Neither call takes a signal, since a write sent is never cancelled; an `isError` answer throws,
- * and so does an ask handed back, as widget-shell's failure (`askNotRun`), whose code
- * `describeError` words.
+ * Both go through widget-shell's `writeCall`: an `isError` answer throws, and a call without an
+ * answer says that it may have run. An ask handed back throws too, as widget-shell's failure
+ * (`askNotRun`), whose code `describeError` words.
  */
 async function writeThrough<TResult>(
   callTool: ViewHost["callTool"],
   tool: EngineWidgetAction,
   args: Record<string, unknown>,
 ): Promise<TResult> {
-  const send = async (sent: object) => decodeToolResult<unknown>(await callTool(tool, sent))
+  const send = (sent: object) => writeCall<unknown>(callTool, tool, sent)
   const answer = await send(args)
   const token = planTokenOf(answer)
   const result = token === undefined ? answer : await send({ ...args, [PLAN_TOKEN]: token })
@@ -314,8 +314,7 @@ export function useEngineAction<TArgs extends Record<string, unknown>, TResult =
         focus.settled(key, true)
         invalidateAfter(client, tool)
       },
-      (err: unknown) => {
-        const error = err instanceof Error ? err : new Error(String(err))
+      (error: Error) => {
         // One announcer: the toast, else the dialog that confirmed it, else the control's line.
         const toasted = !runOptions.confirm && !isPermanentError(error)
         const said = toasted || runOptions.confirm !== undefined

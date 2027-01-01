@@ -104,6 +104,7 @@ describe("the /widgets entry", () => {
       "useViewHost",
       "viewRefreshState",
       "webToolCaller",
+      "writeCall",
     ])
   })
 })

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ReactNode } from "react"
 import { act, cleanup, renderHook, screen, waitFor } from "@testing-library/react"
 import { useConfirmedWrite, type ConfirmedWriteOptions } from "./confirmed-write.js"
+import { describeError } from "./describe-error.js"
 import { createTestQueryClient, TestViewHost, type HostAction } from "./test-view-host.js"
 
 /**
@@ -273,6 +274,34 @@ describe("useConfirmedWrite: a plan that ran nothing says so", () => {
     await settled(write)
     expect(write().plan).toBeNull()
     expect(write().error).toBeNull()
+  })
+})
+
+describe("useConfirmedWrite: a call whose answer never came", () => {
+  const MAY_HAVE_WORKED = "It may have worked anyway. Check the current state before you try again."
+  const lost = () => {
+    throw new Error("Request timed out")
+  }
+
+  it("may have worked on the first call too, which writes on the person's yes in their chat app", async () => {
+    const { result } = renderWrite(lost)
+    const write = await ready(result)
+    act(() => write().run({ noteId: "n-1" }))
+    await waitFor(() => expect(toastWith("Couldn't delete the note")).toBeTruthy())
+    expect(toastWith("Couldn't delete the note")?.textContent).toContain(MAY_HAVE_WORKED)
+    await settled(write)
+  })
+
+  it("may have worked after the person's yes, in the plan's dialog", async () => {
+    const { result } = renderWrite((args: Record<string, unknown>) =>
+      args.planToken === undefined ? planningDelete(args) : lost(),
+    )
+    const write = await ready(result)
+    act(() => write().run({ noteId: "n-1" }))
+    await waitFor(() => expect(write().plan).not.toBeNull())
+    act(() => write().confirm())
+    await waitFor(() => expect(write().error).not.toBeNull())
+    expect(describeError(write().error, "en").hint).toBe(MAY_HAVE_WORKED)
   })
 })
 
