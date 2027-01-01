@@ -125,6 +125,18 @@ describe("useToolMutation: a write's plan", () => {
   })
 })
 
+describe("useToolMutation: a call whose answer never came", () => {
+  it("fails as a write that may have worked, never as one to try again at once", async () => {
+    // A thenable, so the call itself fails: what `runDelete` takes is else the tool's answer.
+    const lost = { then: (_: unknown, fail: (error: Error) => void) => fail(new Error("gone")) }
+    const { onSuccess } = await runDelete(lost)
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(toastWith("Couldn't delete the note")?.textContent).toContain(
+      "It may have worked anyway. Check the current state before you try again.",
+    )
+  })
+})
+
 // A chat app whose client elicits asks the person within the call (W7 (c) of #842): their yes
 // writes there, so the answer is the write's, and its other answers are useConfirmedWrite's too.
 describe("useToolMutation where the person's chat app asked them", () => {

@@ -178,13 +178,15 @@ function reasonOf(text: string): string | null {
   return withoutEngineSuffix(words).trim() || null
 }
 
+/** What whoever threw the error says beside its text (`code`, `connector`, a status). */
+export const fieldOf = (error: unknown, name: string): unknown =>
+  (error as Record<string, unknown> | null | undefined)?.[name]
+
 /** A numeric HTTP status on the error object (`status` / `httpStatus`), or in its text. */
 function statusOf(error: unknown, text: string): number | undefined {
-  if (typeof error === "object" && error !== null) {
-    for (const key of ["httpStatus", "status"] as const) {
-      const value = (error as Record<string, unknown>)[key]
-      if (typeof value === "number" && value >= 100 && value <= 599) return value
-    }
+  for (const key of ["httpStatus", "status"]) {
+    const value = fieldOf(error, key)
+    if (typeof value === "number" && value >= 100 && value <= 599) return value
   }
   const match = BRACKET_STATUS.exec(text)
   return match ? Number(match[1]) : undefined
@@ -214,10 +216,7 @@ function sourceOf(text: string, connector: string | undefined): ErrorSource {
  * included.
  */
 function connectorOf(error: unknown): string | undefined {
-  const named =
-    typeof error === "object" && error !== null
-      ? (error as { connector?: unknown }).connector
-      : undefined
+  const named = fieldOf(error, "connector")
   return typeof named === "string" && named.trim() !== "" ? named : undefined
 }
 
@@ -284,13 +283,6 @@ const CODE_KINDS: ReadonlyMap<unknown, ErrorKind> = new Map<unknown, ErrorKind>(
   [PLAN_UNCONFIRMED_CODE, "planUnconfirmed"],
 ])
 
-/** The code a refusal carries (`WebApiError.code`, {@link OTHER_CONNECTOR_CODE}), no text. */
-function codeOf(error: unknown): unknown {
-  return typeof error === "object" && error !== null
-    ? (error as { code?: unknown }).code
-    : undefined
-}
-
 function kindOf(text: string, status: number | undefined): ErrorKind {
   const named = NAMED_KINDS.find(([pattern]) => pattern.test(text))
   if (named) return named[1]
@@ -338,12 +330,14 @@ export function classifyError(error: unknown): ErrorFacts {
   const text = raw ?? ""
   const status = statusOf(error, text)
   return {
-    kind: kindOfCode(codeOf(error)) ?? kindOf(text, status),
+    // The code a refusal carries (`WebApiError.code`, {@link OTHER_CONNECTOR_CODE}), no text.
+    kind: kindOfCode(fieldOf(error, "code")) ?? kindOf(text, status),
     ...(status !== undefined ? { status } : {}),
     source: sourceOf(text, connector),
     raw,
     reason: reasonOf(text),
-    mayHaveApplied: WRITE_CAVEAT.test(text),
+    // `writeCall` marks a write's call that failed without an answer.
+    mayHaveApplied: WRITE_CAVEAT.test(text) || fieldOf(error, "mayHaveApplied") === true,
   }
 }
 

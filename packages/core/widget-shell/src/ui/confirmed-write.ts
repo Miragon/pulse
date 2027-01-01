@@ -16,12 +16,12 @@
  */
 import { useRef, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
-import { decodeToolResult } from "../protocol/tool-result.js"
 import { PLAN_TOKEN, planFactsOf, planTokenOf, type PlanFacts } from "../protocol/write-plan.js"
 import { useActionFeedback } from "./action-feedback.js"
 import { classifyError } from "./describe-error.js"
 import { askNotRun } from "./plan-not-run.js"
 import { useViewHost } from "./view-host.js"
+import { writeCall } from "./write-call.js"
 
 export interface ConfirmedWriteOptions<TArgs, TResult> {
   /** The toasts that say the outcome, each naming the object. */
@@ -81,8 +81,6 @@ const IDLE = { waiting: null, pending: false, error: null } as const
 
 /** Where a call was sent from: the first call, or the plan's yes, whose dialog says its failure. */
 type Step = "run" | "confirm"
-
-const asError = (thrown: unknown) => (thrown instanceof Error ? thrown : new Error(String(thrown)))
 
 /** The plan `answer` is, waiting for the person's yes on `args`; undefined for any other answer. */
 function waitingOf<TArgs>(answer: unknown, args: TArgs): Waiting<TArgs> | undefined {
@@ -149,19 +147,16 @@ export function useConfirmedWrite<
   function send(sent: object, args: TArgs, step: Step) {
     busy.current = true
     setState((s) => ({ ...s, pending: true, error: null }))
-    // A tool's `isError` answer throws in the decoder: it fails as a transport failure does.
-    void callTool(tool, sent)
-      .then((result) => decodeToolResult<unknown>(result))
-      .then(
-        (answer) => {
-          busy.current = false
-          settle(answer, args, step)
-        },
-        (thrown: unknown) => {
-          busy.current = false
-          failed(asError(thrown), step)
-        },
-      )
+    void writeCall<unknown>(callTool, tool, sent).then(
+      (answer) => {
+        busy.current = false
+        settle(answer, args, step)
+      },
+      (error: Error) => {
+        busy.current = false
+        failed(error, step)
+      },
+    )
   }
 
   const { waiting } = state

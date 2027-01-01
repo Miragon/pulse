@@ -370,6 +370,20 @@ describe("useEngineAction: the feedback (U9: a write is never silent)", () => {
     expect(shown.textContent).not.toContain("ProcessEngineException")
   })
 
+  it("says that a write whose answer never came may have worked, never to try again at once", async () => {
+    write.mockImplementation(() => {
+      throw new Error("Request timed out")
+    })
+    const { result } = action()
+    await waitFor(() => expect(result.current.allowed).toBe(true))
+    act(() => result.current.run({ jobId: "job-1", retries: 1 }, { feedback: FEEDBACK }))
+    await waitFor(() => expect(toast("Couldn't retry the job")).not.toBeNull())
+    expect(toast("Couldn't retry the job")?.textContent).toContain(
+      "It may have worked anyway. Check the current state before you try again.",
+    )
+    expect(write).toHaveBeenCalledTimes(1)
+  })
+
   it("sends a write the read-only engine refuses once, and words it once: at its control", async () => {
     // The view's own client: no write is retried, a refusal no retry changes least of all.
     queryClient = createViewQueryClient()

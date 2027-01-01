@@ -20,6 +20,7 @@ import { classifyError, isPermanentError } from "./describe-error.js"
 import { refusePlanStep } from "./plan-not-run.js"
 import { readCall, type ReadContext } from "./read-call.js"
 import { useViewHost, type ViewHost } from "./view-host.js"
+import { writeCall } from "./write-call.js"
 
 export { useQueryClient, type QueryClient } from "@tanstack/react-query"
 
@@ -165,7 +166,7 @@ export function useToolMutation<TData = unknown, TArgs extends object = Record<s
   const keys = options?.invalidateKeys
   return useMutation<TData, Error, TArgs>({
     mutationFn: async (args) => {
-      const answer = decodeToolResult<TData>(await callTool(tool, args))
+      const answer = await writeCall<TData>(callTool, tool, args)
       refusePlanStep(tool, answer)
       return answer
     },

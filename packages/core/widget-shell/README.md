@@ -109,6 +109,11 @@ that nothing was sent, and names `useConfirmedWrite` on the console and under De
 person's no and an ask handed back fail it as this hook's first call, so its toast says nothing
 on the no as well.
 
+Every write hook, the cockpit's too, sends its call through `writeCall`. A call that fails without
+an answer (the view stops waiting after a minute, the host loses the server) may have run, so its
+failure says that it may have worked and to check first, never to try again at once. A refusal (by
+its JSON-RPC code or its words) and a call never sent keep their own words.
+
 Views render in German for a host locale whose language is `de` and in English otherwise; the
 design kit itself (primitives, tones, formatters) comes from `@miragon/pulse-ui`, and so do the
 brand gates and the product glossary every widget package checks its catalogs against
