@@ -1,0 +1,22 @@
+{
+  "argv": [
+    "wait",
+    "--flavor",
+    "camunda8",
+    "--business-key",
+    "B-2",
+    "--until",
+    "activity:Pack",
+    "--dry-run"
+  ],
+  "exitCode": 0,
+  "sent": [],
+  "stderrLines": [
+    "Note: The wait repeats its look at the instance until the condition holds, for --until activity:<id> also at the instances it called and at which of them entered the activity, and then reads the instance as `pulse inspect` does.",
+    ""
+  ],
+  "stdoutLines": [
+    "{\"requests\":[{\"method\":\"GET\",\"url\":\"http://127.0.0.1:<port>/v2/topology\",\"headers\":{\"Accept\":\"application/json\"},\"curl\":\"curl 'http://127.0.0.1:<port>/v2/topology' -H 'Accept: application/json'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-instances/search\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\"},\"body\":{\"filter\":{\"endDate\":{\"$exists\":false},\"businessId\":\"B-2\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"processInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":11}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/process-instances/search' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-raw '{\\\"filter\\\":{\\\"endDate\\\":{\\\"$exists\\\":false},\\\"businessId\\\":\\\"B-2\\\"},\\\"sort\\\":[{\\\"field\\\":\\\"startDate\\\",\\\"order\\\":\\\"DESC\\\"},{\\\"field\\\":\\\"processInstanceKey\\\",\\\"order\\\":\\\"ASC\\\"}],\\\"page\\\":{\\\"limit\\\":11}}'\"},{\"method\":\"POST\",\"url\":\"http://127.0.0.1:<port>/v2/process-instances/search\",\"headers\":{\"Accept\":\"application/json\",\"Content-Type\":\"application/json\"},\"body\":{\"filter\":{\"endDate\":{\"$exists\":true},\"businessId\":\"B-2\"},\"sort\":[{\"field\":\"startDate\",\"order\":\"DESC\"},{\"field\":\"processInstanceKey\",\"order\":\"ASC\"}],\"page\":{\"limit\":11}},\"curl\":\"curl -X POST 'http://127.0.0.1:<port>/v2/process-instances/search' -H 'Accept: application/json' -H 'Content-Type: application/json' --data-raw '{\\\"filter\\\":{\\\"endDate\\\":{\\\"$exists\\\":true},\\\"businessId\\\":\\\"B-2\\\"},\\\"sort\\\":[{\\\"field\\\":\\\"startDate\\\",\\\"order\\\":\\\"DESC\\\"},{\\\"field\\\":\\\"processInstanceKey\\\",\\\"order\\\":\\\"ASC\\\"}],\\\"page\\\":{\\\"limit\\\":11}}'\"}]}",
+    ""
+  ]
+}

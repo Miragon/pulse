@@ -13,10 +13,9 @@ it, for every read of a cluster: the boards, the web app's screens, the chat's c
 model's tools, for the judgement of a cluster's status, for an instance's inspection and for its
 writes:
 [Camunda 8 on the server](https://miragon.github.io/pulse/mcp/camunda8)), which is why it is
-published, and the Pulse CLI, which bundles it for `pulse ping`, `pulse status` and `pulse inspect`
-on a cluster
-([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below 1.0, pin the exact
-version and update all `@miragon/pulse-*` packages together.
+published, and the Pulse CLI, which bundles it for `pulse ping`, `pulse status`, `pulse inspect` and
+`pulse wait` on a cluster ([Engines](https://miragon.github.io/pulse/cli/engines#camunda-8)). Below
+1.0, pin the exact version and update all `@miragon/pulse-*` packages together.
 
 Thomas Heinrichs wrote these readers, the REST client and its query rules, the runtime and the
 translation of its failures for Pulse for VS Code in
@@ -396,27 +395,51 @@ reads and gives one failure the same kind.
   the contract's instance search alone. It reads 11 running and 11 ended matches, or with `latest`
   the 11 newest, and a candidate is a match no other match called, since a cluster hands a called
   instance its caller's business id: a business key selects an order, not the instances it called.
-  Where the cluster holds more matches than it handed over, it asks for the callers past them that
-  match too, a level of calls a read, at most 10. Where that leaves one candidate, or with `latest`
-  none among the matches read, it reads the 1,000 newest in one search, whatever their state, so
-  that an instance ending meanwhile is in it, and judges anew. None or several candidates are an
-  answer, not an error, at most 10 of them named, running before ended and the newest first, with
-  `unsettled` where the cluster holds more than the 1,000 and one candidate is all it found, or
-  another match called each of the newest; each surface words the refusal. Without a filter it
-  selects none and sends nothing. `ClusterInspection.of` builds the view of an `InstanceDetail` in
-  the keys of Camunda 7's: pure, `truncated` naming each cut and `unread` the keys Camunda 7 fills
-  that the rows shown leave `null` or out (`UnreadKeys`: a timer's due date only where a timer waits
-  without one, a step's incidents only beside a path; where neither a subscription nor the diagram
-  told what an element waits for, all it may wait for). At an event-based gateway that waits for a
-  message too, the message alone is shown and spoken for. A key whose absence is the answer, such as
-  the copies of an incident in calling instances, which a cluster does not make, is none of them. An
-  incident shows its message's first line, its root cause where that says more than the line read
-  flat, and where asked its whole text where it holds more than that line. A surface hands in what
-  differs: the limits of the waits, incidents, variables and steps (`most`; the called instances
-  have none), the cut of a message (`cutMessage`), the form of a whole text (`stacktrace`) and how a
-  value's JSON is read and cut (`ClusterValueOptions`, since a family core parses no number past
-  2^53 itself). `ClusterValues.of` reads one variable alone by the same rule, for the server's
-  variables tool.
+  It asks for the caller of each called match that is not among them, by its id, a level of calls a
+  read, at most 10, and a caller that matches too takes the match's place: it may lie past the
+  matches handed over, or be exported after the instance it called. A candidate whose caller the
+  cluster does not know makes the answer `callerUnknown`, since the order may still be to come; it
+  is selected all the same. Where that leaves one candidate, or with `latest` none among the matches
+  read, it reads the 1,000 newest in one search, whatever their state, so that an instance ending
+  meanwhile is in it, and judges anew. None or several candidates are an answer, not an error, at
+  most 10 of them named, running before ended and the newest first, with `unsettled` where the
+  cluster holds more than the 1,000 and one candidate is all it found, or another match called each
+  of the newest; each surface words the refusal. Without a filter it selects none and sends nothing.
+  `ClusterInspection.of` builds the view of an `InstanceDetail` in the keys of Camunda 7's: pure,
+  `truncated` naming each cut and `unread` the keys Camunda 7 fills that the rows shown leave `null`
+  or out (`UnreadKeys`: a timer's due date only where a timer waits without one, a step's incidents
+  only beside a path; where neither a subscription nor the diagram told what an element waits for,
+  all it may wait for). At an event-based gateway that waits for a message too, the message alone is
+  shown and spoken for. A key whose absence is the answer, such as the copies of an incident in
+  calling instances, which a cluster does not make, is none of them. An incident shows its message's
+  first line, its root cause where that says more than the line read flat, and where asked its whole
+  text where it holds more than that line. A surface hands in what differs: the limits of the waits,
+  incidents, variables and steps (`most`; the called instances have none), the cut of a message
+  (`cutMessage`), the form of a whole text (`stacktrace`) and how a value's JSON is read and cut
+  (`ClusterValueOptions`, since a family core parses no number past 2^53 itself). `ClusterValues.of`
+  reads one variable alone by the same rule, for the server's variables tool.
+- **One instance watched (`src/waiting`).** `InstanceWatch` is what the CLI's `pulse wait` repeats
+  on a cluster ([#963](https://github.com/Miragon/pulse/issues/963)): `look()` reads the instance
+  anew and says what it found (a condition asked for holds, an incident, its end, or that it is
+  pending) and whether that is `settled`. The caller owns the rhythm, the deadline and the words;
+  the watch owns what the lag of the export can fake. A cluster answers from secondary storage,
+  seconds behind its engine, so an id it does not know may be one just started, an open incident one
+  just resolved, and an instance that ended before the activity one whose last steps are still to
+  come. A match whose caller it does not know may be an instance that the order started. Such an
+  outcome settles once it was shown for 10 s without a break (`InstanceWatch.LAG_MS`; the longest
+  lag measured was 7 s, on Elasticsearch with its defaults); at the caller's deadline the last look
+  counts as it is, but for the end asked for, which is unsettled only where the caller is unknown:
+  the CLI takes that for a timeout. An end, and an activity the instance or one it called entered,
+  settle at once, the activity despite an open incident: neither is undone. There is no condition
+  for an instance that rests: its jobs wait for workers, and no answer tells a job no worker took
+  from one whose completion is not exported yet. A watch by filters selects (`InstanceSelection`)
+  until the instance is sure, then keeps the id. `getReachedElements` of the runtime tells which of
+  the activities asked for were entered by the instance or those it called, 1,000 instances at most,
+  a search of one row each; once the instance was shown for 10 s, an activity that none of their
+  diagrams and those of the processes they call holds is named as unknown. The watch cannot tell,
+  and stays pending, where a call names its process at run time or binds it to the deployment, where
+  a called process is not deployed or a diagram cannot be read, past 10 processes and where the tree
+  was cut.
 
 ## Rules
 
@@ -430,7 +453,8 @@ reads and gives one failure the same kind.
   the transport port (`test/support/fake-transport.ts`, which answers by route, as a cluster
   would), the status and its scan to the kit's fake world and to rows of their own
   (`test/status`), an instance's selection and inspection to searches and details of their own
-  (`test/selection`, `test/inspection`), and the seeds of the world, of its tenants and of the job world to a fake of
+  (`test/selection`, `test/inspection`), its watch to a cluster that changes between two looks
+  (`test/waiting`), and the seeds of the world, of its tenants and of the job world to a fake of
   their port (`test/testing/seed-world.test.ts`, `test/testing/seed-tenants.test.ts`,
   `test/testing/seed-jobs.test.ts`, `test/testing/seed-retries.test.ts`,
   `test/testing/seed-calls.test.ts`), and the commands to a fake that writes too (`test/writing`); the
@@ -447,9 +471,10 @@ reads and gives one failure the same kind.
   status (#841, J1), whose judgement the server's status, verdict and cockpit count by, and
   `src/writing` with the writes (#842): a write's failure, the retry of an incident's job, the
   change of a variable and the cancel of an instance, then `src/selection` and `src/inspection`
-  with an instance's inspection (#963), which decide the instance a business key selects. The
-  REST client, the other readers and `src/testing` (the recorded board, the world and its seeds)
-  are not mutated.
+  with an instance's inspection (#963), which decide the instance a business key selects, and
+  `src/waiting` with its watch (#963), which decides the exit code a script acts on. The REST
+  client, the other readers and `src/testing` (the recorded board, the world and its seeds) are not
+  mutated.
 
 ```sh
 pnpm --filter @miragon/pulse-c8-core test   # the runtime, its failures, the readers, the mappings and the views, coverage floors

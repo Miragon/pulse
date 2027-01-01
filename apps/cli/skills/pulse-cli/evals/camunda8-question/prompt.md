@@ -1,5 +1,5 @@
 ---
-description: The question asks about Operate, Camunda 8's incident web app, not the CLI, which reads a cluster's ping, its status and an instance only, so the skill stays unloaded.
+description: The question asks about Operate, Camunda 8's incident web app, not the CLI, which reads a cluster's ping, its status and instances only, so the skill stays unloaded.
 tags: [no-trigger]
 max_turns: 4
 allowed_tools: [Skill]

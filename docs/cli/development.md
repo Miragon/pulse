@@ -112,10 +112,11 @@ and the adapters read the catalog.
   **knip** on every issue type (`pnpm lint:deadcode`, `pnpm lint:deadcode:exports`).
 - **vitest** with v8 coverage floors of 98 % for lines, statements and functions and 95 % for
   branches (`apps/cli/vitest.config.ts`); they only rise, at most 3 points under the measurement.
-  Goldens pin, byte for byte, what `pulse status` and `pulse inspect` print and what the CLI writes
-  for the engine failures their README lists (`apps/cli/src/cli/goldens/`, the files and cases in
-  `apps/cli/test/__golden__/`); they run `fakeRuntime` with the real `fetch` against loopback
-  engines on real sockets, and `dns-failure` asks the system resolver.
+  Goldens pin, byte for byte, what `pulse status`, `pulse inspect` and `pulse wait` (on a cluster)
+  print and what the CLI writes for the engine failures their README lists
+  (`apps/cli/src/cli/goldens/`, the files and cases in `apps/cli/test/__golden__/`); they run
+  `fakeRuntime` with the real `fetch` against loopback engines, and `dns-failure` asks the system
+  resolver.
 - **fast-check** property tests for naming, patches, variable parsing, dates, query building,
   projection, table width, config and auth precedence, PKCE, token expiry, the token cache, body
   validation and secret masking.
@@ -127,11 +128,11 @@ and the adapters read the catalog.
   packed tarball. CI runs them, the packaging smoke tests and `claude plugin validate --strict` on
   a push to `main` and a pull request in the `cli` CI scope. On a cluster of the kit's world, on
   8.9 and 8.10, `apps/cli/test/integration/camunda8.it.test.ts` runs `pulse ping`, `pulse status`
-  and `pulse inspect` held to c8-core's recordings and a refused command; `Engines (Camunda 8)` runs
-  it without a sign-in and with Basic for a pull request in its `cli-camunda8` scope, with client
-  credentials, a bearer token and a person's `pulse auth login` nightly (Keycloak's endpoints, no
-  issuer). The plugin evals call the model on your account, so they run locally:
-  `claude plugin eval apps/cli/skills/pulse-cli --no-publish`.
+  and `pulse inspect` held to c8-core's recordings, `pulse wait` and a refused command;
+  `Engines (Camunda 8)` runs it without a sign-in and with Basic for a pull request in its
+  `cli-camunda8` scope, with client credentials, a bearer token and a person's `pulse auth login`
+  nightly (Keycloak's endpoints, no issuer). The plugin evals call the model on your account, so
+  they run locally: `claude plugin eval apps/cli/skills/pulse-cli --no-publish`.
 
 ## Ground rules
 

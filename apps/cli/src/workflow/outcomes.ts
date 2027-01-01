@@ -22,11 +22,19 @@ export interface JobFailure {
   readonly rootCause: string
 }
 
+function retryHint(id: string): string {
+  return `Fix the cause, then run \`pulse retry ${id}\`; --no-fail-on-incident keeps waiting despite incidents.`
+}
+
 function incidentText(incident: IncidentView): string {
   return `${incident.type} at ${incident.activityId}: ${incident.rootCause ?? incident.message ?? ""}`
 }
 
-export function incidentError(id: string, incidents: readonly IncidentView[]): PulseCliError {
+export function incidentError(
+  id: string,
+  incidents: readonly IncidentView[],
+  hint: string = retryHint(id),
+): PulseCliError {
   const [first] = incidents
   let what = "an incident"
   if (first !== undefined) {
@@ -45,7 +53,7 @@ export function incidentError(id: string, incidents: readonly IncidentView[]): P
     }),
   )
   return new PulseCliError("INCIDENT", `Process instance ${id} has ${what}`, {
-    hint: `Fix the cause, then run \`pulse retry ${id}\`; --no-fail-on-incident keeps waiting despite incidents.`,
+    hint,
     data: { incidents: named },
   })
 }
@@ -88,24 +96,31 @@ export function timeoutError(
     readonly polls: number
     /** The wait states when no job was due at the end; undefined when jobs were due. */
     readonly idleAt?: readonly WaitState[] | undefined
+    /** Why the wait timed out, where that is not Camunda 7's job executor. */
+    readonly hint?: string
   },
 ): PulseCliError {
   return new PulseCliError(
     "WAIT_TIMEOUT",
     `Timed out after ${formatDuration(timeoutMs)} waiting until ${until.join(" or ")} (process instance ${id})`,
     {
-      hint: timeoutHint(id, progress.idleAt),
+      hint: progress.hint ?? timeoutHint(id, progress.idleAt),
       data: { until, elapsedMs: progress.elapsedMs, polls: progress.polls },
     },
   )
 }
 
-export function endedError(id: string, until: readonly string[], state: string): PulseCliError {
+export function endedError(
+  id: string,
+  until: readonly string[],
+  state: string,
+  note = "",
+): PulseCliError {
   return new PulseCliError(
     "INSTANCE_ENDED",
     `Process instance ${id} ended (${state}) before reaching ${until.join(" or ")}`,
     {
-      hint: `\`pulse inspect ${id} --history\` shows the path it took.`,
+      hint: `\`pulse inspect ${id} --history\` shows the path it took.${note}`,
       data: { until, state },
     },
   )

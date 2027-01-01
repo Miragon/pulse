@@ -6,6 +6,7 @@ import type {
   CallingVersion,
   DefinitionId,
   DefinitionSummary,
+  ElementId,
   ElementStatistics,
   EngineInfo,
   Incident,
@@ -36,6 +37,7 @@ import { IncidentTexts } from "./mapping/incident-texts.js"
 import { Keys } from "./mapping/keys.js"
 import type { ClusterProcesses } from "./model/cluster-processes.js"
 import type { JobFilter } from "./model/jobs.js"
+import type { ReachedElements } from "./model/reached-elements.js"
 import type { VersionRuns } from "./model/version-runs.js"
 import type { ScannedPage } from "./model/scanned-incidents.js"
 import type { CamundaTransport } from "./port/camunda-transport.js"
@@ -51,6 +53,7 @@ import { InstanceSearch } from "./reading/instance-search.js"
 import { InstanceVariableReader } from "./reading/instance-variable-reader.js"
 import { JobSearch } from "./reading/job-search.js"
 import { OneCallClient } from "./reading/one-call-client.js"
+import { ReachedElementsReader } from "./reading/reached-elements-reader.js"
 import { SharedReads } from "./reading/shared-reads.js"
 import { TaskSearch } from "./reading/task-search.js"
 import { VariableNameReader } from "./reading/variable-name-reader.js"
@@ -72,6 +75,7 @@ interface C8Readers {
   readonly statistics: ElementStatisticsReader
   readonly calls: CalledProcessReader
   readonly instances: InstanceSearch
+  readonly reached: ReachedElementsReader
   readonly variableNames: VariableNameReader
   readonly details: InstanceDetailReader
   readonly variables: InstanceVariableReader
@@ -177,6 +181,13 @@ export class C8Runtime implements ProcessRuntime {
     return this.read(() => this.readers.instances.count(filter))
   }
 
+  getReachedElements(
+    instanceId: InstanceId,
+    elementIds: readonly ElementId[],
+  ): Promise<ReachedElements> {
+    return this.read(() => this.readers.reached.read(instanceId, elementIds))
+  }
+
   listVariableNames(definitionId: DefinitionId): Promise<readonly string[]> {
     return this.read(() => this.readers.variableNames.read(definitionId))
   }
@@ -258,6 +269,7 @@ export class C8Runtime implements ProcessRuntime {
       statistics: new ElementStatisticsReader(client, diagrams),
       calls: new CalledProcessReader(client, diagrams),
       instances: new InstanceSearch(client, refs),
+      reached: new ReachedElementsReader(client),
       variableNames: new VariableNameReader(client),
       details: new InstanceDetailReader(client, diagrams),
       variables: new InstanceVariableReader(client),

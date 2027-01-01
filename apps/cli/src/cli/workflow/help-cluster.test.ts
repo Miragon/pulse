@@ -52,9 +52,9 @@ describe("the help of a workflow command that runs on a cluster", () => {
 
       Requests on a cluster: GET /v2/topology, with filters the selection (POST
       /v2/process-instances/search for the running and the ended ones, with --latest
-      for the most recently started, and where the cluster holds more matches, the
-      callers and, if that leaves it open, the newest 1,000), GET
-      /v2/process-instances/{key}, the instances it called (POST
+      for the most recently started, the callers of matches another instance called
+      and, where the cluster holds more matches and that leaves it open, the newest
+      1,000), GET /v2/process-instances/{key}, the instances it called (POST
       /v2/process-instances/search, one per level), of each its active elements, jobs,
       user tasks and message subscriptions (POST /v2/element-instances/search,
       /v2/jobs/search, /v2/user-tasks/search and /v2/message-subscriptions/search, for
@@ -155,6 +155,99 @@ describe("the help of a workflow command that runs on a cluster", () => {
       Examples:
         $ pulse status
         $ pulse status --process-definition-key payment --fail-on warning
+      "
+    `)
+  })
+
+  it("documents wait", async () => {
+    expect(await help("wait")).toMatchInlineSnapshot(`
+      "Usage: pulse wait [process-instance-id] [options]
+
+      Waits until the process instance is idle (no executable job left, so it rests in
+      wait states), or until the --until conditions; fails fast with exit code 9
+      (INCIDENT) when an incident appears, and with WAIT_TIMEOUT after --wait-timeout.
+      Prints the instance view with "waited". Use it instead of sleep after every
+      asynchronous step. With --batch it waits until the batch finished.
+
+      Requests: the selection, for --until activity:<id> or task:<key> the BPMN of the
+      tree and the processes it calls (GET /process-definition/{id}/xml, a typo fails
+      at once), then per poll (after 0, 250, 500, 1000 ms, then every 2 s) GET
+      /process-instance/{id} (the history when it ended), the tree, the counts the
+      conditions need, then the incident count (before it reports idle the instance
+      and the tree once more); with --execute-jobs the due jobs (GET /job, POST
+      /job/{id}/execute); at the end the instance view; with --batch GET
+      /batch/statistics and GET /history/batch/{id}.
+
+      On a Camunda 8 cluster (flavor camunda8) it needs --until with ended, incident
+      or activity:<id>, any of them ends the wait; activity:<id> holds once the
+      instance or one it called entered the activity, also if it left it again or has
+      an open incident. There is no idle and no task: the cluster's jobs wait for
+      workers and it answers as exported, so an open task may be done already. The
+      instance is the id or --business-key, which --process-definition-key (a BPMN
+      process id) narrows. A business key used before selects the earlier instance
+      until the new one is exported and is a usage error that lists both from then on:
+      wait for the id. --latest, --execute-jobs and --batch are usage errors. What the
+      lag of the export can fake counts only once it was shown for 10 s, or at
+      --wait-timeout: an id or business key the cluster does not know, a match of
+      --business-key whose calling instance it does not show (not exported yet, or not
+      readable by the login; a wait for an id has no such delay), an open incident and
+      an end before the activity; so INCIDENT comes 10 s later than on Camunda 7, and
+      a wait right after a start finds its instance. An activity no process of the
+      instance has is a usage error after 10 s where the cluster tells every process
+      it calls, else the wait times out. WAIT_TIMEOUT says what the cluster showed,
+      the condition may hold by now. It prints the view of pulse inspect, which may
+      lag behind the condition: it is read again for up to 10 s, also past
+      --wait-timeout, while it does not show the instance, its end or, after an
+      activity, any wait, and where a task or job key is still missing, pulse inspect
+      reads it once more. --no-variables only leaves the variables out of the answer:
+      they are read all the same, so the login must be allowed to read them. --dry-run
+      shows the requests of the first look that no answer shapes.
+
+      Requests on a cluster: GET /v2/topology, with --business-key the selection as
+      pulse inspect selects, then per poll (after 0, 250, 500, 1000 ms, then every 2
+      s) POST /v2/process-instances/search for the instance, with --until
+      activity:<id> also for those it called (one per level, 1,000 instances at most)
+      and for one that entered the activity, once after 10 s the BPMN of those
+      processes (GET /v2/process-definitions/{key}/xml and POST
+      /v2/process-definitions/search); at the end the requests of pulse inspect, once
+      or more.
+
+      Effect: read; write with --execute-jobs
+
+      Arguments:
+        process-instance-id             Process instance id; or select it with
+                                        --business-key / --process-definition-key
+
+      Options:
+        --business-key <key>            Select the process instance by business key
+                                        (running or ended)
+        --process-definition-key <key>  Select by process definition key; with
+                                        --latest the most recently started instance
+        --latest                        Take the most recently started instance that
+                                        matches the filters
+        --until <condition>             Wait until idle, ended, incident, task,
+                                        task:<taskDefinitionKey> or
+                                        activity:<activityId>; repeatable, any one
+                                        ends the wait
+        --wait-timeout <duration>       Total wait budget like 500ms, 30s, 2m or 1h
+                                        (default 60s; --timeout is per request)
+        --no-fail-on-incident           Keep waiting when an incident appears
+                                        (default: fail fast with INCIDENT)
+        --execute-jobs                  Execute due jobs of the instance tree on every
+                                        poll instead of waiting for the job executor
+                                        (a write)
+        --no-variables                  Leave out the variables of the instance view
+                                        (and their request)
+        --batch <batch-id>              Wait until this batch finished instead of a
+                                        process instance
+
+      Global Options: (see help-texts.test.ts)
+
+      Examples:
+        $ pulse wait $INSTANCE_ID
+        $ pulse wait --business-key B-1 --until task --until ended --wait-timeout 2m
+        $ pulse wait $INSTANCE_ID --until activity:book --execute-jobs
+        $ pulse wait --batch $BATCH_ID
       "
     `)
   })

@@ -158,8 +158,10 @@ export const MUTATED_PACKAGES = {
     "applied, added 2026-12-08 with #842 S1 under the same delegation, since every cluster " +
     "write of a surface sends through it), an instance's selection and inspection " +
     "(src/selection, src/inspection, added 2026-12-30 when they moved there from the engine " +
-    "module, #963, since a wrong selection inspects another instance on every surface) and the " +
-    "failure kinds are mutated, not the REST client, the other readers or src/testing",
+    "module, #963, since a wrong selection inspects another instance on every surface), its " +
+    "watch (src/waiting, added 2027-01-01 with the CLI's wait on a cluster, #963, since what it " +
+    "settles is the exit code a script acts on) and the failure kinds are mutated, not the REST " +
+    "client, the other readers or src/testing",
   "packages/core/ui":
     "owner decision 2026-11-30 (K11 of Miragon/pulse#768): a chart's data helpers in ./format " +
     "decide what a page built on the kit draws from data Pulse did not shape, whether a value " +

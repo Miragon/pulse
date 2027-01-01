@@ -1,5 +1,5 @@
 /**
- * Why `pulse inspect` shows no instance of a Camunda 8 cluster, as the CLI's errors: the codes and
+ * Why `pulse inspect` and `pulse wait` find no instance of a Camunda 8 cluster, as the CLI's errors: the codes and
  * exits of Camunda 7's (error-text.ts), in words that hold on a cluster. A hint names no command
  * that refuses a cluster and no history level, says that a cluster answers as exported, and offers
  * no `--latest` where the selection stays open: it takes the one candidate or refuses again. Pure.
@@ -29,21 +29,32 @@ export function foreignInstanceId(id: string): PulseCliError {
   )
 }
 
+/** The command that selects: `wait` takes no `--latest` on a cluster. */
+type SelectingCommand = "inspect" | "wait"
+
 /** The ways to narrow `selection` that it does not take yet. */
-function waysOn(selection: Selection, { unsettled }: ClusterAmbiguity): string[] {
+function waysOn(
+  selection: Selection,
+  { unsettled }: ClusterAmbiguity,
+  command: SelectingCommand,
+): string[] {
   const { businessKey, processDefinitionKey, latest } = selection
   return [
     ...(processDefinitionKey === undefined
       ? ["narrow the selection with --process-definition-key <BPMN process id>"]
       : []),
     ...(businessKey === undefined ? ["narrow the selection with --business-key <key>"] : []),
-    ...(latest || unsettled !== undefined
+    ...(latest || unsettled !== undefined || command === "wait"
       ? []
       : ["take the most recently started one with --latest"]),
   ]
 }
 
-function ambiguous(selection: Selection, reason: ClusterAmbiguity): PulseCliError {
+function ambiguous(
+  selection: Selection,
+  reason: ClusterAmbiguity,
+  command: SelectingCommand,
+): PulseCliError {
   const { candidates, more, unsettled } = reason
   const both = selection.businessKey !== undefined && selection.processDefinitionKey !== undefined
   const count = more ? `more than ${candidates.length}` : String(candidates.length)
@@ -52,8 +63,10 @@ function ambiguous(selection: Selection, reason: ClusterAmbiguity): PulseCliErro
       ? `${both ? "match" : "matches"} ${count} process instances`
       : `${both ? "leave" : "leaves"} open which process instance: ${UNSETTLED[unsettled]}`
   const words = (selection.options ?? []).map((word) => ` ${word}`).join("")
-  const ready = candidates.slice(0, READY_COMMANDS).map(({ id }) => `pulse inspect ${id}${words}`)
-  const ways = waysOn(selection, reason).map((way) => `, or ${way}`)
+  const ready = candidates
+    .slice(0, READY_COMMANDS)
+    .map(({ id }) => `pulse ${command} ${id}${words}`)
+  const ways = waysOn(selection, reason, command).map((way) => `, or ${way}`)
   return new PulseCliError("USAGE", `${capitalized(filterText(selection))} ${found}`, {
     hint: `Choose one: ${ready.join(", ")}${ways.join("")}.`,
     data: { candidates },
@@ -61,7 +74,11 @@ function ambiguous(selection: Selection, reason: ClusterAmbiguity): PulseCliErro
 }
 
 /** The CLI's error of the cluster's `refusal` of `selection`. */
-export function clusterRefusal(refusal: ClusterRefusal, selection: Selection): PulseCliError {
+export function clusterRefusal(
+  refusal: ClusterRefusal,
+  selection: Selection,
+  command: SelectingCommand = "inspect",
+): PulseCliError {
   switch (refusal.kind) {
     case "instance-missing":
       return new PulseCliError(
@@ -74,6 +91,6 @@ export function clusterRefusal(refusal: ClusterRefusal, selection: Selection): P
         hint: `Check the filters: --process-definition-key takes a BPMN process id. ${AS_EXPORTED}`,
       })
     case "selection-ambiguous":
-      return ambiguous(selection, refusal)
+      return ambiguous(selection, refusal, command)
   }
 }

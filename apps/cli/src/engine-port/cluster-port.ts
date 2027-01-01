@@ -7,6 +7,7 @@
 import type * as core from "@miragon/pulse-c7-core"
 import type { HttpRequest } from "../http/types.js"
 import type { ClusterInspectAsk, ClusterInspected } from "./cluster-inspection.js"
+import type { ClusterWaitAsk, ClusterWatch } from "./cluster-waiting.js"
 
 /**
  * What a cluster's status asks: the processes it names (BPMN process ids; none for the whole
@@ -107,4 +108,10 @@ export interface ClusterPort {
    * the instance or the searches that select it.
    */
   inspectRequests(ask: ClusterInspectAsk): Promise<readonly HttpRequest[]>
+  /** How long what the cluster shows may lag behind its engine, in ms. */
+  readonly exportLagMs: number
+  /** Follows the instance `ask` names or selects; `now` is the clock of the wait, in ms. */
+  watch(ask: ClusterWaitAsk, now: () => number): ClusterWatch
+  /** The requests the first look sends before an answer shapes one, sending nothing. */
+  watchRequests(ask: ClusterWaitAsk): Promise<readonly HttpRequest[]>
 }

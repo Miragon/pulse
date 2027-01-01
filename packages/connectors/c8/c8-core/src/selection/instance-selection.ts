@@ -3,6 +3,7 @@ import {
   type InstanceFilter,
   type InstanceId,
   type InstanceSummary,
+  type Page,
 } from "@miragon/pulse-engine-core"
 import { Present } from "../rest/index.js"
 import { type InstanceCandidate, InstanceCandidates } from "./instance-candidates.js"
@@ -23,10 +24,16 @@ export type InstanceNotSelected =
       readonly candidates: readonly InstanceCandidate[]
       readonly more: boolean
       readonly unsettled?: UnsettledSelection
+      readonly callerUnknown?: true
     }
 
 export type InstanceSelected =
-  { readonly kind: "selected"; readonly id: InstanceId } | InstanceNotSelected
+  | { readonly kind: "selected"; readonly id: InstanceId; readonly callerUnknown?: true }
+  | InstanceNotSelected
+
+interface Doubt {
+  readonly callerUnknown?: true
+}
 
 const LISTED_CANDIDATES = 10
 const MOST_MATCHES = 1_000
@@ -67,22 +74,23 @@ export class InstanceSelection {
     ])
     const found = new UncalledMatches(runtime, filter)
     let whole = running.next === undefined && ended.next === undefined
-    let uncalled = await found.among([...running.items, ...ended.items], whole)
+    let uncalled = await found.among([...running.items, ...ended.items])
     if (uncalled.length === 1 && !whole) {
       const { items, next } = await runtime.searchInstances(filter, MOST_ON_A_PAGE)
       whole = next === undefined
-      uncalled = await found.among(items, whole)
+      uncalled = await found.among(items)
     }
     const [first, ...others] = uncalled
     if (first === undefined) {
       return NOT_FOUND
     }
+    const doubt = InstanceSelection.doubtOf(found, uncalled)
     if (others.length > 0) {
-      return InstanceSelection.ambiguous(uncalled, whole)
+      return InstanceSelection.ambiguous(uncalled, whole, doubt)
     }
     return whole
-      ? { kind: "selected", id: first.id }
-      : InstanceSelection.ambiguous(uncalled, false, "one-of-more")
+      ? { kind: "selected", id: first.id, ...doubt }
+      : InstanceSelection.ambiguous(uncalled, false, { unsettled: "one-of-more", ...doubt })
   }
 
   private static async latest(
@@ -91,40 +99,45 @@ export class InstanceSelection {
   ): Promise<InstanceSelected> {
     const found = new UncalledMatches(runtime, filter)
     let page = await runtime.searchInstances(filter, FIRST_PAGE)
-    let uncalled = await found.among(page.items, page.next === undefined)
-    let newest = InstanceSelection.firstOf(page.items, uncalled)
+    let uncalled = await found.among(page.items)
+    let newest = InstanceSelection.newestOf(page, uncalled)
     if (newest === undefined && page.next !== undefined) {
       page = await runtime.searchInstances(filter, MOST_ON_A_PAGE)
-      uncalled = await found.among(page.items, page.next === undefined)
-      newest = InstanceSelection.firstOf(page.items, uncalled)
+      uncalled = await found.among(page.items)
+      newest = InstanceSelection.newestOf(page, uncalled)
     }
     if (newest !== undefined) {
-      return { kind: "selected", id: newest.id }
+      return { kind: "selected", id: newest.id, ...InstanceSelection.doubtOf(found, [newest]) }
     }
     return uncalled.length === 0
       ? NOT_FOUND
-      : InstanceSelection.ambiguous(uncalled, false, "newest-all-called")
+      : InstanceSelection.ambiguous(uncalled, false, { unsettled: "newest-all-called" })
   }
 
-  private static firstOf(
-    matches: readonly InstanceSummary[],
+  private static doubtOf(found: UncalledMatches, uncalled: readonly InstanceSummary[]): Doubt {
+    return uncalled.some((match) => found.isCallerUnknown(match)) ? { callerUnknown: true } : {}
+  }
+
+  private static newestOf(
+    { items, next }: Page<InstanceSummary>,
     uncalled: readonly InstanceSummary[],
   ): InstanceSummary | undefined {
-    const ids = new Set(uncalled.map(({ id }) => id))
-    return matches.find(({ id }) => ids.has(id))
+    const newest = InstanceCandidates.newestOf(uncalled)
+    const isOfAll = next === undefined || items.some(({ id }) => id === newest?.id)
+    return isOfAll ? newest : undefined
   }
 
   private static ambiguous(
     uncalled: readonly InstanceSummary[],
     whole: boolean,
-    unsettled?: UnsettledSelection,
+    why: Doubt & { readonly unsettled?: UnsettledSelection },
   ): InstanceNotSelected {
     const candidates = InstanceCandidates.of(uncalled)
     return {
       kind: "selection-ambiguous",
       candidates: candidates.slice(0, LISTED_CANDIDATES),
       more: candidates.length > LISTED_CANDIDATES || !whole,
-      ...Present.fields({ unsettled }),
+      ...why,
     }
   }
 }

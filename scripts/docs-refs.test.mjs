@@ -840,8 +840,10 @@ const DOCS_BUDGETS = {
   // processes past 10,000, a lower bound, and a named one's read alone (decision 26 of #841), and
   // a named process's open user tasks, null where engine_status says so (#941 call 2 and the
   // owner decision of 2026-12-15), and for pulse inspect on a cluster: what selects the instance,
-  // what lags, and what is null, cut or missing there (#963).
-  "cli/workflow-commands.md": 750,
+  // what lags, and what is null, cut or missing there, and for pulse wait on a cluster: what it can
+  // wait for, what it refuses, what counts after 10 s only, which instance a business key selects
+  // and what its view may miss (#963).
+  "cli/workflow-commands.md": 880,
   // Raised for how to find a command, with Tab or without it (#494).
   "cli/commands.md": 760,
   "cli/recipes.md": 410,
@@ -867,8 +869,8 @@ const DOCS_BUDGETS = {
   "cli/authentication.md": 1960,
   // Raised for a Camunda 8 cluster: what runs on it, its URL and sign-in (#841 L2), and for its
   // status beside its ping and the versions its loopback answers come from (#841 L4), and for its
-  // inspection of an instance (#963).
-  "cli/engines.md": 490,
+  // inspection of an instance and the wait for it (#963).
+  "cli/engines.md": 510,
   "cli/agents.md": 590,
   // The CLI's layers, how it selects its engine, and the rule that refuses a command on an engine
   // whose API dialect it does not serve (raised for that rule, #841 L1, and for the cluster's

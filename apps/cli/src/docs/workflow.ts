@@ -17,6 +17,7 @@ import {
 import { CLUSTER_INSPECT_DOC } from "./workflow-inspect-cluster.js"
 import { PLAN_MIGRATION_DOC } from "./workflow-plan-migration.js"
 import { CLUSTER_STATUS_DOC } from "./workflow-status-cluster.js"
+import { CLUSTER_WAIT_DOC } from "./workflow-wait-cluster.js"
 
 export type { WorkflowDoc } from "./workflow-doc.js"
 
@@ -120,6 +121,7 @@ export const WORKFLOW_DOCS: readonly WorkflowDoc[] = [
       "pulse wait $INSTANCE_ID --until activity:book --execute-jobs",
       "pulse wait --batch $BATCH_ID",
     ],
+    cluster: CLUSTER_WAIT_DOC,
   },
   {
     name: "advance",

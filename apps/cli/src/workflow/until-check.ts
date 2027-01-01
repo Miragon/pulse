@@ -111,6 +111,30 @@ function wantedOf(conditions: readonly Condition[]): Wanted[] {
   })
 }
 
+/** What the processes of an instance have: their element ids and their keys. */
+interface KnownElements {
+  readonly ids: Iterable<string>
+  readonly keys: readonly string[]
+}
+
+/** USAGE for the `--until` conditions `missing`, which name no element of `known`. */
+export function unknownElements(
+  missing: readonly [Wanted, ...Wanted[]],
+  known: KnownElements,
+  hint: string,
+): PulseCliError {
+  const [first] = missing
+  const labels = missing.map((entry) => entry.label).join(", ")
+  const close = closeNames(first.id, [...known.ids])
+  const prefix = first.label.slice(0, first.label.indexOf(":") + 1)
+  const suggestion =
+    close.length > 0 ? `Did you mean ${close.map((name) => prefix + name).join(", ")}? ` : ""
+  return usageError(
+    `--until ${labels}: no such element in the BPMN of ${known.keys.join(", ")}`,
+    `${suggestion}${hint}`,
+  )
+}
+
 /** USAGE for `--until` ids that occur in none of the processes; nothing when unsure. */
 export async function checkUntil(
   port: EnginePort,
@@ -123,13 +147,9 @@ export async function checkUntil(
   if (known === undefined) return
   const [first, ...more] = wanted.filter((entry) => !known.ids.has(entry.id))
   if (first === undefined) return
-  const labels = [first, ...more].map((entry) => entry.label).join(", ")
-  const close = closeNames(first.id, [...known.ids])
-  const prefix = first.label.slice(0, first.label.indexOf(":") + 1)
-  const suggestion =
-    close.length > 0 ? `Did you mean ${close.map((name) => prefix + name).join(", ")}? ` : ""
-  throw usageError(
-    `--until ${labels}: no such element in the BPMN of ${known.keys.join(", ")}`,
-    `${suggestion}Activity ids and task definition keys are the ids of the BPMN elements; \`pulse process-definition xml ${known.keys[0] ?? "<key>"}\` shows them.`,
+  throw unknownElements(
+    [first, ...more],
+    known,
+    `Activity ids and task definition keys are the ids of the BPMN elements; \`pulse process-definition xml ${known.keys[0] ?? "<key>"}\` shows them.`,
   )
 }

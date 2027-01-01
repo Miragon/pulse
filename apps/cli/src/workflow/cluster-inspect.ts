@@ -10,6 +10,7 @@
  * nothing and shows the requests no answer shapes; what follows from the answers it names in a note.
  */
 
+import type { Waited } from "@miragon/pulse-c7-core"
 import type { ClusterInspectAsk, ClusterInstanceData } from "../engine-port/cluster-inspection.js"
 import type { ClusterPort } from "../engine-port/cluster-port.js"
 import { clusterRefusal, foreignInstanceId } from "./cluster-error-text.js"
@@ -27,6 +28,8 @@ export interface ClusterInspectOptions extends Omit<ClusterInspectAsk, "selectio
 
 export interface ClusterInstanceView extends ClusterInstanceData {
   readonly next: readonly string[]
+  /** What `pulse wait` waited for, once it held. */
+  readonly waited?: Waited
 }
 
 /** The next steps a cluster serves: the path of an ended instance, where it is not shown. */
@@ -34,6 +37,11 @@ function nextOf({ id, state, timeline }: ClusterInstanceData): string[] {
   const runs = state === "ACTIVE" || state === "SUSPENDED"
   if (runs || timeline !== undefined) return []
   return [nextCommand({ action: "inspectHistory", processInstanceId: id })]
+}
+
+/** The view of `instance` with its next steps. */
+export function clusterView(instance: ClusterInstanceData): ClusterInstanceView {
+  return { ...instance, next: nextOf(instance) }
 }
 
 export async function clusterInspect(
@@ -54,6 +62,5 @@ export async function clusterInspect(
   }
   const inspected = await cluster.inspect(ask)
   if (inspected.kind !== "inspected") throw clusterRefusal(inspected, selection)
-  const { instance } = inspected
-  return { kind: "view", view: { ...instance, next: nextOf(instance) } }
+  return { kind: "view", view: clusterView(inspected.instance) }
 }

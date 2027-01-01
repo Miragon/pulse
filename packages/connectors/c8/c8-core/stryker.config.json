@@ -15,6 +15,7 @@
     "src/reading/version-floor.ts",
     "src/selection/**/*.ts",
     "src/status/**/*.ts",
+    "src/waiting/**/*.ts",
     "src/writing/**/*.ts",
     "src/c8-failures.ts"
   ],

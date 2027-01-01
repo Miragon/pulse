@@ -251,14 +251,13 @@ merge on:
 | H2                | OIDC     | nightly       | 44 s   | 63 s   |
 
 The editors' C8 adapter passed all twelve legs on 2026-11-29
-([What is tested](../vscode/camunda8.md#what-is-tested)). The CLI's suite reads a cluster of the
-kit's world with `pulse ping`, `pulse status` and `pulse inspect`, held to the recordings, and
-refuses a command of the Camunda 7 REST API before it sends
-(`apps/cli/test/integration/camunda8.it.test.ts`): without security and with Basic for a pull
-request, with client credentials, a bearer token and a person's login nightly; each passed on both
-versions, the person's on 2026-12-12. A SaaS cluster takes the same profile with its API client's
-token endpoint and audience; no test has run on one. Beside the legs CI holds the server to a
-recorded board and recorded screens, a loopback cluster in `test:host` and `test:web` (the board and
-the screens, a count at its lower bound), the error-path goldens of
-`apps/mcp-server/test/__golden__/error-paths-c8` and a medium cluster's request counts
+([What is tested](../vscode/camunda8.md#what-is-tested)). The CLI's suite reads the kit's world with
+`pulse ping`, `pulse status` and `pulse inspect`, held to the recordings, waits, and refuses a
+command of the Camunda 7 REST API before it sends (`apps/cli/test/integration/camunda8.it.test.ts`):
+without security and with Basic for a pull request, with client credentials, a bearer token and a
+person's login nightly; each passed on both versions, the person's on 2026-12-12. A SaaS cluster
+takes the same profile with its API client's token endpoint and audience; no test has run on one.
+Beside the legs CI holds the server to a recorded board and recorded screens, a loopback cluster in
+`test:host` and `test:web` (the board and the screens, a count at its lower bound), the error-path
+goldens of `apps/mcp-server/test/__golden__/error-paths-c8` and a medium cluster's request counts
 (`apps/mcp-server/test/__golden__/request-counts-c8.json`).
