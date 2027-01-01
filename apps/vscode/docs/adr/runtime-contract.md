@@ -1,7 +1,9 @@
 # Runtime contract
 
 - Status: accepted
-- Last reviewed: 2026-12-15 (an open task names its assignee: a read law holds both dialects to
+- Last reviewed: 2026-12-31 (a wait names its job: `jobId` of a `workerTask`, `asyncContinuation`
+  and `timer` wait, optional, held by a read law to the jobs the instance's job search lists, #963:
+  83 read laws); 2026-12-15 (an open task names its assignee: a read law holds both dialects to
   the assignee each one's order diagram gives the review, `WORLD_TASK_ASSIGNEE`, on the task the
   search lists and on the instance's user task wait, #941: 82 read laws); 2026-12-09
   (`EngineCommands` holds the cancel of one root instance too,
@@ -324,6 +326,12 @@ for any workspace, and the conformance kit does not cover them
   job type), and a C8 job-worker user task's job, of the type `io.camunda.zeebe:userTask`, is a
   `userTask` wait instead, as Camunda 7's user task is; `Incident.job?` names the unit of work
   that failed (C7 job or external task with its topic, C8 job key and type).
+- **A wait names its job.** A `workerTask`, an `asyncContinuation` and a `timer` wait name, where the
+  engine runs them as a job, that job's id (`jobId`, the id the job search lists), an optional
+  field, so no runtime breaks: Camunda 7 its async continuations and timers (an external task is no
+  job), a cluster its workers' and listeners' jobs (its timers are none). A `userTask` wait keeps
+  its `taskId`, a job-worker user task's its job's key. A read law
+  (`detailWaitNamesItsJob`) holds both dialects to it, in the instance and in those it called.
 - **A user task wait names its task.** A `userTask` wait names, where its engine reads them, its
   task's id (`taskId`), creation (`createdAt`) and priority, optional fields, so no runtime breaks:
   the C7 family's from the task rows its inspection reads (`GET /task` of the inspected tree's
@@ -589,7 +597,7 @@ contract's reads, through the Orchestration Cluster REST API from 8.9 on, and th
 
 ```mermaid
 flowchart LR
-  kit[ConformanceKit: 82 read laws, 17 command laws in a set per write port]
+  kit[ConformanceKit: 83 read laws, 17 command laws in a set per write port]
   kit --> fake[FakeEngine in memory]
   kit --> c7[C7Adapter on Operaton and CIB seven in containers]
   kit --> mcp[C7Runtime over the MCP server's SDK wire, same engines, read laws]
@@ -597,7 +605,7 @@ flowchart LR
 ```
 
 `@miragon/pulse-engine-core/testing` (`packages/connectors/engine/engine-core/src/testing/conformance`)
-holds 82 read laws and 17 command laws as executable cases, beside the tenant and job laws,
+holds 83 read laws and 17 command laws as executable cases, beside the tenant and job laws,
 modelled on `@miragon/modeler-api/conformance`:
 `new ConformanceKit(test).registerRuntimeLaws(prepare)` and `.registerCommandLaws(prepare)`
 (every write port's laws, or one port's alone through `.registerIncidentRetryLaws(prepare)` to

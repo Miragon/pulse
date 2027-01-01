@@ -182,23 +182,25 @@ describe("instanceDetailOf: the wait states", () => {
     expect(waitOf(task)).toStrictEqual({ ...said, kind: "workerTask", taskType: "mail" })
   })
 
-  it("read an async continuation with its retries left", () => {
+  it("read an async continuation with its retries left and its job", () => {
     expect(waitOf({ ...base, kind: "asyncContinuation", jobId: "j1", retries: 0 })).toStrictEqual({
       ...said,
       kind: "asyncContinuation",
       retriesLeft: 0,
+      jobId: "j1",
     })
   })
 
-  it("read a timer with its due date, none when the engine names none", () => {
+  it("read a timer with its job and its due date, none when the engine names none", () => {
     const timer = { ...base, kind: "timer", jobId: "j1", retries: 3 } as const
 
     expect(waitOf({ ...timer, dueDate: T1 })).toStrictEqual({
       ...said,
       kind: "timer",
       dueAt: "2026-10-21T18:44:05.000Z",
+      jobId: "j1",
     })
-    expect(waitOf({ ...timer, dueDate: "" })).toStrictEqual({ ...said, kind: "timer" })
+    expect(waitOf({ ...timer, dueDate: "" })).toStrictEqual({ ...said, kind: "timer", jobId: "j1" })
   })
 
   it("read a message and a signal with the event's name", () => {

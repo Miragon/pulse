@@ -47,7 +47,7 @@ function waitTable(waits: readonly ClusterWait[]): SectionTable {
     rows: waits.map((wait) => ({
       ACTIVITY: waitPlace(wait),
       KIND: wait.kind,
-      ID: wait.taskId ?? "",
+      ID: wait.taskId ?? wait.jobId ?? "",
       DETAIL: detail(wait),
       INSTANCE: wait.processInstanceId ?? "",
     })),

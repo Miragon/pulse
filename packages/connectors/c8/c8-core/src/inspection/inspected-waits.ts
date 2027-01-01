@@ -1,4 +1,4 @@
-import type { WaitState } from "@miragon/pulse-engine-core"
+import type { JobId, WaitState } from "@miragon/pulse-engine-core"
 import { Present } from "../rest/index.js"
 import type { InspectedWait } from "./inspection-view.js"
 
@@ -22,6 +22,10 @@ export class InspectedWaits {
     }
   }
 
+  private static jobOf({ jobId }: { readonly jobId?: JobId }): JobId | null {
+    return jobId ?? null
+  }
+
   private static ownFieldsOf(wait: WaitState): OwnFields {
     const { kind } = wait
     switch (wait.kind) {
@@ -34,14 +38,18 @@ export class InspectedWaits {
       case "workerTask":
         return {
           kind,
-          jobId: null,
+          jobId: InspectedWaits.jobOf(wait),
           taskType: wait.taskType,
           ...Present.fields({ retries: wait.retriesLeft }),
         }
       case "asyncContinuation":
-        return { kind, jobId: null, ...Present.fields({ retries: wait.retriesLeft }) }
+        return {
+          kind,
+          jobId: InspectedWaits.jobOf(wait),
+          ...Present.fields({ retries: wait.retriesLeft }),
+        }
       case "timer":
-        return { kind, jobId: null, ...Present.fields({ dueDate: wait.dueAt }) }
+        return { kind, ...Present.fields({ jobId: wait.jobId, dueDate: wait.dueAt }) }
       case "message":
         return {
           kind,

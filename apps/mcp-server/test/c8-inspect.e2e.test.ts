@@ -55,10 +55,20 @@ describe("an instance's inspection on a Camunda 8 cluster", () => {
       definition: { key: "pulse-order", version: 2 },
       state: "ACTIVE",
       waitingAt: [
-        { activityId: "Activity_ChargePayment", kind: "workerTask", jobId: null, retries: 3 },
+        {
+          activityId: "Activity_ChargePayment",
+          kind: "workerTask",
+          jobId: "9007199254741003",
+          retries: 3,
+        },
       ],
       incidents: [],
-      unread: ["waitingAt.activityType", "waitingAt.jobId"],
+      unread: [
+        "waitingAt.activityType",
+        "waitingAt.workerId",
+        "waitingAt.lockExpirationTime",
+        "waitingAt.errorMessage",
+      ],
     })
   })
 

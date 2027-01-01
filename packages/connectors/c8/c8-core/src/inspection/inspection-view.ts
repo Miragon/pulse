@@ -10,7 +10,7 @@ export interface InspectedWait {
   readonly since?: string
   readonly incidentId?: string
   readonly kind: WaitStateKind
-  readonly jobId?: null
+  readonly jobId?: string | null
   readonly taskId?: string | null
   readonly assignee?: string
   readonly due?: string

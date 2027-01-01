@@ -9,7 +9,7 @@ import { element, incident, job } from "../../support/rows.js"
 
 const JOBS = 1000
 const INCIDENTS_THE_DETAIL_LISTS = 200
-const READS_OF_EACH_JOB_KEY_TO_FIND_THE_MISSING_JOBS_AND_EACH_INCIDENTS_JOB = 2
+const READS_OF_EACH_JOB_KEY_FOR_ITS_WAIT_THE_MISSING_JOBS_AND_EACH_INCIDENTS_JOB = 3
 
 function countingJobKeys(client: CamundaClient) {
   let reads = 0
@@ -79,7 +79,7 @@ describe("the incidents of an instance of many jobs", () => {
       ]),
     )
     expect(reads()).toBe(
-      JOBS * READS_OF_EACH_JOB_KEY_TO_FIND_THE_MISSING_JOBS_AND_EACH_INCIDENTS_JOB,
+      JOBS * READS_OF_EACH_JOB_KEY_FOR_ITS_WAIT_THE_MISSING_JOBS_AND_EACH_INCIDENTS_JOB,
     )
   })
 

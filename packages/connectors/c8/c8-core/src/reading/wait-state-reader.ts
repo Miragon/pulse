@@ -3,6 +3,7 @@ import {
   IncidentId,
   InstanceId,
   IsoTimestamp,
+  JobId,
   TaskId,
   type WaitState,
 } from "@miragon/pulse-engine-core"
@@ -129,6 +130,7 @@ export class WaitStateReader {
       ...base,
       kind: "workerTask",
       taskType: job.type,
+      jobId: JobId(job.key),
       ...Present.fields({ retriesLeft: job.retries }),
     }
   }
@@ -149,6 +151,7 @@ export class WaitStateReader {
         elementId: ElementId(instance.bpmnProcessId),
         kind: "workerTask",
         taskType: job.type,
+        jobId: JobId(job.key),
         ...Present.fields({
           elementName: instance.definitionName,
           since: WaitStateReader.timestampOf(job.createdAt),

@@ -77,6 +77,7 @@ describe("a multi-instance body in an instance's detail", () => {
         incidentId: "i1",
         kind: "asyncContinuation",
         retriesLeft: 0,
+        jobId: "j1",
       },
     ])
   })

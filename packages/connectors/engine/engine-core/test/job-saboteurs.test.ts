@@ -119,6 +119,7 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
       TENANT_CASE.tenantJobs,
       JOB_CASE.jobRetriesLeft,
       JOB_CASE.jobsEnded,
+      CASE.detailWaitNamesItsJob,
     ],
   ],
   [
@@ -177,7 +178,12 @@ const SABOTAGES: readonly (readonly [string, WorldSabotage, readonly string[]])[
               },
             },
       )(runtime, worlds),
-    [CASE.jobsWithoutRetries, CASE.jobsNameTheirPlace, TENANT_CASE.tenantJobs],
+    [
+      CASE.jobsWithoutRetries,
+      CASE.jobsNameTheirPlace,
+      TENANT_CASE.tenantJobs,
+      CASE.detailWaitNamesItsJob,
+    ],
   ],
   [
     "a job without retries names no element",

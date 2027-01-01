@@ -39,8 +39,8 @@
     "Read              as exported: a new wait or incident may show on a later run only",
     "",
     "Waiting at:",
-    "ACTIVITY              KIND        ID  DETAIL                        INSTANCE",
-    "Activity_RenderLabel  workerTask      type render-label, retries 0  2251799813685373",
+    "ACTIVITY              KIND        ID                DETAIL                        INSTANCE",
+    "Activity_RenderLabel  workerTask  2251799813685378  type render-label, retries 0  2251799813685373",
     "",
     "Incidents:",
     "TYPE            ACTIVITY              ROOT CAUSE                                         INSTANCE",
@@ -65,7 +65,7 @@
     "1  Event_DispatchRequested      2026-12-15T22:29:29.731Z  0ms",
     "2  Activity_PrintShippingLabel  2026-12-15T22:29:29.731Z",
     "",
-    "Unread  waitingAt.activityType, waitingAt.jobId, timeline.activityType, timeline.calledProcessInstanceId",
+    "Unread  waitingAt.activityType, waitingAt.workerId, waitingAt.lockExpirationTime, waitingAt.errorMessage, children.version, children.businessKey, timeline.activityType, timeline.assignee, timeline.calledProcessInstanceId, timeline.incidents",
     ""
   ]
 }

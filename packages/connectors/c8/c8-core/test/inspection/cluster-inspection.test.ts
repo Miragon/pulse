@@ -1,4 +1,4 @@
-import { ElementId, InstanceId, TenantId } from "@miragon/pulse-engine-core"
+import { ElementId, InstanceId, TaskId, TenantId } from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
 import { ClusterInspection } from "../../src/inspection/cluster-inspection.js"
 import {
@@ -12,8 +12,6 @@ import {
   variableOf,
 } from "../support/inspected-detail.js"
 
-const WAITS_UNREAD = ["waitingAt.activityType", "waitingAt.jobId"]
-
 describe("ClusterInspection", () => {
   it("answers a running instance with what was asked for alone", () => {
     expect(ClusterInspection.of(detailOf())).toStrictEqual({
@@ -23,7 +21,7 @@ describe("ClusterInspection", () => {
       waitingAt: [],
       incidents: [],
       children: [],
-      unread: WAITS_UNREAD,
+      unread: [],
     })
   })
 
@@ -55,7 +53,7 @@ describe("ClusterInspection", () => {
       rootId: null,
       waitingAt: [],
       incidents: [],
-      unread: ["rootId", ...WAITS_UNREAD],
+      unread: ["rootId", "deleteReason"],
     })
   })
 
@@ -146,7 +144,7 @@ describe("ClusterInspection", () => {
     expect(view).not.toHaveProperty("truncated")
   })
 
-  it("lists the steps of the path with the keys only Camunda 7 fills unread", () => {
+  it("lists the steps of the path", () => {
     const path = [
       { elementId: ElementId("start"), startedAt: at(0), endedAt: at(1), canceled: false },
       {
@@ -178,11 +176,6 @@ describe("ClusterInspection", () => {
       },
       { activityId: "ship", activityType: null, startTime: at(3) },
     ])
-    expect(view.unread).toStrictEqual([
-      ...WAITS_UNREAD,
-      "timeline.activityType",
-      "timeline.calledProcessInstanceId",
-    ])
   })
 })
 
@@ -203,6 +196,7 @@ describe("ClusterInspection: its cuts", () => {
     truncated: { path: true, incidents: true, waitStates: true, variables: true },
   })
   const ASKED = { history: true, variables: { readJson } }
+  const EVERY = { waitingAt: 9, incidents: 9, variables: 9, timeline: 9 }
 
   it("shows every row where the surface sets no limit, and names the cluster's own cuts", () => {
     const view = ClusterInspection.of(LISTS, ASKED)
@@ -235,6 +229,17 @@ describe("ClusterInspection: its cuts", () => {
       "timeline: the newest 2 of 3 entries shown",
       "timeline: the cluster read the newest steps of the path",
     ])
+  })
+
+  it("names unread what the shown waits lack, not what a wait cut away lacks", () => {
+    const waitStates = [
+      { instanceId: ORDER, elementId: ElementId("a"), kind: "userTask", taskId: TaskId("7") },
+      { instanceId: ORDER, elementId: ElementId("b"), kind: "timer" },
+    ] as const
+    const unreadOf = (waitingAt: number) =>
+      ClusterInspection.of(detailOf({ waitStates }), { most: { ...EVERY, waitingAt } }).unread
+    expect(unreadOf(1)).not.toContain("waitingAt.dueDate")
+    expect(unreadOf(2)).toContain("waitingAt.dueDate")
   })
 
   it("names no cut where a list is as long as its limit", () => {

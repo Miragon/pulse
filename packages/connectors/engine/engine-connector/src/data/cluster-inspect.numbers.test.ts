@@ -74,9 +74,15 @@ describe("engine_inspect_process_instance on the recorded cluster: the instance 
       children: [{ id: CALLED, parentId: CALLER, state: "ACTIVE" }],
       unread: [
         "waitingAt.activityType",
-        "waitingAt.jobId",
+        "waitingAt.workerId",
+        "waitingAt.lockExpirationTime",
+        "waitingAt.errorMessage",
+        "children.version",
+        "children.businessKey",
         "timeline.activityType",
+        "timeline.assignee",
         "timeline.calledProcessInstanceId",
+        "timeline.incidents",
       ],
     })
     expect(view).not.toHaveProperty("truncated")

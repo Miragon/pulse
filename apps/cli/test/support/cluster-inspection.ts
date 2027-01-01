@@ -38,7 +38,7 @@ export const ORDER_INSTANCE: ClusterInstanceData = {
       processInstanceId: LABEL,
       activityId: "Activity_RenderLabel",
       activityType: null,
-      jobId: null,
+      jobId: "2251799813685378",
       taskType: "render-label",
       retries: 0,
     },
@@ -56,7 +56,7 @@ export const ORDER_INSTANCE: ClusterInstanceData = {
   ],
   children: [{ id: LABEL, parentId: ORDER, key: "pulse-label", state: "ACTIVE" }],
   variables: { orderId: "ORD-1001", total: 9007199254740993n },
-  unread: ["waitingAt.activityType", "waitingAt.jobId"],
+  unread: ["waitingAt.activityType", "children.version"],
 }
 
 /** `ORDER_INSTANCE` once it ended: it waits nowhere and has no called instances. */
@@ -69,7 +69,7 @@ export const ENDED_INSTANCE: ClusterInstanceData = {
   durationMs: 90_269,
   waitingAt: [],
   incidents: [],
-  unread: ["waitingAt.activityType", "waitingAt.jobId"],
+  unread: ["timeline.activityType"],
 }
 
 /** A cluster's port that gives `inspected` and records what each inspection asked. */

@@ -85,9 +85,18 @@ export type WaitState = WaitStateBase &
         readonly createdAt?: IsoTimestamp
         readonly priority?: number
       }
-    | { readonly kind: "workerTask"; readonly taskType: string; readonly retriesLeft?: number }
-    | { readonly kind: "asyncContinuation"; readonly retriesLeft?: number }
-    | { readonly kind: "timer"; readonly dueAt?: IsoTimestamp }
+    | {
+        readonly kind: "workerTask"
+        readonly taskType: string
+        readonly retriesLeft?: number
+        readonly jobId?: JobId
+      }
+    | {
+        readonly kind: "asyncContinuation"
+        readonly retriesLeft?: number
+        readonly jobId?: JobId
+      }
+    | { readonly kind: "timer"; readonly dueAt?: IsoTimestamp; readonly jobId?: JobId }
     | { readonly kind: "message"; readonly messageName?: string; readonly correlationKey?: string }
     | { readonly kind: "signal"; readonly signalName?: string }
     | { readonly kind: "other"; readonly description: string }

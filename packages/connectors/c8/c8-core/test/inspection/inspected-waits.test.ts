@@ -1,4 +1,4 @@
-import { ElementId, IncidentId, TaskId, type WaitState } from "@miragon/pulse-engine-core"
+import { ElementId, IncidentId, JobId, TaskId, type WaitState } from "@miragon/pulse-engine-core"
 import { describe, expect, it } from "vitest"
 import { InspectedWaits } from "../../src/inspection/inspected-waits.js"
 import { at, LABEL, ORDER } from "../support/inspected-detail.js"
@@ -16,6 +16,10 @@ const KINDS: readonly (readonly [WaitState, object])[] = [
     { ...OWN, kind: "userTask", taskId: null },
   ],
   [
+    { ...BASE, kind: "workerTask", taskType: "charge", retriesLeft: 2, jobId: JobId("50") },
+    { ...OWN, kind: "workerTask", jobId: "50", taskType: "charge", retries: 2 },
+  ],
+  [
     { ...BASE, kind: "workerTask", taskType: "charge", retriesLeft: 2 },
     { ...OWN, kind: "workerTask", jobId: null, taskType: "charge", retries: 2 },
   ],
@@ -24,8 +28,16 @@ const KINDS: readonly (readonly [WaitState, object])[] = [
     { ...OWN, kind: "asyncContinuation", jobId: null, retries: 0 },
   ],
   [
-    { ...BASE, kind: "timer", dueAt: at(5) },
-    { ...OWN, kind: "timer", jobId: null, dueDate: at(5) },
+    { ...BASE, kind: "asyncContinuation", jobId: JobId("51") },
+    { ...OWN, kind: "asyncContinuation", jobId: "51" },
+  ],
+  [
+    { ...BASE, kind: "timer", dueAt: at(5), jobId: JobId("52") },
+    { ...OWN, kind: "timer", jobId: "52", dueDate: at(5) },
+  ],
+  [
+    { ...BASE, kind: "timer" },
+    { ...OWN, kind: "timer" },
   ],
   [
     { ...BASE, kind: "message", messageName: "paid", correlationKey: "ORD-1" },
@@ -65,7 +77,6 @@ describe("InspectedWaits", () => {
       since: at(1),
       incidentId: "7",
       kind: "timer",
-      jobId: null,
     })
   })
 })

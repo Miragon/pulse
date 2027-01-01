@@ -32,19 +32,19 @@ describe("the help of a workflow command that runs on a cluster", () => {
 
       On a Camunda 8 cluster (flavor camunda8) it reads what the MCP server's
       engine_inspect_process_instance reads, every list whole: where the instance and
-      those it called wait (a job for a worker is a workerTask), the open incidents of
-      its tree with their root cause, the running instances it called and its own
-      variables. The id is the instance's key, another id a usage error;
-      --process-definition-key names a BPMN process id. A business key selects the
-      instance that no other match called, since the called instances carry it too. It
-      reads the state as exported, so a new instance, wait or incident may show on a
-      later run only, one that just ended may still read as ACTIVE, and --latest right
-      after a start may still show the instance before. An incident's message is its
-      first line; --stacktrace adds the whole text (200 lines at most) where it says
-      more. What only Camunda 7 reads is null or left out and named in unread, an
-      ended instance has no children, and a list the cluster read in part (beyond 50
-      called instances, 200 incidents, 1,000 variables or 10,000 steps) is named in
-      truncated. A long value the cluster cut is {value, truncated: true}.
+      those it called wait (a job for a worker is a workerTask, its key the jobId),
+      the open incidents of its tree with their root cause, the running instances it
+      called and its own variables. The id is the instance's key, another id a usage
+      error; --process-definition-key names a BPMN process id. A business key selects
+      the instance that no other match called, since the called instances carry it
+      too. It reads the state as exported, so a new instance, wait or incident may
+      show on a later run only, one that just ended may still read as ACTIVE, and
+      --latest right after a start may still show the instance before. An incident's
+      message is its first line; --stacktrace adds the whole text (200 lines at most)
+      where it says more. What only Camunda 7 reads is null or left out and named in
+      unread, an ended instance has no children, and a list the cluster read in part
+      (beyond 50 called instances, 200 incidents, 1,000 variables or 10,000 steps) is
+      named in truncated. A long value the cluster cut is {value, truncated: true}.
       --no-variables and a missing --history only leave the variables and the path out
       of the answer: both are read all the same, so the login must be allowed to read
       them. next names only what runs on a cluster. --dry-run shows the requests no

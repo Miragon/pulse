@@ -260,7 +260,8 @@ missing.
   the history, which holds no instance at history level NONE or after its cleanup; its wait states
   and root incidents at the element of the diagram, a multi-instance body's at the activity it
   repeats, a user task's wait named by its task's id, creation and priority from the task rows the
-  rounds read (`inspectedTasksOf`), with no request more; each variable with its engine type and
+  rounds read (`inspectedTasksOf`), an async continuation's and a timer's by its job, with no
+  request more; each variable with its engine type and
   the kind that type names, on the inspection's map as on the typed rows, since the inspection
   hands the detail the map as the engine answered it (`InspectView.variableMap`), and each value as
   `JSON.stringify` writes it but a whole number (`Short`, `Integer`, `Long`), which keeps its
