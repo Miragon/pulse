@@ -51,12 +51,13 @@ describe("InstanceSelection", () => {
   })
 
   it("finds none", async () => {
-    const { runtime } = clusterOf(ORDER)
+    const { runtime, asked } = clusterOf(ORDER)
     for (const latest of [false, true]) {
       expect(await InstanceSelection.of(runtime, { businessKey: "B-2", latest })).toStrictEqual({
         kind: "selection-not-found",
       })
     }
+    expect(asked).toHaveLength(3)
   })
 
   it("names the candidates running before ended, the newest first, at most 10", async () => {
@@ -103,21 +104,6 @@ describe("InstanceSelection", () => {
     ).toStrictEqual({ kind: "selected", id: "10" })
   })
 
-  it("leaves one candidate unsettled where the cluster holds more matches", async () => {
-    const batch = instance(11, "batch", 1, { caller: 10 })
-    const { runtime, asked } = clusterOf(ORDER, batch, ...labels(12, 11))
-    expect(await InstanceSelection.of(runtime, { businessKey: "B-1" })).toMatchObject({
-      kind: "selection-ambiguous",
-      candidates: [{ id: "10" }],
-      more: true,
-      unsettled: "one-of-more",
-    })
-    expect(asked.slice(2)).toStrictEqual([
-      { businessKey: "B-1", instanceIds: ["11"], limit: 1 },
-      { businessKey: "B-1", instanceIds: ["10"], limit: 1 },
-    ])
-  })
-
   it("stops asking for callers that do not match, or that call in a circle", async () => {
     const foreign = clusterOf(instance(10, "order", 0, { key: "B-9" }), ...labels(12))
     expect(await InstanceSelection.of(foreign.runtime, { businessKey: "B-1" })).toMatchObject({
@@ -129,25 +115,16 @@ describe("InstanceSelection", () => {
       instance(200 + n, "step", n - 20, { caller: 199 + n }),
     )
     const chain = clusterOf(...deep, ...labels(12, 213))
-    await InstanceSelection.of(chain.runtime, { businessKey: "B-1" })
-    expect(chain.asked).toHaveLength(12)
+    await InstanceSelection.of(chain.runtime, { businessKey: "B-1", latest: true })
+    expect(chain.asked.filter(({ instanceIds }) => instanceIds !== undefined)).toHaveLength(10)
   })
 
-  it("with latest, takes the newest no other match called, or names those past its 11", async () => {
-    const latest = { businessKey: "B-1", latest: true }
-    const newer = clusterOf(ORDER, ...labels(12), instance(30, "order", 20))
-    expect(await InstanceSelection.of(newer.runtime, latest)).toStrictEqual({
-      kind: "selected",
-      id: "30",
-    })
-    const { runtime, asked } = clusterOf(ORDER, ...labels(12))
-    expect(await InstanceSelection.of(runtime, latest)).toMatchObject({
-      kind: "selection-ambiguous",
-      candidates: [{ id: "10" }],
-      more: true,
-      unsettled: "newest-all-called",
-    })
-    expect(asked[0]).toStrictEqual({ businessKey: "B-1", limit: 11 })
+  it("with latest, takes the newest of its 11 that no other match called", async () => {
+    const { runtime, asked } = clusterOf(ORDER, ...labels(12), instance(30, "order", 20))
+    expect(await InstanceSelection.of(runtime, { businessKey: "B-1", latest: true })).toStrictEqual(
+      { kind: "selected", id: "30" },
+    )
+    expect(asked).toHaveLength(2)
   })
 
   it("names 10 candidates without more where the cluster holds no other match", async () => {
@@ -206,17 +183,6 @@ describe("InstanceSelection: the callers past the matches handed over", () => {
     }
   })
 
-  it("asks where only the ended matches fill their page", async () => {
-    const ended = labels(12).map((label) => ({ ...label, state: "completed" as const }))
-    const { runtime, asked } = clusterOf(ORDER, ...ended)
-    expect(await InstanceSelection.of(runtime, { businessKey: "B-1" })).toMatchObject({
-      candidates: [{ id: "10" }],
-      more: true,
-      unsettled: "one-of-more",
-    })
-    expect(asked).toHaveLength(2)
-  })
-
   it("asks for each caller once, and for none it was handed", async () => {
     const page = [
       instance(20, "label", 5, { caller: 21 }),
@@ -238,5 +204,114 @@ describe("InstanceSelection: the callers past the matches handed over", () => {
     const selected = await InstanceSelection.of({ searchInstances }, { businessKey: "B-1" })
     expect(asked).toStrictEqual([["50", "51"]])
     expect(selected).toMatchObject({ candidates: [{ id: "23" }, { id: "50" }], more: true })
+  })
+})
+
+describe("InstanceSelection: the matches read on where the first leave it open", () => {
+  const KEY = { businessKey: "B-1" }
+  const ended = (count: number) =>
+    labels(count).map((label) => ({ ...label, state: "completed" as const }))
+
+  it("selects the one order among all it called, running and ended", async () => {
+    const batch = instance(11, "batch", 1, { caller: 10 })
+    const { runtime, asked } = clusterOf(ORDER, batch, ...labels(12, 11))
+    expect(await InstanceSelection.of(runtime, KEY)).toStrictEqual({ kind: "selected", id: "10" })
+    expect(asked).toStrictEqual([
+      { ...KEY, lifecycle: "running", limit: 11 },
+      { ...KEY, lifecycle: "ended", limit: 11 },
+      { ...KEY, instanceIds: ["11"], limit: 1 },
+      { ...KEY, instanceIds: ["10"], limit: 1 },
+      { ...KEY, limit: 1000 },
+    ])
+    const both = clusterOf(ORDER, ...ended(12))
+    expect(await InstanceSelection.of(both.runtime, KEY)).toStrictEqual({
+      kind: "selected",
+      id: "10",
+    })
+    expect(both.asked.slice(2)).toStrictEqual([{ ...KEY, limit: 1000 }])
+  })
+
+  it("names the orders it finds behind the first matches", async () => {
+    const { runtime } = clusterOf(ORDER, instance(20, "order", 1), ...labels(12))
+    expect(await InstanceSelection.of(runtime, KEY)).toStrictEqual({
+      kind: "selection-ambiguous",
+      candidates: [expect.objectContaining({ id: "20" }), expect.objectContaining({ id: "10" })],
+      more: false,
+    })
+  })
+
+  it("reads no further where the first matches name several, or with latest one", async () => {
+    const orders = clusterOf(...Array.from({ length: 12 }, (_, n) => instance(300 + n, "order", n)))
+    expect(await InstanceSelection.of(orders.runtime, KEY)).toMatchObject({ more: true })
+    expect(orders.asked).toHaveLength(2)
+    const newest = clusterOf(ORDER, ...labels(12), instance(30, "order", 20))
+    await InstanceSelection.of(newest.runtime, { ...KEY, latest: true })
+    expect(newest.asked.some(({ limit }) => limit === 1000)).toBe(false)
+  })
+
+  it("with latest, takes the newest behind its 11 that no other match called", async () => {
+    const older = instance(5, "order", -5)
+    const { runtime, asked } = clusterOf(older, ORDER, ...labels(12))
+    expect(await InstanceSelection.of(runtime, { ...KEY, latest: true })).toStrictEqual({
+      kind: "selected",
+      id: "10",
+    })
+    expect(asked.at(-1)).toStrictEqual({ ...KEY, limit: 1000 })
+  })
+
+  it("settles among 1,000 matches, and refuses past them as unsettled", async () => {
+    const running = 400
+    const called = [...labels(running), ...ended(1100).slice(running)]
+    for (const [latest, unsettled] of [
+      [false, "one-of-more"],
+      [true, "newest-all-called"],
+    ] as const) {
+      const most = clusterOf(ORDER, ...called.slice(0, 999))
+      expect(await InstanceSelection.of(most.runtime, { ...KEY, latest })).toStrictEqual({
+        kind: "selected",
+        id: "10",
+      })
+      const { runtime, asked } = clusterOf(ORDER, ...called.slice(0, 1001))
+      expect(await InstanceSelection.of(runtime, { ...KEY, latest })).toMatchObject({
+        kind: "selection-ambiguous",
+        candidates: [{ id: "10" }],
+        more: true,
+        unsettled,
+      })
+      const pages = asked.filter(({ instanceIds }) => instanceIds === undefined)
+      expect(pages).toHaveLength(latest ? 2 : 3)
+    }
+  })
+
+  it("names an order too that ends between the first matches and the read on", async () => {
+    const older = instance(5, "order", -5)
+    const before = clusterOf(older, ORDER, ...labels(12))
+    const after = clusterOf({ ...older, state: "completed" }, ORDER, ...labels(12))
+    const searchInstances: typeof before.runtime.searchInstances = (filter, page) =>
+      (before.asked.length < 2 ? before : after).runtime.searchInstances(filter, page)
+    expect(await InstanceSelection.of({ searchInstances }, KEY)).toMatchObject({
+      kind: "selection-ambiguous",
+      candidates: [{ id: "10" }, { id: "5" }],
+      more: false,
+    })
+  })
+
+  it("asks for the callers of the matches read on where there are still more", async () => {
+    const batches = Array.from({ length: 30 }, (_, n) =>
+      instance(5000 + n, "batch", 1, { caller: 10 }),
+    )
+    const called = Array.from({ length: 1100 }, (_, n) =>
+      instance(100 + n, "label", 2000 - n, { caller: 5000 + (n % 30) }),
+    )
+    for (const [latest, unsettled] of [
+      [false, "one-of-more"],
+      [true, "newest-all-called"],
+    ] as const) {
+      const { runtime } = clusterOf(ORDER, ...batches, ...called)
+      expect(await InstanceSelection.of(runtime, { ...KEY, latest })).toMatchObject({
+        candidates: [{ id: "10" }],
+        unsettled,
+      })
+    }
   })
 })

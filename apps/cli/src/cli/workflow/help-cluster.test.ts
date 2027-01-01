@@ -53,7 +53,8 @@ describe("the help of a workflow command that runs on a cluster", () => {
       Requests on a cluster: GET /v2/topology, with filters the selection (POST
       /v2/process-instances/search for the running and the ended ones, with --latest
       for the most recently started, and where the cluster holds more matches, the
-      callers), GET /v2/process-instances/{key}, the instances it called (POST
+      callers and, if that leaves it open, the newest 1,000), GET
+      /v2/process-instances/{key}, the instances it called (POST
       /v2/process-instances/search, one per level), of each its active elements, jobs,
       user tasks and message subscriptions (POST /v2/element-instances/search,
       /v2/jobs/search, /v2/user-tasks/search and /v2/message-subscriptions/search, for

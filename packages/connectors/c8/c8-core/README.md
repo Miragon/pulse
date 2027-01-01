@@ -397,23 +397,26 @@ reads and gives one failure the same kind.
   the 11 newest, and a candidate is a match no other match called, since a cluster hands a called
   instance its caller's business id: a business key selects an order, not the instances it called.
   Where the cluster holds more matches than it handed over, it asks for the callers past them that
-  match too, a level of calls a read, at most 10. None or several candidates are an answer, not an
-  error, at most 10 of them named, running before ended and the newest first, with `unsettled` where
-  one candidate is all it found and the cluster holds more, or where another match called each of
-  the 11 newest; each surface words the refusal. Without a filter it selects none and sends nothing.
-  `ClusterInspection.of` builds the view of an `InstanceDetail` in the keys of Camunda 7's: pure,
-  `truncated` naming each cut and `unread` the keys Camunda 7 fills that the rows shown leave `null`
-  or out (`UnreadKeys`: a timer's due date only where a timer waits without one, a step's incidents
-  only beside a path; where neither a subscription nor the diagram told what an element waits for,
-  all it may wait for). At an event-based gateway that waits for a message too, the message alone is
-  shown and spoken for. A key whose absence is the answer, such as the copies of an incident in
-  calling instances, which a cluster does not make, is none of them. An incident shows its message's
-  first line, its root cause where that says more than the line read flat, and where asked its whole
-  text where it holds more than that line. A surface hands in what differs: the limits of the waits,
-  incidents, variables and steps (`most`; the called instances have none), the cut of a message
-  (`cutMessage`), the form of a whole text (`stacktrace`) and how a value's JSON is read and cut
-  (`ClusterValueOptions`, since a family core parses no number past 2^53 itself). `ClusterValues.of`
-  reads one variable alone by the same rule, for the server's variables tool.
+  match too, a level of calls a read, at most 10. Where that leaves one candidate, or with `latest`
+  none among the matches read, it reads the 1,000 newest in one search, whatever their state, so
+  that an instance ending meanwhile is in it, and judges anew. None or several candidates are an
+  answer, not an error, at most 10 of them named, running before ended and the newest first, with
+  `unsettled` where the cluster holds more than the 1,000 and one candidate is all it found, or
+  another match called each of the newest; each surface words the refusal. Without a filter it
+  selects none and sends nothing. `ClusterInspection.of` builds the view of an `InstanceDetail` in
+  the keys of Camunda 7's: pure, `truncated` naming each cut and `unread` the keys Camunda 7 fills
+  that the rows shown leave `null` or out (`UnreadKeys`: a timer's due date only where a timer waits
+  without one, a step's incidents only beside a path; where neither a subscription nor the diagram
+  told what an element waits for, all it may wait for). At an event-based gateway that waits for a
+  message too, the message alone is shown and spoken for. A key whose absence is the answer, such as
+  the copies of an incident in calling instances, which a cluster does not make, is none of them. An
+  incident shows its message's first line, its root cause where that says more than the line read
+  flat, and where asked its whole text where it holds more than that line. A surface hands in what
+  differs: the limits of the waits, incidents, variables and steps (`most`; the called instances
+  have none), the cut of a message (`cutMessage`), the form of a whole text (`stacktrace`) and how a
+  value's JSON is read and cut (`ClusterValueOptions`, since a family core parses no number past
+  2^53 itself). `ClusterValues.of` reads one variable alone by the same rule, for the server's
+  variables tool.
 
 ## Rules
 
