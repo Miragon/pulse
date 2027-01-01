@@ -5,10 +5,12 @@
  * and of the processes the recording names, each held to what it prints over c8-core's recording of
  * the same world (status-form.ts), and `pulse inspect` of the instance that waits in one it called,
  * by its business key, which the called one carries too, held to the recording (inspect-form.ts),
- * by its key and as its process's latest, of an ended instance, and of none. Then a command of the Camunda 7 REST API alone, refused with
- * DIALECT_NOT_SERVED before anything reaches the cluster: the tripwire in front of it sees no
- * request, and the run's trace names none, a token request neither, while `pulse ping` through the
- * same tripwire is seen.
+ * by its key and as its process's latest, of an ended instance, and of none, and `pulse wait` for an
+ * activity of the instance DSP-3001 called, for an end, and on DSP-3001 until the incident there,
+ * which takes the 10 s a cluster's incident must be shown for. Then a command of the Camunda 7 REST
+ * API alone, refused with DIALECT_NOT_SERVED before anything reaches the cluster: the tripwire in
+ * front of it sees no request, and the run's trace names none, a token request neither, while
+ * `pulse ping` through the same tripwire is seen.
  */
 
 import { describe, expect, it } from "vitest"
@@ -74,6 +76,36 @@ function registerInspections(suite: () => ClusterSuite, selected: readonly strin
   })
 }
 
+interface Waited extends Inspected {
+  readonly waited: { readonly until: string; readonly polls: number }
+}
+
+function registerWaits(suite: () => ClusterSuite, selected: readonly string[]): void {
+  const wait = (args: readonly string[]) => suite().cli(["wait", ...args, ...selected])
+  const dispatch = ["--business-key", "DSP-3001"]
+
+  it("pulse wait holds at once for an activity of a called instance and for an ended instance", async () => {
+    const reached = await wait([...dispatch, "--until", "activity:Activity_RenderLabel"])
+    expect(expectSuccess(reached).json<Waited>()).toMatchObject({
+      businessKey: "DSP-3001",
+      waited: { until: "activity:Activity_RenderLabel", polls: 1 },
+    })
+    const ended = await wait(["--business-key", "ORD-1003", "--until", "ended"])
+    expect(expectSuccess(ended).json<Waited>()).toMatchObject({
+      state: "COMPLETED",
+      waited: { until: "ended", polls: 1 },
+    })
+  })
+
+  it("pulse wait fails for the incident of a called instance once it was shown for 10 s", async () => {
+    const asked = Date.now()
+    const failed = await wait([...dispatch, "--until", "ended"])
+    expect(Date.now() - asked).toBeGreaterThanOrEqual(10_000)
+    expect(expectError(failed, "INCIDENT", 9).message).toContain("Activity_RenderLabel")
+    expect(JSON.parse(failed.stdout)).toMatchObject({ businessKey: "DSP-3001", state: "ACTIVE" })
+  })
+}
+
 function registerLogin(suite: () => ClusterSuite, profile: string): void {
   const selected = ["--profile", profile]
 
@@ -104,6 +136,7 @@ function registerLogin(suite: () => ClusterSuite, profile: string): void {
   )
 
   registerInspections(suite, selected)
+  registerWaits(suite, selected)
 }
 
 /** Registers the reads of each of `profiles`, the leg's sign-ins, then the refusal. */

@@ -18,6 +18,13 @@ export class InstanceCandidates {
       .map((instance) => InstanceCandidates.candidateOf(instance))
   }
 
+  static newestOf(instances: readonly InstanceSummary[]): InstanceSummary | undefined {
+    const [newest] = [...instances].sort((left, right) =>
+      InstanceCandidates.newestFirst(left, right),
+    )
+    return newest
+  }
+
   private static candidateOf(instance: InstanceSummary): InstanceCandidate {
     return {
       id: instance.id,
@@ -32,8 +39,12 @@ export class InstanceCandidates {
   private static runningThenNewest(left: InstanceSummary, right: InstanceSummary): number {
     return (
       Number(StateWords.runs(right.state)) - Number(StateWords.runs(left.state)) ||
-      InstanceCandidates.startOf(right.startedAt) - InstanceCandidates.startOf(left.startedAt)
+      InstanceCandidates.newestFirst(left, right)
     )
+  }
+
+  private static newestFirst(left: InstanceSummary, right: InstanceSummary): number {
+    return InstanceCandidates.startOf(right.startedAt) - InstanceCandidates.startOf(left.startedAt)
   }
 
   private static startOf(startedAt: IsoTimestamp | undefined): number {

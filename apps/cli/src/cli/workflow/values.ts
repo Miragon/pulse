@@ -20,7 +20,7 @@ import { shellWord } from "../../workflow/shell.js"
 import type { Selection } from "../../workflow/select.js"
 import type { WaitSettings } from "../../workflow/wait.js"
 
-type Flags = CommandValues["flags"]
+export type Flags = CommandValues["flags"]
 
 /** Default `--wait-timeout`: Camunda 7 job acquisition backs off up to 60 s on an idle engine. */
 const DEFAULT_WAIT_TIMEOUT_MS = 60_000
@@ -38,6 +38,12 @@ export function given(flags: Flags, name: string): boolean {
 export function list(flags: Flags, name: string): string[] {
   const value = flags[name]
   return value === undefined ? [] : listValues(value)
+}
+
+/** Every occurrence of a repeatable option as typed (`--until`). */
+export function occurrencesOf(flags: Flags, name: string): string[] {
+  const value = flags[name]
+  return value === undefined ? [] : occurrences(value)
 }
 
 /** A value of a fixed set (`--fail-on`, `--incident-type`). */
@@ -126,14 +132,18 @@ export function selectionOf(values: CommandValues, argv: readonly string[] = [])
   }
 }
 
+/** `--wait-timeout` in ms. */
+export function waitTimeout(flags: Flags): number {
+  const timeout = text(flags, "wait-timeout")
+  return timeout === undefined ? DEFAULT_WAIT_TIMEOUT_MS : parseDuration(timeout, "--wait-timeout")
+}
+
 /** The wait settings of `wait` (and of `--wait` / `--until`); default condition `idle`. */
 export function waitSettings(flags: Flags): WaitSettings {
-  const until = (flags.until === undefined ? [] : occurrences(flags.until)).map(parseCondition)
-  const timeout = text(flags, "wait-timeout")
+  const until = occurrencesOf(flags, "until").map(parseCondition)
   return {
     conditions: until.length > 0 ? until : [{ kind: "idle" }],
-    timeoutMs:
-      timeout === undefined ? DEFAULT_WAIT_TIMEOUT_MS : parseDuration(timeout, "--wait-timeout"),
+    timeoutMs: waitTimeout(flags),
     failOnIncident: flags["fail-on-incident"] !== false,
     executeJobs: flags["execute-jobs"] === true,
   }

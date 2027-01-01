@@ -45,11 +45,13 @@ describe("c8-core's mutation testing", () => {
         "the same delegation, since every cluster write of a surface sends through it), an " +
         "instance's selection and inspection (src/selection, src/inspection, added 2026-12-30 " +
         "when they moved there from the engine module, #963, since a wrong selection inspects " +
-        "another instance on every surface) and the failure kinds are mutated, not the REST client, the other readers or src/testing",
+        "another instance on every surface), its watch (src/waiting, added 2027-01-01 with the " +
+        "CLI's wait on a cluster, #963, since what it settles is the exit code a script acts on) " +
+        "and the failure kinds are mutated, not the REST client, the other readers or src/testing",
     )
   })
 
-  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the task search, the selection and inspection of an instance, the status, the write rule and the failure kinds, never src/testing, as its reason says", () => {
+  it("mutates its mappings, the instance filters, the one-call client, the version floor with its shared reads, the task search, the selection, inspection and watch of an instance, the status, the write rule and the failure kinds, never src/testing, as its reason says", () => {
     assert.deepEqual(config.mutate, [
       "src/inspection/**/*.ts",
       "src/mapping/**/*.ts",
@@ -60,6 +62,7 @@ describe("c8-core's mutation testing", () => {
       "src/reading/version-floor.ts",
       "src/selection/**/*.ts",
       "src/status/**/*.ts",
+      "src/waiting/**/*.ts",
       "src/writing/**/*.ts",
       "src/c8-failures.ts",
     ])

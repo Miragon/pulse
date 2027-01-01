@@ -97,6 +97,11 @@ export function clusterPortOf(status: ClusterStatusData = WORLD_STATUS) {
     isInstanceKey: () => true,
     inspect: (ask) => Promise.resolve({ kind: "instance-missing", id: String(ask.selection.id) }),
     inspectRequests: () => Promise.resolve(planned),
+    exportLagMs: 10_000,
+    watch: () => ({
+      look: () => Promise.resolve({ settled: true, outcome: { kind: "selection-not-found" } }),
+    }),
+    watchRequests: () => Promise.resolve(planned),
   }
   return { port, asked }
 }

@@ -11,6 +11,7 @@ export { IncidentTypes } from "./mapping/incident-types.js"
 export { Keys } from "./mapping/keys.js"
 export type { ClusterProcesses } from "./model/cluster-processes.js"
 export type { JobFilter } from "./model/jobs.js"
+export type { ReachedElements } from "./model/reached-elements.js"
 export type { VersionRuns } from "./model/version-runs.js"
 export type {
   GoneVersionIncident,
@@ -80,6 +81,8 @@ export type {
   CountTasks,
   NamedProcess,
 } from "./status/status-tasks.js"
+export { InstanceWatch, type InstanceWatchAsk, type WatchReads } from "./waiting/instance-watch.js"
+export type { InstanceLook, WatchCondition, WatchOutcome } from "./waiting/watch-outcome.js"
 export { C8Commands, type C8CommandsOptions } from "./writing/c8-commands.js"
 export { C8WriteError, type C8WriteErrorOptions } from "./writing/c8-write-error.js"
 export { C8WriteFailures, type C8WriteVerdict } from "./writing/c8-write-failures.js"

@@ -1,8 +1,8 @@
 # Engines
 
 The CLI works with Operaton, CIB seven and Camunda 7, which speak the Camunda 7 REST API, and
-reaches a [Camunda 8](#camunda-8) cluster with `pulse ping`, `pulse status` and `pulse inspect`.
-Each has its own adapter in the CLI, so a difference of one engine stays in one place.
+reaches a [Camunda 8](#camunda-8) cluster with `pulse ping`, `pulse status`, `pulse inspect` and
+`pulse wait`. Each has its own adapter in the CLI, so a difference of one engine stays in one place.
 
 ## Compatibility
 
@@ -26,16 +26,17 @@ differ between the engines are both accepted (`operatonFormRef`, `camundaFormRef
 A cluster from 8.9 on speaks the Orchestration Cluster REST API, which the CLI reads without a
 catalog of its own (the [decision](adr/002-camunda-8-is-a-separate-api.md)). `pulse ping` reads
 its topology and prints its version; `pulse status` and `pulse inspect` answer as the MCP server's
-`engine_status` and `engine_inspect_process_instance`
-([Workflow commands](workflow-commands.md)); `commands`, `describe`, `guide`,
-`config`, `completion` and `auth` run too, and every other command fails with `DIALECT_NOT_SERVED`
-before it sends anything.
+`engine_status` and `engine_inspect_process_instance`, and `pulse wait` waits for an end, an
+incident or an activity ([Workflow commands](workflow-commands.md)); `commands`, `describe`,
+`guide`, `config`, `completion` and `auth` run too, and every other command fails with
+`DIALECT_NOT_SERVED` before it sends anything.
 
 ```sh
 pulse config set cluster --url http://localhost:8080/v2 --flavor camunda8
 pulse ping --profile cluster
 pulse status --profile cluster
 pulse inspect --business-key B-1 --profile cluster
+pulse wait --business-key B-1 --until ended --profile cluster
 ```
 
 The URL is the REST root, `http://localhost:8080/v2` by default. A cluster names no process

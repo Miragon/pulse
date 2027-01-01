@@ -17,6 +17,7 @@ import {
   type SectionTable,
   stacktraceLines,
   timelineRows,
+  waitedText,
   waitPlace,
 } from "./text.js"
 
@@ -93,6 +94,7 @@ export function clusterInstanceText(view: ClusterInstanceView, maxWidth: number)
       ["Ended", view.endTime],
       ["Parent", view.parentId],
       ["Read", AS_EXPORTED],
+      ["Waited", waitedText(view.waited)],
     ]),
     ...section(waitTable(view.waitingAt), maxWidth),
     ...section(incidentTable(view), maxWidth),

@@ -230,8 +230,10 @@ export const ALSO_READ_BY = [
   // plan stay out, as the Camunda 7 family stays out of that e2e (scripts/ci-scopes.suites.test.mjs
   // walks the bundle from its entry); of them a cluster's run uses only c7-core's verdict
   // thresholds and their sentence, which the CLI's recorded numbers test holds
-  // (status-world-c8.numbers.test.ts, cli). The CLI's unit tests and its Camunda 7 suites run the
-  // Engines legs (cli).
+  // (status-world-c8.numbers.test.ts, cli), and the poll of a wait and the label of its condition,
+  // which the tests of the cluster's wait hold (src/workflow/cluster-wait.test.ts,
+  // src/cli/workflow/cluster-wait-action.test.ts, cli). The CLI's unit tests and its Camunda 7
+  // suites run the Engines legs (cli).
   {
     pattern: new RegExp(
       "^(?:apps/cli/(?:" +

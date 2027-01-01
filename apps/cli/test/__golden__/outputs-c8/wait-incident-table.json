@@ -1,0 +1,50 @@
+{
+  "argv": [
+    "wait",
+    "--flavor",
+    "camunda8",
+    "21",
+    "--until",
+    "ended",
+    "-o",
+    "table"
+  ],
+  "exitCode": 9,
+  "sent": [
+    "GET /v2/topology",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "POST /v2/process-instances/search",
+    "GET /v2/process-instances/21",
+    "POST /v2/process-instances/search",
+    "POST /v2/element-instances/search",
+    "POST /v2/element-instances/search",
+    "POST /v2/user-tasks/search",
+    "POST /v2/message-subscriptions/search",
+    "POST /v2/incidents/search",
+    "POST /v2/jobs/search",
+    "POST /v2/variables/search"
+  ],
+  "stderrLines": [
+    "Error: Process instance 21 has an incident",
+    "  Details: {\"incidents\":[]}",
+    "  Hint: Fix the cause and resolve the incident on the cluster, which pulse only reads; --no-fail-on-incident keeps waiting despite incidents.",
+    ""
+  ],
+  "stdoutLines": [
+    "Process instance  21",
+    "State             ACTIVE",
+    "Definition        pulse-order v1",
+    "Business key      B-3",
+    "Started           2026-12-01T08:00:05.000Z",
+    "Read              as exported: a new wait or incident may show on a later run only",
+    "",
+    ""
+  ]
+}

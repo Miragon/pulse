@@ -1,0 +1,27 @@
+{
+  "argv": [
+    "wait",
+    "--flavor",
+    "camunda8",
+    "20",
+    "--until",
+    "ended"
+  ],
+  "exitCode": 0,
+  "sent": [
+    "GET /v2/topology",
+    "POST /v2/process-instances/search",
+    "GET /v2/process-instances/20",
+    "POST /v2/process-instances/search",
+    "POST /v2/element-instances/search",
+    "POST /v2/incidents/search",
+    "POST /v2/variables/search"
+  ],
+  "stderrLines": [
+    ""
+  ],
+  "stdoutLines": [
+    "{\"id\":\"20\",\"businessKey\":\"B-2\",\"definition\":{\"key\":\"pulse-order\",\"version\":1,\"id\":\"2251799813685326\"},\"state\":\"COMPLETED\",\"startTime\":\"2026-12-01T08:00:00.000Z\",\"endTime\":\"2026-12-01T08:00:01.000Z\",\"durationMs\":1000,\"waitingAt\":[],\"incidents\":[],\"variables\":{},\"unread\":[],\"next\":[\"pulse inspect 20 --history\"],\"waited\":{\"until\":\"ended\",\"elapsedMs\":0,\"polls\":1}}",
+    ""
+  ]
+}

@@ -14,19 +14,23 @@ export class UncalledMatches {
 
   private readonly asked = new Set<InstanceId>()
 
+  private readonly shownCallers = new Set<InstanceId>()
+
   constructor(
     private readonly runtime: SearchesInstances,
     private readonly filter: InstanceFilter,
   ) {}
 
-  async among(matches: readonly InstanceSummary[], whole: boolean): Promise<InstanceSummary[]> {
+  async among(matches: readonly InstanceSummary[]): Promise<InstanceSummary[]> {
     this.add(matches)
-    if (!whole) {
-      await this.addMatchingCallers()
-    }
+    await this.addMatchingCallers()
     return [...this.known.values()].filter(
       ({ parentInstanceId }) => parentInstanceId === undefined || !this.known.has(parentInstanceId),
     )
+  }
+
+  isCallerUnknown({ parentInstanceId }: InstanceSummary): boolean {
+    return parentInstanceId !== undefined && !this.shownCallers.has(parentInstanceId)
   }
 
   private add(matches: readonly InstanceSummary[]): void {
@@ -44,10 +48,20 @@ export class UncalledMatches {
       if (callers.length === 0) {
         return
       }
-      const filter = { ...this.filter, instanceIds: callers }
-      level = (await this.runtime.searchInstances(filter, { limit: callers.length })).items
+      const page = { limit: callers.length }
+      const { items } = await this.runtime.searchInstances({ instanceIds: callers }, page)
+      items.forEach(({ id }) => this.shownCallers.add(id))
+      level = items.filter((caller) => this.matches(caller))
       this.add(level)
     }
+  }
+
+  private matches({ businessKey, definition }: InstanceSummary): boolean {
+    const { filter } = this
+    return (
+      (filter.businessKey === undefined || filter.businessKey === businessKey) &&
+      (filter.bpmnProcessId === undefined || filter.bpmnProcessId === definition.bpmnProcessId)
+    )
   }
 
   private unaskedCallersOf(matches: readonly InstanceSummary[]): InstanceId[] {

@@ -4,7 +4,7 @@ name: Engines (Camunda 8)
 # test:engines) and the MCP server's Camunda 8 wire (packages/connectors/engine/engine-connector,
 # test:engines, whose Camunda 7 suites skip on a camunda/camunda image) in the job legs, on the
 # stack of packages/connectors/c8/c8-adapter/test/support/cluster-settings.json; the built CLI's
-# ping, status, inspect and refusal on a cluster (apps/cli, test:engines with
+# ping, status, inspect, wait and refusal on a cluster (apps/cli, test:engines with
 # PULSE_CLI_IT_ENGINES=camunda8) in the job cli, on that stack too; and Pulse for VS Code's e2e (apps/vscode, test:e2e:c8) on that
 # stack as the C8 adapter's c8.mjs starts and seeds it. Conformance runs of the camunda/camunda
 # images in this repository's CI are fine (owner decision 2026-11-28, #531).
@@ -145,7 +145,7 @@ jobs:
         run: pnpm --fail-if-no-match --filter @miragon/pulse-engine-connector run test:engines
 
   # The built CLI, each run on a cluster of its own (#841, L5): ping, status and inspect held
-  # to c8-core's recording and a refused command of the Camunda 7 REST API, the cluster suite alone. A job of its
+  # to c8-core's recording, wait and a refused command of the Camunda 7 REST API, the cluster suite alone. A job of its
   # own in the cli-camunda8 scope (#941), so a change of the CLI alone builds the CLI and runs this.
   cli:
     name: CLI on ${{ matrix.image }} (${{ matrix.leg.name }})

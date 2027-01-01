@@ -1,6 +1,6 @@
 /**
  * The complete help and describe output of the workflow commands (80 columns, not a terminal); the
- * help of the two that run on a cluster too is in help-cluster.test.ts.
+ * help of the three that run on a cluster too is in help-cluster.test.ts.
  */
 
 import { describe, expect, it } from "vitest"
@@ -10,65 +10,6 @@ import { run } from "../run.js"
 const { help, output } = docsOf(run)
 
 describe("workflow command help", () => {
-  it("documents wait", async () => {
-    expect(await help("wait")).toMatchInlineSnapshot(`
-      "Usage: pulse wait [process-instance-id] [options]
-
-      Waits until the process instance is idle (no executable job left, so it rests in
-      wait states), or until the --until conditions; fails fast with exit code 9
-      (INCIDENT) when an incident appears, and with WAIT_TIMEOUT after --wait-timeout.
-      Prints the instance view with "waited". Use it instead of sleep after every
-      asynchronous step. With --batch it waits until the batch finished.
-
-      Requests: the selection, for --until activity:<id> or task:<key> the BPMN of the
-      tree and the processes it calls (GET /process-definition/{id}/xml, a typo fails
-      at once), then per poll (after 0, 250, 500, 1000 ms, then every 2 s) GET
-      /process-instance/{id} (the history when it ended), the tree, the counts the
-      conditions need, then the incident count (before it reports idle the instance
-      and the tree once more); with --execute-jobs the due jobs (GET /job, POST
-      /job/{id}/execute); at the end the instance view; with --batch GET
-      /batch/statistics and GET /history/batch/{id}.
-
-      Effect: read; write with --execute-jobs
-
-      Arguments:
-        process-instance-id             Process instance id; or select it with
-                                        --business-key / --process-definition-key
-
-      Options:
-        --business-key <key>            Select the process instance by business key
-                                        (running or ended)
-        --process-definition-key <key>  Select by process definition key; with
-                                        --latest the most recently started instance
-        --latest                        Take the most recently started instance that
-                                        matches the filters
-        --until <condition>             Wait until idle, ended, incident, task,
-                                        task:<taskDefinitionKey> or
-                                        activity:<activityId>; repeatable, any one
-                                        ends the wait
-        --wait-timeout <duration>       Total wait budget like 500ms, 30s, 2m or 1h
-                                        (default 60s; --timeout is per request)
-        --no-fail-on-incident           Keep waiting when an incident appears
-                                        (default: fail fast with INCIDENT)
-        --execute-jobs                  Execute due jobs of the instance tree on every
-                                        poll instead of waiting for the job executor
-                                        (a write)
-        --no-variables                  Leave out the variables of the instance view
-                                        (and their request)
-        --batch <batch-id>              Wait until this batch finished instead of a
-                                        process instance
-
-      Global Options: (see help-texts.test.ts)
-
-      Examples:
-        $ pulse wait $INSTANCE_ID
-        $ pulse wait --business-key B-1 --until task --until ended --wait-timeout 2m
-        $ pulse wait $INSTANCE_ID --until activity:book --execute-jobs
-        $ pulse wait --batch $BATCH_ID
-      "
-    `)
-  })
-
   it("documents advance", async () => {
     expect(await help("advance")).toMatchInlineSnapshot(`
       "Usage: pulse advance [process-instance-id] [options]

@@ -137,15 +137,15 @@ Errors are one JSON line on stderr, its last line (`-o table` prints readable te
 | 8    | network error or timeout, also `RETRY_LATER`: the token endpoint's 429, 408 or 425                     |
 | 9    | expected state not reached: `WAIT_TIMEOUT`, `INCIDENT`, `INSTANCE_ENDED`, `JOB_FAILED`, `CHECK_FAILED` |
 
-Read `hint` first: it names the fix (`pulse describe ...`, `--yes`, `--no-validate`, the
-accepted date forms, ...); for unknown names it starts with "Did you mean ...?". Redirects are never
-followed: a 3xx answer is `HTTP_REDIRECT` (exit 3), fix `--url` (`https`, a login page). A command
-on an engine of an API it does not run on is `DIALECT_NOT_SERVED` (exit 3), and nothing was sent:
-choose another profile. On a Camunda 8 cluster only `ping`, `status`, `inspect`, `commands`,
-`describe`, `guide`, `help`, `config` and `auth` (`auth login` too) run; what a cluster cannot
-tell prints as `null`, and `status --fail-on` fails (exit 9) where it lists no process. Camunda 7
-engines report many rule violations as HTTP 500 (exit 7), e.g. a task that is already claimed: read
-`engineMessage` and fix the cause instead of retrying. On exit 4: `pulse guide auth`.
+Read `hint` first: it names the fix (`pulse describe ...`, `--yes`, `--no-validate`, the accepted
+date forms, ...); for unknown names it starts with "Did you mean ...?". A redirect is never
+followed: it is `HTTP_REDIRECT` (exit 3), fix `--url` (`https`, a login page). A command on an
+engine of an API it does not run on is `DIALECT_NOT_SERVED` (exit 3), and nothing was sent: choose
+another profile. On a Camunda 8 cluster only `ping`, `status`, `inspect`, `wait` (no `idle`, no
+`task`), `commands`, `describe`, `guide`, `help`, `config` and `auth` (`auth login` too) run; what a
+cluster cannot tell prints as `null`, and `status --fail-on` fails (exit 9) where it lists no
+process. Camunda 7 engines report many rule violations as HTTP 500 (exit 7), e.g. a task already
+claimed: read `engineMessage`, fix the cause, never just retry. On exit 4: `pulse guide auth`.
 
 `mayHaveApplied: true` in an error: a write went out, and no answer of the engine says what became
 of it (a timeout, a broken connection, a gateway's 502 or 504). Read the state first, e.g. with

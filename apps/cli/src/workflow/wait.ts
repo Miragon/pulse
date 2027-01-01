@@ -43,12 +43,16 @@ export interface WaitSettings {
   readonly executeJobs: boolean
 }
 
-export interface WaitDeps {
-  readonly port: EnginePort
+/** The clock of a wait, and who watches it. */
+export interface WaitClock {
   readonly now: () => number
   readonly sleep: (ms: number) => Promise<void>
   /** A progress line for a human at a terminal (stderr); absent when nobody watches. */
   readonly notice?: (line: string) => void
+}
+
+export interface WaitDeps extends WaitClock {
+  readonly port: EnginePort
 }
 
 /** The line shown once when a wait has to sleep. */

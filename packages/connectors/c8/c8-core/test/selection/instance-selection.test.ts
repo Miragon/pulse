@@ -116,7 +116,9 @@ describe("InstanceSelection", () => {
     )
     const chain = clusterOf(...deep, ...labels(12, 213))
     await InstanceSelection.of(chain.runtime, { businessKey: "B-1", latest: true })
-    expect(chain.asked.filter(({ instanceIds }) => instanceIds !== undefined)).toHaveLength(10)
+    const readOn = chain.asked.findIndex(({ limit }) => limit === 1000)
+    expect(chain.asked.slice(1, readOn)).toHaveLength(10)
+    expect(chain.asked.slice(readOn + 1)).toStrictEqual([{ instanceIds: ["199"], limit: 1 }])
   })
 
   it("with latest, takes the newest of its 11 that no other match called", async () => {
@@ -166,20 +168,70 @@ describe("InstanceSelection", () => {
   })
 })
 
-describe("InstanceSelection: the callers past the matches handed over", () => {
-  const CALLED_BY_NONE_THAT_MATCHES = instance(11, "label", 1, { caller: 99 })
+describe("InstanceSelection: the callers that the matches handed over leave out", () => {
+  const ENDED_LABEL = { ...LABEL, state: "completed" as const }
 
-  it("asks for none where the cluster handed over every match", async () => {
-    for (const [latest, searches] of [
-      [false, 2],
-      [true, 1],
-    ] as const) {
-      const { runtime, asked } = clusterOf(CALLED_BY_NONE_THAT_MATCHES)
-      expect(await InstanceSelection.of(runtime, { businessKey: "B-1", latest })).toStrictEqual({
+  it.each([false, true])(
+    "selects the order that shows only after the label it called, with latest %s",
+    async (latest) => {
+      const before = clusterOf(ENDED_LABEL)
+      const after = clusterOf(ORDER, ENDED_LABEL)
+      const searchInstances: typeof before.runtime.searchInstances = (filter, page) =>
+        (filter.instanceIds === undefined ? before : after).runtime.searchInstances(filter, page)
+      expect(
+        await InstanceSelection.of({ searchInstances }, { businessKey: "B-1", latest }),
+      ).toStrictEqual({ kind: "selected", id: "10" })
+      expect(after.asked).toStrictEqual([{ instanceIds: ["10"], limit: 1 }])
+    },
+  )
+
+  it("with latest, takes the order that shows late over one that started before it", async () => {
+    const late = instance(20, "order", 5)
+    const called = instance(21, "label", 6, { caller: 20 })
+    const before = clusterOf(ORDER, called)
+    const after = clusterOf(ORDER, late, called)
+    const searchInstances: typeof before.runtime.searchInstances = (filter, page) =>
+      (filter.instanceIds === undefined ? before : after).runtime.searchInstances(filter, page)
+    const newest = { businessKey: "B-1", latest: true }
+    expect(await InstanceSelection.of({ searchInstances }, newest)).toMatchObject({ id: "20" })
+  })
+
+  it("says of a called match that the cluster does not know its caller", async () => {
+    const { runtime, asked } = clusterOf(ENDED_LABEL)
+    const unknown = { kind: "selected", id: "11", callerUnknown: true }
+    expect(await InstanceSelection.of(runtime, { businessKey: "B-1" })).toStrictEqual(unknown)
+    expect(asked).toHaveLength(3)
+    const newest = { businessKey: "B-1", latest: true }
+    expect(await InstanceSelection.of(runtime, newest)).toStrictEqual(unknown)
+    const two = clusterOf(ENDED_LABEL, instance(20, "order", 2))
+    expect(await InstanceSelection.of(two.runtime, { businessKey: "B-1" })).toMatchObject({
+      candidates: [{ id: "20" }, { id: "11" }],
+      callerUnknown: true,
+    })
+  })
+
+  it("selects the caller of the same process by the process alone", async () => {
+    const called = instance(11, "order", 1, { caller: 10, state: "completed" })
+    const before = clusterOf(called)
+    const after = clusterOf(ORDER, called)
+    const searchInstances: typeof before.runtime.searchInstances = (filter, page) =>
+      (filter.instanceIds === undefined ? before : after).runtime.searchInstances(filter, page)
+    expect(
+      await InstanceSelection.of({ searchInstances }, { bpmnProcessId: "order" }),
+    ).toStrictEqual({ kind: "selected", id: "10" })
+  })
+
+  it("says nothing of a called match whose caller does not match", async () => {
+    for (const caller of [
+      instance(10, "order", 0, { key: "B-9" }),
+      instance(10, "order", 0, { state: "completed" }),
+    ]) {
+      const { runtime } = clusterOf(caller, LABEL)
+      const asked = { businessKey: "B-1", bpmnProcessId: "label" }
+      expect(await InstanceSelection.of(runtime, asked)).toStrictEqual({
         kind: "selected",
         id: "11",
       })
-      expect(asked).toHaveLength(searches)
     }
   })
 
@@ -219,8 +271,8 @@ describe("InstanceSelection: the matches read on where the first leave it open",
     expect(asked).toStrictEqual([
       { ...KEY, lifecycle: "running", limit: 11 },
       { ...KEY, lifecycle: "ended", limit: 11 },
-      { ...KEY, instanceIds: ["11"], limit: 1 },
-      { ...KEY, instanceIds: ["10"], limit: 1 },
+      { instanceIds: ["11"], limit: 1 },
+      { instanceIds: ["10"], limit: 1 },
       { ...KEY, limit: 1000 },
     ])
     const both = clusterOf(ORDER, ...ended(12))

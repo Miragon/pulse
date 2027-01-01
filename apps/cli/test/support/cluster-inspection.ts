@@ -3,7 +3,7 @@
  * (src/engine-port/cluster-inspection.ts), for the unit tests of `pulse inspect` on a cluster: an
  * order that waits for its payment and in the label it called, with an incident there; each test
  * changes what it reads. And a cluster of plain instances that call each other, answered by the
- * filters of the instance search, for the selection through `run()`.
+ * filters of the instance search, for the selection and the waits through `run()`.
  */
 
 import type {
@@ -102,6 +102,9 @@ export interface PlainInstance {
   /** Seconds after the first start; also when it ended, one second later, with `ended`. */
   readonly at: number
   readonly ended?: true
+  /** The ids of the elements it entered. */
+  readonly entered?: readonly string[]
+  readonly incident?: true
 }
 
 const timeOf = (seconds: number) => new Date(Date.UTC(2026, 11, 1, 8, 0, seconds)).toISOString()
@@ -115,7 +118,7 @@ function answered(instance: PlainInstance) {
     startDate: timeOf(instance.at),
     endDate: instance.ended === true ? timeOf(instance.at + 1) : null,
     state: instance.ended === true ? "COMPLETED" : "ACTIVE",
-    hasIncident: false,
+    hasIncident: instance.incident === true,
     tenantId: "<default>",
     processInstanceKey: instance.key,
     processDefinitionKey: "2251799813685326",
@@ -127,30 +130,33 @@ function answered(instance: PlainInstance) {
   }
 }
 
+type AskedKeys = string | { readonly $in: readonly string[] }
+
 interface InstanceSearch {
   readonly filter?: {
     readonly businessId?: string
     readonly processDefinitionId?: string
-    readonly processInstanceKey?: string | { readonly $in: readonly string[] }
-    readonly parentProcessInstanceKey?: unknown
+    readonly processInstanceKey?: AskedKeys
+    readonly parentProcessInstanceKey?: AskedKeys
+    readonly elementId?: string
     readonly endDate?: { readonly $exists: boolean }
   }
   readonly page?: { readonly limit?: number }
 }
 
 /** Whether a filter by one key or several, or none, takes `key`. */
-const asksFor = (asked: string | { readonly $in: readonly string[] } | undefined, key: string) =>
+const asksFor = (asked: AskedKeys | undefined, key = "") =>
   asked === undefined || (typeof asked === "string" ? [asked] : asked.$in).includes(key)
 
 /** Whether `instance` matches the filter of a search, as a cluster matches it. */
 function matches(instance: PlainInstance, filter: NonNullable<InstanceSearch["filter"]>): boolean {
-  const { businessId, processDefinitionId, endDate } = filter
+  const { endDate, elementId } = filter
   return (
-    filter.parentProcessInstanceKey === undefined &&
-    (businessId === undefined || instance.businessId === businessId) &&
-    (processDefinitionId === undefined ||
-      (instance.process ?? "pulse-order") === processDefinitionId) &&
     asksFor(filter.processInstanceKey, instance.key) &&
+    asksFor(filter.parentProcessInstanceKey, instance.parent) &&
+    asksFor(filter.businessId, instance.businessId) &&
+    asksFor(filter.processDefinitionId, instance.process ?? "pulse-order") &&
+    (elementId === undefined || instance.entered?.includes(elementId) === true) &&
     (endDate === undefined || endDate.$exists === (instance.ended === true))
   )
 }

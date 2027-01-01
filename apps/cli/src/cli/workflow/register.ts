@@ -24,6 +24,7 @@ import { servedBy } from "../dialects.js"
 import { addGlobalOptions, readGlobals } from "../globals.js"
 import { examplesText } from "../help.js"
 import { addOperationOptions, commandValues, type RegisteredOption } from "../options.js"
+import { clockOf } from "./clock.js"
 import { clientOf, guardsOf, openSession, type Session, targetOf } from "../session.js"
 import { type ClusterRun, startCluster } from "./cluster-run.js"
 import { emitView } from "./emit-view.js"
@@ -87,22 +88,9 @@ async function start(
 ): Promise<WorkflowRun> {
   const values = commandValues(command, registered)
   const session = await openSession(context, readGlobals(command))
-  const { runtime } = context
   const engine = servedBy(context.engine, "c7")
-  const port = engine.port(targetOf(session), clientOf(session, runtime))
-  const deps: WaitDeps = {
-    port,
-    now: () => runtime.now(),
-    sleep: (ms) => runtime.sleep(ms),
-    // a human at a terminal sees that pulse waits; pipes stay silent
-    ...(runtime.stderr.isTTY
-      ? {
-          notice: (line: string) => {
-            runtime.stderr.write(`${line}\n`)
-          },
-        }
-      : {}),
-  }
+  const port = engine.port(targetOf(session), clientOf(session, context.runtime))
+  const deps: WaitDeps = { port, ...clockOf(context.runtime) }
   return { name, context, session, values, port, deps }
 }
 

@@ -111,15 +111,15 @@ const REPOSITORY = "/home/tester/repo"
 /**
  * A runtime with the scripted fake engine of the workflow commands (lenient: every other request
  * gets `{}`, paged ones `[]`), whose job executor runs while the CLI sleeps, a Camunda 8 cluster
- * below `/v2` for the cluster's examples with one instance, of the business key they name, and
- * the referenced files, in a repository whose token commands print a token.
+ * below `/v2` for the cluster's examples with one instance that ended, of the business key they
+ * name, and the referenced files, in a repository whose token commands print a token.
  */
 function documentedRuntime(
   words: readonly string[],
   files: Readonly<Record<string, string>> = {},
 ): FakeRuntime {
   const engine = new WorkflowEngine("approve", true)
-  const cluster = fakeCluster(instancesWorld([{ key: "1", businessId: "B-1", at: 0 }]))
+  const cluster = fakeCluster(instancesWorld([{ key: "1", businessId: "B-1", at: 0, ended: true }]))
   return fakeRuntime({
     fetch: (input, init) => (asksCluster(input) ? cluster : engine).fetch(input, init),
     onSleep: () => {
