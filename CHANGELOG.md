@@ -1,5 +1,34 @@
 # Changelog
 
+## [0.48.0](https://github.com/Miragon/pulse/compare/v0.47.1...v0.48.0) (2027-01-01)
+
+
+### ⚠ BREAKING CHANGES
+
+* **engine-connector:** the app-only feeds `engine_screen_incidents_data`, `engine_screen_jobs_data` and `engine_screen_tasks_data` are removed. `engine_get_screen` with `screen` `incidents`, `jobs` or `tasks` returns the same lists.
+
+### Features
+
+* **cli:** inspect a Camunda 8 cluster's instance with pulse inspect ([#1056](https://github.com/Miragon/pulse/issues/1056)) ([c46e178](https://github.com/Miragon/pulse/commit/c46e178bf50ac1f18b2add5c617aec00531fc25c)), refs [#963](https://github.com/Miragon/pulse/issues/963)
+* **cli:** wait for a Camunda 8 cluster's instance with pulse wait ([#1059](https://github.com/Miragon/pulse/issues/1059)) ([ebf8691](https://github.com/Miragon/pulse/commit/ebf86912e0938f7ad6ed876c3d433e4257629cc9)), refs [#963](https://github.com/Miragon/pulse/issues/963)
+* **engine-core,c7-core,c8-core,cli:** name the job at a wait and all a cluster leaves unread ([#1057](https://github.com/Miragon/pulse/issues/1057)) ([1c3f833](https://github.com/Miragon/pulse/commit/1c3f833af472ec1593b73f053a71773d464c95d2)), refs [#963](https://github.com/Miragon/pulse/issues/963)
+
+
+### Bug Fixes
+
+* bump org.springframework.boot ([#1037](https://github.com/Miragon/pulse/issues/1037)) ([cda4322](https://github.com/Miragon/pulse/commit/cda43220b0cb1590afd8c4835150c7bb1ab0b1e5))
+* **c8-core,engine-connector,cli:** find an order by its business key among up to 1,000 matches ([#1058](https://github.com/Miragon/pulse/issues/1058)) ([72f2492](https://github.com/Miragon/pulse/commit/72f2492c66bc5201deb2fd566c3d121adb7a2e58)), refs [#963](https://github.com/Miragon/pulse/issues/963)
+* **engine-connector:** let every kept answer learn its age and its gaps ([#1033](https://github.com/Miragon/pulse/issues/1033)) ([4125c9c](https://github.com/Miragon/pulse/commit/4125c9c3b94682a5bcaab23008c44f04f6970d38))
+* **engine-connector:** offer the model only changes this connection can make ([#1060](https://github.com/Miragon/pulse/issues/1060)) ([cec685f](https://github.com/Miragon/pulse/commit/cec685f1f65945382cfb6fde8b1b29ece0bae005))
+* **orca,engine-connector,web,cli:** show the right instance, run one bulk write per engine and keep no outdated answer ([#1031](https://github.com/Miragon/pulse/issues/1031)) ([9188c21](https://github.com/Miragon/pulse/commit/9188c21623b5dd05fc30da125fd580827becc1e0))
+* **orca:** stop reading for a tab nobody sees ([#1048](https://github.com/Miragon/pulse/issues/1048)) ([2f077a9](https://github.com/Miragon/pulse/commit/2f077a91276a4abfcf535026dbc50dd4f47f0ebd))
+* **vscode,widget-shell,engine-connector,web:** select the right tenant's row, retry no refused list and say when a task form misses its values ([#1053](https://github.com/Miragon/pulse/issues/1053)) ([aa732f8](https://github.com/Miragon/pulse/commit/aa732f8b5c5639e9e9b546d06c53b4dc56dcddfe))
+
+
+### Code Refactoring
+
+* **engine-connector:** describe each screen of engine_get_screen once ([#1051](https://github.com/Miragon/pulse/issues/1051)) ([4e7a6fe](https://github.com/Miragon/pulse/commit/4e7a6feb9c58349d70aafe1b1d90fe7e08624b1d))
+
 ## [0.47.1](https://github.com/Miragon/pulse/compare/v0.47.0...v0.47.1) (2026-12-27)
 
 
