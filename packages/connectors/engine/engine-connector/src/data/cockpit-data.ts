@@ -88,9 +88,14 @@ export async function buildCockpitDashboardData(
     })),
   }))
 
-  const issuesOf = (d: CountedDefinitionStat) =>
-    d.failedJobs + d.incidents.reduce((s, i) => s + i.incidentCount, 0)
-  definitions.sort((a, b) => issuesOf(b) - issuesOf(a) || b.instances - a.instances)
+  const incidentsOf = (d: CountedDefinitionStat) =>
+    d.incidents.reduce((s, i) => s + i.incidentCount, 0)
+  // As c7-core's status orders them. A job without retries is an incident already, so it counts
+  // only among equals: an engine may be set to raise none for it.
+  definitions.sort(
+    (a, b) =>
+      incidentsOf(b) - incidentsOf(a) || b.failedJobs - a.failedJobs || b.instances - a.instances,
+  )
   // A Modeler pool around an unnamed process names it, as every view names it.
   await nameUnnamedDefinitions(client, definitions)
 
@@ -99,10 +104,7 @@ export async function buildCockpitDashboardData(
       totalDefinitions: definitions.length,
       totalRunningInstances: definitions.reduce((s, d) => s + d.instances, 0),
       totalFailedJobs: definitions.reduce((s, d) => s + d.failedJobs, 0),
-      totalIncidents: definitions.reduce(
-        (s, d) => s + d.incidents.reduce((t, i) => t + i.incidentCount, 0),
-        0,
-      ),
+      totalIncidents: definitions.reduce((s, d) => s + incidentsOf(d), 0),
     },
     definitions,
     engineId,

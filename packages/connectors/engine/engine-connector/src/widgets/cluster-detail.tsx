@@ -42,7 +42,7 @@ import {
   clusterScanComplete,
   remediationHandOff,
 } from "./remediation.js"
-import { useClusterCancelRuns, useFixReach, useRetryRuns } from "./lib/engine-action.js"
+import { type EngineWrites, useEngineWrites, useFixReach } from "./lib/engine-action.js"
 import { useHandOff, useHandOffsShown, type ViewContext } from "./lib/hand-off.js"
 import { useT } from "../messages/use-t.js"
 import { incidentTypeWords } from "./lib/incident-type.js"
@@ -55,31 +55,24 @@ import { incidentTypeWords } from "./lib/incident-type.js"
  */
 const CLUSTER_READ_ONLY =
   "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, which Pulse reads and never changes: its incidents, each by its instance. Explain it; draft a ticket if it needs a fix."
-const CLUSTER_PROPOSALS =
-  ": its incidents, each by its instance. Propose a retry or a variable change only scoped to this cluster where one helps; draft a ticket if it needs another fix."
 const CLUSTER_RETRIES =
-  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries or sets an instance's own variable, and changes nothing else" +
-  CLUSTER_PROPOSALS
-const CLUSTER_CANCELS =
-  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries, sets an instance's own variable or cancels a root instance, and changes nothing else" +
-  CLUSTER_PROPOSALS
+  "The operator is inspecting ONE failure cluster of a Camunda 8 cluster, where Pulse retries an incident of a job without retries"
+const CLUSTER_PROPOSALS =
+  ", and changes nothing else: its incidents, each by its instance. Propose a retry or a variable change only scoped to this cluster where one helps; draft a ticket if it needs another fix."
 
-/** Which of the contract's writes run on the cluster here: the retry, and with it the variable change, and the cancel. */
-interface ClusterWrites {
-  writable: boolean
-  cancels: boolean
-}
+/** What it hears of a Camunda 7 engine, before what it may propose there. */
+const CAUSE =
+  "The operator is inspecting ONE failure cluster: its root incidents, each by its instance. "
 
 /**
- * Grounding context; the sample message is engine text, quoted, never inlined. A Camunda 8 cluster
- * (`dialect` c8) is read-only unless it takes the retry here (`writes.writable`, the retry's
- * gate): the model is offered a diagnosis, or a retry or a variable change, never another
- * remediation it would run.
+ * Grounding context; the sample message is engine text, quoted, never inlined. The model is asked
+ * for a diagnosis where this connection only reads the engine (`useEngineWrites`), and on a Camunda
+ * 8 cluster (`dialect` c8) for a retry or a variable change, never another remediation.
  */
 export function describeCluster(
   data: ClusterDetailData,
-  dialect?: EngineDialect,
-  writes: ClusterWrites = { writable: false, cancels: false },
+  dialect: EngineDialect | undefined,
+  writes: EngineWrites,
 ): ViewContext {
   const cluster = dialect === "c8"
   // The scanned incidents' keys ("(unknown)" dropped) scope only while the
@@ -88,11 +81,16 @@ export function describeCluster(
   return {
     summary: cluster
       ? writes.writable
-        ? writes.cancels
-          ? CLUSTER_CANCELS
-          : CLUSTER_RETRIES
+        ? CLUSTER_RETRIES +
+          (writes.cancels
+            ? ", sets an instance's own variable or cancels a root instance"
+            : " or sets an instance's own variable") +
+          CLUSTER_PROPOSALS
         : CLUSTER_READ_ONLY
-      : "The operator is inspecting ONE failure cluster: its root incidents, each by its instance. Propose remediation only scoped to this cluster.",
+      : CAUSE +
+        (writes.writable
+          ? "Propose remediation only scoped to this cluster."
+          : "Explain it; draft a ticket if it needs a fix."),
     ids: {
       engine: data.engineId,
       activityId: data.activityId,
@@ -413,10 +411,9 @@ function ClusterModelContext({
   dialect: EngineDialect | undefined
 }) {
   const { context } = useHandOff()
-  const writable = useRetryRuns(data.engineId, dialect)
-  const cancels = useClusterCancelRuns(data.engineId, dialect)
+  const writes = useEngineWrites(data.engineId, dialect)
   return (
-    <HostModelContext content={context(describeCluster(data, dialect, { writable, cancels }))}>
+    <HostModelContext content={context(describeCluster(data, dialect, writes))}>
       {null}
     </HostModelContext>
   )

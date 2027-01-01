@@ -188,29 +188,33 @@ export function useActionAllowed(tool: EngineWidgetAction, engine: string | unde
 
 /**
  * Whether the retry of `engine`'s dialect runs there: Camunda 7's job retries, a cluster's contract
- * retry (#842 S6). Where it does not, a cluster's model context says Pulse reads it and never
- * changes it; where it does, that Pulse retries an incident there and sets an instance's variable,
- * under admin cancels a root instance too (`useClusterCancelRuns`), and changes nothing else.
+ * retry (#842 S6).
  */
-export function useRetryRuns(
-  engine: string | undefined,
-  dialect: EngineDialect | undefined,
-): boolean {
+function useRetryRuns(engine: string | undefined, dialect: EngineDialect | undefined): boolean {
   const retry = dialect === "c8" ? "engine_retry_incident" : "engine_set_job_retries"
   return useActionAllowed(retry, engine)
 }
 
+/** What this connection changes on an engine, as a view's model context says it. */
+export interface EngineWrites {
+  /** The retry runs, and with it the variable change; else Pulse only reads the engine here. */
+  writable: boolean
+  /** The cancel runs too: admin's, as are Camunda 7's modification and migration. */
+  cancels: boolean
+}
+
 /**
- * Whether the contract's cancel runs on the cluster `engine` (#842 S8): a writable cluster on a
- * toolset with admin and a host that writes. Its model context then names the cancel among what
- * Pulse changes there.
+ * What the model context of a view on `engine` may offer: nothing where this connection only reads
+ * the engine, the retry and the variable change, or under admin the cancel too, a cluster's by the
+ * contract (#842 S8). Read-only until the gate feed answered, as the buttons are.
  */
-export function useClusterCancelRuns(
+export function useEngineWrites(
   engine: string | undefined,
   dialect: EngineDialect | undefined,
-): boolean {
-  const runs = useActionAllowed(ENGINE_CANCEL_PROCESS_INSTANCE, engine)
-  return dialect === "c8" && runs
+): EngineWrites {
+  const cancel =
+    dialect === "c8" ? ENGINE_CANCEL_PROCESS_INSTANCE : "engine_delete_process_instance"
+  return { writable: useRetryRuns(engine, dialect), cancels: useActionAllowed(cancel, engine) }
 }
 
 /**

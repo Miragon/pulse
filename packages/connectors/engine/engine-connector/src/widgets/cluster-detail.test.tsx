@@ -1,10 +1,11 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { formatClock, formatInstant, formatNumber, formatRelativeTime } from "@miragon/pulse-ui"
 import { TestViewHost } from "@miragon/pulse-widget-shell/widgets"
 import { ClusterDetailWidget, describeCluster } from "./cluster-detail.js"
 import { NavProvider, type NavIntent } from "./navigation.js"
+import type { EngineToolset } from "../lib/mcp/toolsets.js"
 import type { ClusterDetailData } from "../view-models.js"
 import { ENGINE_WIDGET_ACTIONS_DATA } from "../tool-names.js"
 import { bindHandOff } from "./lib/hand-off.js"
@@ -343,22 +344,56 @@ describe("ClusterDetailWidget (fixture render)", () => {
 // #335 facts in #338's model context: a capped scan's count is a lower bound,
 // counts it cannot vouch for are left out (never 0), the list's coverage said.
 describe("describeCluster", () => {
+  const READ = { writable: false, cancels: false }
+
   it("states an exact cluster as exact, with its whole list", () => {
-    const text = bindHandOff("en").context(describeCluster(CLUSTER))
+    const text = bindHandOff("en").context(describeCluster(CLUSTER, "c7", READ))
     expect(text).toContain('processDefinitionKey="shipping"')
     expect(text).toContain("On screen: incidentCount=40, lastHour=9, firstSeen=")
     expect(text).not.toMatch(/AtLeast|listCoversNewest|scannedProcessDefinitionKeys/)
   })
 
+  it("asks for a remediation only where this connection changes the engine", async () => {
+    const heard = async (toolset: EngineToolset) => {
+      const contexts: string[] = []
+      render(
+        <TestViewHost
+          tools={{ [ENGINE_WIDGET_ACTIONS_DATA]: await widgetActionsFeedFor(toolset) }}
+          onModelContext={(text) => contexts.push(text)}
+        >
+          <ClusterDetailWidget
+            data={CLUSTER}
+            engine="prod-a"
+            activityId={CLUSTER.activityId}
+            incidentType={CLUSTER.incidentType}
+          />
+        </TestViewHost>,
+      )
+      return contexts
+    }
+    const reads = await heard("read-only")
+    await waitFor(() => expect(reads.at(-1)).toContain("draft a ticket if it needs a fix"))
+    expect(reads.join()).not.toContain("remediation")
+    cleanup()
+    const operates = await heard("operations")
+    await waitFor(() =>
+      expect(operates.at(-1)).toContain("Propose remediation only scoped to this cluster."),
+    )
+  })
+
   it("states a capped cluster as at least its scanned share", () => {
     const text = bindHandOff("en").context(
-      describeCluster({
-        ...CLUSTER,
-        incidentCount: null,
-        scannedIncidentCount: 1000,
-        lastHourCount: null,
-        firstSeen: null,
-      }),
+      describeCluster(
+        {
+          ...CLUSTER,
+          incidentCount: null,
+          scannedIncidentCount: 1000,
+          lastHourCount: null,
+          firstSeen: null,
+        },
+        "c7",
+        READ,
+      ),
     )
     // The keys are the scanned share's: a fact, never the scope (the rest of
     // the cluster may run on other processes).
