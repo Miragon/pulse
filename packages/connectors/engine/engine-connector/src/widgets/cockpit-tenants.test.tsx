@@ -252,12 +252,16 @@ describe("a process view's identity and crumb are its key and tenant", () => {
       processDefinitionKey: "label",
       onlyTenant,
     })
+    const READ = { writable: false, cancels: false }
     expect(selectedEntity(list(null))).toEqual({ processDefinitionKey: "label", onlyTenant: null })
-    expect(cockpitContext("prod", list(null)).facts).toEqual({
+    expect(cockpitContext("prod", list(null), "c7", READ).facts).toEqual({
       view: "process-instances",
       withoutTenantId: true,
+      readOnly: true,
     })
-    expect(cockpitContext("prod", list("north")).ids).toMatchObject({ onlyTenant: "north" })
+    expect(cockpitContext("prod", list("north"), "c7", READ).ids).toMatchObject({
+      onlyTenant: "north",
+    })
   })
 })
 

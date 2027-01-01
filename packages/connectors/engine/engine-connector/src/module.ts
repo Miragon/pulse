@@ -321,6 +321,7 @@ export const engineModule = {
       toolset,
       hasBoards: (parsed.boards?.boards.length ?? 0) > 0,
       dialects: [...new Set(parsed.engines.map((engine) => providerForEntry(engine).dialect))],
+      engineWrites: parsed.engines.some((e) => !ofAnotherDialect(e) && !isReadOnly(e)),
       clusterWrites: toolset !== "read-only" && boot.authenticated && writableCluster,
     })
   },

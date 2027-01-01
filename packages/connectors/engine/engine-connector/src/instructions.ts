@@ -30,6 +30,11 @@ export interface EngineInstructionsInput {
    */
   dialects?: readonly EngineDialect[]
   /**
+   * Whether a Camunda 7 engine takes writes (default true): where every profile of one says
+   * readOnly, no toolset registers a write for them, so the rules name none.
+   */
+  engineWrites?: boolean
+  /**
    * Whether a Camunda 8 engine takes writes: its profile says readOnly false on a server with
    * OAuth, and the toolset registers writes (#842 S5). The rules then name what writes it.
    */
@@ -121,14 +126,17 @@ const IDEMPOTENCY_CHECK =
   "an idempotency check (could re-running the activity cause a second real-world side effect? if " +
   "unsure, do not)"
 
-/** Names only the writes `toolset` registers. */
-function remediationRule(toolset: EngineToolset): string {
+/** Names only the writes `toolset` registers for a Camunda 7 engine; a cluster beside it may take others. */
+function remediationRule(toolset: EngineToolset, clusterWrites = false): string {
   const head =
     "- Incident remediation: classify the failure (transient / data / configuration / model) from a " +
     "failed job's stacktrace (engine_get_job_stacktrace) and the incident history " +
     "(engine_query_historic_incidents)."
   if (toolset === "read-only") {
-    return `${head} This deployment registers no engine writes: diagnose, and draft a ticket for a fix (engine_format_incident_issue).`
+    const why = clusterWrites
+      ? "This deployment only reads its Camunda 7 engines"
+      : "This deployment registers no engine writes"
+    return `${head} ${why}: diagnose, and draft a ticket for a fix (engine_format_incident_issue).`
   }
   const retry =
     toolset === "admin"
@@ -202,6 +210,10 @@ function camunda8Scope(writes: boolean | undefined, toolset: string): string {
   return writes === true ? `${reads}; ${camunda8Writes("those", toolset)}` : reads
 }
 
+/** Whether an engine of either dialect takes a write here, without which none registers. */
+const registersWrites = (clusterWrites: boolean | undefined, camunda7Toolset: EngineToolset) =>
+  clusterWrites === true || camunda7Toolset !== "read-only"
+
 /**
  * Only on a server with a Camunda 7 and a Camunda 8 engine: what reads the latter by the marks
  * (the screen and board tools, owner decision 2026-11-24, #666, the triage and the cockpit's
@@ -210,10 +222,14 @@ function camunda8Scope(writes: boolean | undefined, toolset: string): string {
  * either dialect answers a cluster the server keeps read-only, as the default or named (its enum
  * offers it, owner decision 2026-12-09): ENGINE_READ_ONLY, since it serves the dialect (#842 S5).
  */
-const camunda8Rule = ({ clusterWrites, toolset }: EngineInstructionsInput) =>
+const camunda8Rule = (
+  { clusterWrites, toolset }: EngineInstructionsInput,
+  camunda7Toolset: EngineToolset,
+) =>
   `- Camunda 8 engines (dialect c8 in engine_list_engines): ${camunda8Scope(clusterWrites, toolset)}; ` +
   `${CAMUNDA_8_WORDS}; other tools refuse a c8 default: ENGINE_DIALECT_NOT_SERVED` +
-  `${toolset === "read-only" ? "" : `, ${camunda8WriteRefusal(toolset)}`}. ${UNDIVIDED_RULE}`
+  `${registersWrites(clusterWrites, camunda7Toolset) ? `, ${camunda8WriteRefusal(toolset)}` : ""}. ` +
+  UNDIVIDED_RULE
 
 /** A server of Camunda 8 engines alone: the tools it registers read them, and write where named. */
 const camunda8ServerRule = (writes: boolean | undefined, toolset: string) =>
@@ -229,14 +245,19 @@ const INCIDENTS_BY_CAUSE_RULE = "- Incidents by cause: engine_get_screen causes.
  */
 const CLUSTER_RETRY_RULE = `- Retry an incident (engine_retry_incident) only after ${IDEMPOTENCY_CHECK}.`
 
+/** What the writes of a cluster ask, where no Camunda 7 engine's rules say it already. */
+const clusterWriteRules = ({ clusterWrites, toolset }: EngineInstructionsInput): string[] => [
+  ...(clusterWrites === true ? [CLUSTER_RETRY_RULE] : []),
+  ...(clusterWrites === true && toolset === "admin" ? [planRule()] : []),
+]
+
 /** The rules of a server without a Camunda 7 engine: only what its tools and feeds do. */
 function camunda8Instructions(input: EngineInstructionsInput): string {
   return [
     input.clusterWrites === true ? "engine (Camunda 8):" : "engine (Camunda 8, read-only):",
     camunda8ServerRule(input.clusterWrites, input.toolset),
     INCIDENTS_BY_CAUSE_RULE,
-    ...(input.clusterWrites === true ? [CLUSTER_RETRY_RULE] : []),
-    ...(input.clusterWrites === true && input.toolset === "admin" ? [planRule()] : []),
+    ...clusterWriteRules(input),
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
     HAND_OFF_RULE,
   ].join("\n")
@@ -245,6 +266,7 @@ function camunda8Instructions(input: EngineInstructionsInput): string {
 export function engineInstructions(input: EngineInstructionsInput): string {
   const dialects = input.dialects ?? ["c7"]
   if (!dialects.includes("c7")) return camunda8Instructions(input)
+  const toolset = input.engineWrites === false ? "read-only" : input.toolset
   return [
     "engine (the Camunda 7 REST API of Camunda 7, CIB seven and Operaton):",
     `- Engine routing: ${routingRule(input)}`,
@@ -252,7 +274,7 @@ export function engineInstructions(input: EngineInstructionsInput): string {
     FILTER_RULE,
     FLAG_RULE,
     PAGING_RULE,
-    ...(input.toolset === "read-only" ? [] : [VARIABLE_INPUT_RULE]),
+    ...(toolset === "read-only" ? [] : [VARIABLE_INPUT_RULE]),
     // The tool families are tools/list's; only what history covers is said here.
     "- History (engine_query_historic_*) covers finished instances, activities, tasks, variables " +
       "and resolved incidents (incidents need history level FULL).",
@@ -269,11 +291,11 @@ export function engineInstructions(input: EngineInstructionsInput): string {
     "- Engine state: engine_status triages, engine_get_screen causes groups incidents by cause, " +
       "engine_open_cockpit shows the user.",
     ...(input.hasBoards === true ? [BOARD_RULE] : []),
-    ...(dialects.includes("c8") ? [camunda8Rule(input)] : []),
+    ...(dialects.includes("c8") ? [camunda8Rule(input, toolset)] : []),
     HAND_OFF_RULE,
-    remediationRule(input.toolset),
-    ...(input.toolset === "read-only"
-      ? []
+    remediationRule(toolset, input.clusterWrites),
+    ...(toolset === "read-only"
+      ? clusterWriteRules(input)
       : [planRule(" (engine_correlate_message: with all=true)")]),
   ].join("\n")
 }

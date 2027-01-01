@@ -15,7 +15,7 @@ import type {
   ProcessIncidentsData,
 } from "../../view-models.js"
 import { BpmnDiagram } from "../bpmn-diagram.js"
-import { useClusterCancelRuns, useRetryRuns } from "../lib/engine-action.js"
+import { type EngineWrites, useEngineWrites } from "../lib/engine-action.js"
 import { useHandOff, type ViewContext } from "../lib/hand-off.js"
 import { ActivityValues, type ValueColumn } from "./activity-values.js"
 
@@ -43,12 +43,6 @@ const RUNNING_RETRIES =
   "The operator is viewing what runs at each activity of a process on a Camunda 8 cluster, where Pulse retries an incident of a job without retries or sets an instance's own variable, and changes nothing else, summed over the versions that run something."
 const RUNNING_CANCELS =
   "The operator is viewing what runs at each activity of a process on a Camunda 8 cluster, where Pulse retries an incident of a job without retries, sets an instance's own variable or cancels a root instance, and changes nothing else, summed over the versions that run something."
-
-/** Which of the contract's writes run on the cluster here: the retry, and with it the variable change, and the cancel. */
-interface ClusterWrites {
-  writable: boolean
-  cancels: boolean
-}
 
 /** The badges "Incidents" draws: an element's root incidents, a container's undivided ones. */
 function incidentDecorations(elements: ProcessElementCounts): DiagramDecoration[] {
@@ -82,7 +76,7 @@ function ownIncidentsOf(row: ProcessElementRow): Count {
 function describeClusterRunning(
   data: ProcessIncidentsData,
   elements: ProcessElementCounts,
-  writes: ClusterWrites,
+  writes: EngineWrites,
 ): ViewContext {
   const top = elements.activities.filter((row) => row.running > 0).slice(0, MODEL_CONTEXT_TOP)
   const topFacts: Record<string, string | number> = {}
@@ -237,10 +231,7 @@ export function ClusterRunningFlow({
 }) {
   const t = useT()
   const { context } = useHandOff()
-  const writes = {
-    writable: useRetryRuns(engine, "c8"),
-    cancels: useClusterCancelRuns(engine, "c8"),
-  }
+  const writes = useEngineWrites(engine, "c8")
   const { elements = null } = data
   if (elements === null) {
     return (

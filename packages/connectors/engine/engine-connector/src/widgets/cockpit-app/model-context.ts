@@ -1,11 +1,17 @@
 import { camunda8Views } from "../../lib/shared/camunda8-scope.js"
 import { enginesByEnvironment } from "../../lib/shared/environments.js"
+import type { EngineWrites } from "../lib/engine-action.js"
 import type { ViewContext } from "../lib/hand-off.js"
 import type { CockpitView, EngineDialect } from "../../view-models.js"
 import type { BoardStartData } from "../../view-models.board.js"
 import { selectedEntity } from "../nav-core.js"
 import type { BoardsOnlyEngine } from "./boards-only.js"
 import type { ServerBoards } from "./landing.js"
+
+/** What the model hears of a Camunda 7 engine, before what it may offer there. */
+const CAMUNDA_7 =
+  "The operator is in the consolidated engine cockpit; navigation is client-side " +
+  "(definitions → instances → instance). "
 
 /**
  * What the model hears of a Camunda 8 cluster: read-only, or one that takes the contract's writes,
@@ -30,16 +36,15 @@ const CLUSTER_CANCELS =
 /**
  * The view was navigated client-side: no chat turn tells the model. A list narrowed to a tenant
  * names it (`onlyTenant`), the runs in none as `withoutTenantId`, since an absent id names nothing.
- * A Camunda 8 cluster (`dialect` c8) is read-only unless the retry runs on it here (`writable`, the
- * retry's gate, from its profile, the toolset and the host): the model is offered analysis, a
- * retry where it runs, and a ticket draft, never another plan that changes it, and hears the views
- * that read it (`camunda8Views`).
+ * The model is offered no change this connection cannot make (`useEngineWrites`: the engine's
+ * profile, the toolset and the host), and hears the views that read a Camunda 8 cluster
+ * (`dialect` c8, `camunda8Views`).
  */
 export function cockpitContext(
   engineId: string,
   current: CockpitView,
-  dialect?: EngineDialect,
-  { writable = false, cancels = false }: { writable?: boolean; cancels?: boolean } = {},
+  dialect: EngineDialect | undefined,
+  { writable, cancels }: EngineWrites,
 ): ViewContext {
   const selected = selectedEntity(current)
   const cluster = dialect === "c8"
@@ -50,9 +55,13 @@ export function cockpitContext(
           ? CLUSTER_CANCELS
           : CLUSTER_RETRIES
         : CLUSTER_READ_ONLY
-      : "The operator is in the consolidated engine cockpit; navigation is client-side " +
-        "(definitions → instances → instance). Offer analysis, a modification or migration plan, " +
-        "or a ticket draft when relevant.",
+      : CAMUNDA_7 +
+        (writable
+          ? cancels
+            ? "Offer analysis, a modification or migration plan,"
+            : "Offer analysis, a retry or a variable change where one helps,"
+          : "Pulse only reads this engine. Offer analysis") +
+        " or a ticket draft when relevant.",
     ids: {
       engine: engineId,
       incidentId: selected.incidentId,
@@ -64,7 +73,9 @@ export function cockpitContext(
     facts: {
       view: current.section,
       ...(selected.onlyTenant === null ? { withoutTenantId: true } : {}),
-      ...(cluster ? { dialect, readOnly: !writable, cockpitViews: camunda8Views() } : {}),
+      dialect: cluster ? dialect : undefined,
+      readOnly: !writable,
+      cockpitViews: cluster ? camunda8Views() : undefined,
     },
   }
 }

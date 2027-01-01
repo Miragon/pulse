@@ -49,7 +49,7 @@ export const enAskAi = {
   "askAi.instance.diagnoseVariables":
     "Find the root cause of each open incident of this process instance. This connection can change its variables but cannot retry its incidents: where a wrong value causes one, propose a change, then I resolve it in Operate; else draft a ticket. Change nothing yet.",
   "askAi.incident.diagnose":
-    "Find the root cause of this incident: the likely cause, whether a plain retry will succeed, and the fix you recommend (retry, data correction, instance modification or escalation).",
+    "Find the root cause of this incident: the likely cause, whether a plain retry will succeed, and the fix you recommend.",
   "askAi.incident.explainError":
     "Explain this incident's error in plain language: what it means, the likely cause, and whether it is temporary (a retry is safe) or will repeat (a retry fails again). Change nothing.",
   "askAi.incident.draftTicket":

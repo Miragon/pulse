@@ -47,7 +47,7 @@ export const deAskAi: Record<EngineAskAiKey, string> = {
   "askAi.instance.diagnoseVariables":
     "Finde die Ursache jedes offenen Incidents dieser Prozessinstanz. Diese Verbindung kann ihre Variablen ändern, ihre Incidents nicht neu versuchen: Verursacht einen ein falscher Wert, schlag eine Änderung vor, dann markiere ich ihn in Operate als gelöst; sonst entwirf ein Ticket. Ändere noch nichts.",
   "askAi.incident.diagnose":
-    "Finde die Ursache dieses Incidents: die wahrscheinliche Ursache, ob ein einfacher neuer Versuch gelingt, und die Behebung, die du empfiehlst (neuer Versuch, Datenkorrektur, Änderung der Instanz oder Eskalation).",
+    "Finde die Ursache dieses Incidents: die wahrscheinliche Ursache, ob ein einfacher neuer Versuch gelingt, und die Behebung, die du empfiehlst.",
   "askAi.incident.explainError":
     "Erklär den Fehler dieses Incidents in einfachen Worten: was er bedeutet, die wahrscheinliche Ursache, und ob er vorübergehend ist (ein neuer Versuch ist sicher) oder wiederkommt (ein neuer Versuch schlägt wieder fehl). Ändere nichts.",
   "askAi.incident.draftTicket":

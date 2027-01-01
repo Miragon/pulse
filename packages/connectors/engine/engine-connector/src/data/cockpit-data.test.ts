@@ -81,6 +81,37 @@ describe("buildCockpitDashboardData: one row per KEY (#335 N60)", () => {
     expect(engine.requests[0].query).toEqual({ failedJobs: "true", rootIncidents: "true" })
   })
 
+  it("orders by root incidents, then jobs without retries, then instances: a job counts once", async () => {
+    const row = (key: string, incidentCount: number, failedJobs: number, instances: number) =>
+      statsRow(key, 1, {
+        instances,
+        failedJobs,
+        incidents: incidentCount === 0 ? [] : [{ incidentType: "failedJob", incidentCount }],
+      })
+    const { client } = await engineWith({
+      "GET /process-definition/statistics": {
+        body: [
+          row("quiet", 0, 0, 900),
+          // An engine set to raise no incident for a failed job: its jobs alone tell of it.
+          row("unraised", 0, 3, 5),
+          row("four-failed-jobs", 4, 4, 50),
+          row("six-called", 6, 0, 10),
+          row("busier", 4, 4, 70),
+        ],
+      },
+    })
+
+    const { definitions } = await buildCockpitDashboardData(client, "engine-a")
+
+    expect(definitions.map(({ key }) => key)).toEqual([
+      "six-called",
+      "busier",
+      "four-failed-jobs",
+      "unraised",
+      "quiet",
+    ])
+  })
+
   it("defaults missing failed jobs and names, and fails a row it cannot read, never skips it", async () => {
     const { client } = await engineWith({
       "GET /process-definition/statistics": {

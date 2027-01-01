@@ -29,6 +29,7 @@ import {
   ENGINE_LIST_ENGINES,
   ENGINE_PROCESS_INCIDENTS_DATA,
   ENGINE_PROCESS_INSTANCES_DATA,
+  ENGINE_WIDGET_ACTIONS_DATA,
 } from "../../tool-names.js"
 import { BOARD } from "../board/board.test-support.js"
 import { CockpitApp } from "./app.js"
@@ -88,6 +89,8 @@ export interface EngineList {
   process?: ProcessIncidentsData
   /** The instance view's answer, where the test opens an instance; none without it. */
   instance?: InstanceDetailData
+  /** The gate feed's answer: the writes of the toolset and the read-only engines; none without it. */
+  writes?: { allowedActions: string[]; readOnlyEngines?: string[] }
   /** The instance list's answer, where the test opens a list of instances; none without it. */
   instances?: ProcessInstancesData
 }
@@ -167,6 +170,7 @@ function cockpitTools(list: EngineList) {
     [ENGINE_BOARD_DATA]: () => BOARD,
     ...(list.process === undefined ? {} : { [ENGINE_PROCESS_INCIDENTS_DATA]: () => list.process }),
     ...(list.instance === undefined ? {} : { [ENGINE_INSTANCE_DETAIL_DATA]: () => list.instance }),
+    ...(list.writes === undefined ? {} : { [ENGINE_WIDGET_ACTIONS_DATA]: list.writes }),
     ...(list.instances === undefined
       ? {}
       : { [ENGINE_PROCESS_INSTANCES_DATA]: () => list.instances }),
